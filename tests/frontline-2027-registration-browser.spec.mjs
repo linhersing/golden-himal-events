@@ -11,6 +11,12 @@ test('frontline TEST form shows one group with distinct A/B competition region w
   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(value)});
  });
  await page.goto('/member.html#register');
+ const songTip=page.locator('[data-l=auditionSongTip]');
+ for(const [lang,copy] of [['ne','फरक शैलीको गीत'],['en','try a different style'],['zh','不同曲風']]){
+  await page.locator('[data-lang='+lang+']').first().click();
+  await expect(songTip).toBeVisible();
+  await expect(songTip).toContainText(copy);
+ }
  await expect(page.locator('#frontline-test-fields')).toBeVisible();
  await expect(page.locator('#legacy-category-field')).toBeHidden();
  await expect(page.locator('#frontline-test-fields select[name=competition_region]')).toHaveValue('A');

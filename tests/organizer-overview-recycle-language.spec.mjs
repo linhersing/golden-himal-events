@@ -176,9 +176,15 @@ test('public stage details translate, open one at a time and locate the shirt on
  const shirt=stages.nth(1).locator('img');
  await expect(shirt).toBeVisible();
  await expect.poll(()=>shirt.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
- for(const [lang,word] of [['zh','晉級者'],['en','advance from the first selection'],['ne','टी-सर्ट']]){
+ for(const [lang,word,tip,follow] of [
+  ['zh','晉級者','音準','追蹤從海選到決賽的消息'],
+  ['en','advance from the first selection','pitch, rhythm','Follow updates from auditions to the finale'],
+  ['ne','टी-सर्ट','सुर, ताल','अडिसनदेखि फाइनलसम्मका सूचना हेर्नुहोस्']
+ ]){
   await page.locator('[data-lang='+lang+']').first().click();
   await expect(stages.nth(1).locator('.ghv-journey-gift')).toContainText(word);
+  await expect(page.locator('[data-t=journeyPracticeTip]')).toContainText(tip);
+  await expect(page.locator('[data-t=journeyFollowUpdates]')).toContainText(follow);
  }
  await stages.nth(2).locator('summary').click();
  await expect(stages.nth(1)).not.toHaveAttribute('open','');
@@ -187,4 +193,6 @@ test('public stage details translate, open one at a time and locate the shirt on
  await page.locator('.ghv-journey-poster summary').click();
  await expect(page.locator('.ghv-journey-poster img')).toBeVisible();
  expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(390);
+ await page.locator('[data-t=journeyFollowUpdates]').click();
+ await expect(page).toHaveURL(/\/announcements\.html$/);
 });

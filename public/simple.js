@@ -46,6 +46,19 @@ Object.assign(translations.en,{"journeyStatus":"TEST preview only. Official regi
 Object.assign(translations.ne,{"journeyStatus":"यो परीक्षण वेबसाइट हो। आधिकारिक दर्ता अझै खुलेको छैन।","journeyEyebrow":"२०२७ · प्रतियोगिताका ५ चरण","journeyHeading":"दर्तादेखि फाइनलसम्म: ५ सजिला चरण","journeyLead":"जनवरीमा गायन भिडियो पठाउनुहोस्, फेब्रुअरी–मार्चमा क्षेत्रीय छनोट, अप्रिलमा १० जनाको फाइनल।","journeyRegionTitle":"प्रतियोगिता क्षेत्र","journeyRegionA":"क्षेत्र A · लुम्बिनी (Lumbini)","journeyRegionB":"क्षेत्र B · बागमती (Bagmati)","journeyRegionNote":"प्रतियोगिता समूह एउटै हो। A र B फरक गायन समूह होइनन्, प्रत्यक्ष प्रतिस्पर्धा हुने क्षेत्र मात्र हुन्। अन्य प्रदेशका योग्य व्यक्तिले पनि एउटा क्षेत्र रोज्न सक्छन्।","journeyDate1":"जनवरी १–३१","journeyChannel1":"अनलाइन","journeyTitle1":"अनलाइन अडिसन","journeyDesc1":"प्रति व्यक्ति बढीमा ५ गायन भिडियो, प्रत्येक ६०–९० सेकेन्ड। पेशेवर निर्णायकले मूल्याङ्कन गर्छन्।","journeyDate2":"फेब्रुअरी १२","journeyChannel2":"A र B क्षेत्रमा छुट्टाछुट्टै","journeyTitle2":"पहिलो छनोट","journeyDesc2":"अडिसनबाट छानिएका प्रतियोगीले आफूले रोजेको क्षेत्रमा आफूले छानेको गीत एकल रूपमा प्रस्तुत गर्छन्। प्रत्येकलाई बढीमा ९० सेकेन्ड दिइन्छ। हरेक क्षेत्रबाट कति जना अघि बढ्छन् भन्ने कुरा आयोजकले घोषणा गर्नेछ।","journeyDate3":"मार्च ५","journeyChannel3":"A र B क्षेत्रमा छुट्टाछुट्टै","journeyTitle3":"दोस्रो छनोट","journeyDesc3":"पहिलो छनोटबाट छानिएकाहरूले आफ्नै क्षेत्रमा एकल वा समूहमा गाउन सक्छन्। समग्र अङ्कका आधारमा क्रम निर्धारण हुन्छ। छानिएको समूहका सबै सदस्य सँगै अघि बढ्छन्। प्रत्येक क्षेत्रबाट १० जना अघि बढ्छन्। प्रस्तुति अवधि र स्थान पछि घोषणा गरिनेछ।","journeyDate4":"मार्च १२","journeyChannel4":"A र B क्षेत्रमा छुट्टाछुट्टै","journeyTitle4":"अर्को चरणको छनोट","journeyDesc4":"प्रत्येक क्षेत्रका १० जना एकल प्रतियोगीलाई पाँच जोडीमा बाँडिन्छ। हरेक जोडीको विजेता अघि बढ्छ। दुवै क्षेत्रबाट जम्मा १० जना फाइनलमा पुग्छन्। जोडी, स्थान र प्रस्तुति अवधि पछि घोषणा गरिनेछ।","journeyDate5":"अप्रिल १४","journeyChannel5":"Golden Himal Palace","journeyTitle5":"त्रैमासिक ग्रान्ड फाइनल","journeyDesc5":"१० फाइनलिस्टले प्रत्यक्ष प्रस्तुति दिन्छन्। आधिकारिक वेबसाइटको मान्य मत ५१% र पेशेवर निर्णायकको अंक ४९% हुन्छ। सामाजिक सञ्जालका लाइक आधिकारिक मत होइनन्।","journeyTraining":"मार्चको मध्यदेखि स्वेच्छिक संगीत प्रशिक्षण योजना छ। यो अर्को छनोट होइन; सहभागी नभए पनि फाइनलको योग्यता कायम रहन्छ।","journeyNotice":"यी २०२७ का प्रस्तावित मिति हुन्। अन्तिम समय, स्थान र संख्या आयोजकले घोषणा गर्नेछ। सबै समय नेपालको स्थानीय समयअनुसार हुनेछ।","journeyDetails":"सम्पूर्ण प्रतियोगिता नियम हेर्नुहोस् →","journeyShirt":"पहिलो छनोटबाट अर्को चरणमा पुग्ने प्रतियोगीले कार्यक्रमको टी-सर्ट पाउँछन्। कहिले र कसरी लिन सकिन्छ भन्ने कुरा आयोजकले घोषणा गर्नेछ।","journeyShirtImage":"कार्यक्रमको टी-सर्टको अगाडि र पछाडिको नमुना","journeyPosterTitle":"कार्यक्रमको पोस्टर हेर्नुहोस्","journeyPosterNote":"यो प्रचार सामग्रीको नमुना हो। आधिकारिक दर्ताको मिति वेबसाइटमा घोषणा गरिनेछ।"});
 
 
+Object.assign(translations.zh,{
+ journeyPracticeTip:'想先練習？可以錄下自己的演唱，回聽音準、節奏與情感表達，再練習用麥克風完成一段演出。',
+ journeyFollowUpdates:'追蹤從海選到決賽的消息 →'
+});
+Object.assign(translations.en,{
+ journeyPracticeTip:'Want to start practising? Record yourself and listen back for pitch, rhythm and expression. Then practise a short performance with a microphone.',
+ journeyFollowUpdates:'Follow updates from auditions to the finale →'
+});
+Object.assign(translations.ne,{
+ journeyPracticeTip:'अहिलेदेखि नै अभ्यास गर्न चाहनुहुन्छ? आफ्नो गायन रेकर्ड गर्नुहोस् र फेरि सुनेर सुर, ताल र भाव अभिव्यक्तिमा ध्यान दिनुहोस्। त्यसपछि माइक्रोफोन प्रयोग गरेर छोटो प्रस्तुति दिने अभ्यास गर्नुहोस्।',
+ journeyFollowUpdates:'अडिसनदेखि फाइनलसम्मका सूचना हेर्नुहोस् →'
+});
+
 /* 2026-11-18 Muse/Alan public policy: no entry-fee or payment copy in UI.
  * Internal stage amounts are retained in backend payment-readiness only.
  */
