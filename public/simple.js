@@ -55,7 +55,9 @@ Object.assign(translations.zh,{
  rewardsStatus:'以上為2027年預定賽事資訊；正式報名與餐券核發尚未開放。',
  entryFeeLabel:'海選影片與報名',entryFeeAmount:'準備參賽',
  entryFeeNote:'每人最多5支60–90秒的Demo影片，請確認影片及資格要求。',
- entryFeeStatus:'目前為測試階段，正式報名尚未開放。'
+ entryFeeStatus:'目前為測試階段，正式報名尚未開放。',
+ journeyPracticeTip:'想先練習？可以錄下自己的演唱，回聽音準、節奏與情感表達，再練習用麥克風完成一段演出。',
+ journeyFollowUpdates:'追蹤從海選到決賽的消息 →'
 });
 Object.assign(translations.en,{
  preview:'Website preview · Official registration is not yet open',
@@ -63,7 +65,9 @@ Object.assign(translations.en,{
  rewardsStatus:'2027 competition information; official entry and voucher issuance are not yet open.',
  entryFeeLabel:'Audition preparation',entryFeeAmount:'Apply online',
  entryFeeNote:'Up to five 60–90 second Demo videos per entrant. Review the video and eligibility requirements.',
- entryFeeStatus:'TEST preview only. Official registration is not open.'
+ entryFeeStatus:'TEST preview only. Official registration is not open.',
+ journeyPracticeTip:'Want to start practising? Record yourself and listen back for pitch, rhythm and expression. Then practise a short performance with a microphone.',
+ journeyFollowUpdates:'Follow updates from auditions to the finale →'
 });
 Object.assign(translations.ne,{
  preview:'पूर्वावलोकन वेबसाइट · आधिकारिक दर्ता अझै खुलेको छैन',
@@ -71,7 +75,9 @@ Object.assign(translations.ne,{
  rewardsStatus:'२०२७ को प्रतियोगितासम्बन्धी जानकारी। आधिकारिक दर्ता र कुपन वितरण खुला छैन।',
  entryFeeLabel:'अडिसनका लागि तयारी',entryFeeAmount:'अनलाइन आवेदन',
  entryFeeNote:'प्रति व्यक्ति बढीमा पाँच ६०–९० सेकेन्डका डेमो। भिडियो र योग्यता नियम जाँच्नुहोस्।',
- entryFeeStatus:'परीक्षण वेबसाइट मात्र। आधिकारिक दर्ता खुलेको छैन।'
+ entryFeeStatus:'परीक्षण वेबसाइट मात्र। आधिकारिक दर्ता खुलेको छैन।',
+ journeyPracticeTip:'अहिलेदेखि नै अभ्यास गर्न चाहनुहुन्छ? आफ्नो गायन रेकर्ड गर्नुहोस् र फेरि सुनेर सुर, ताल र भाव अभिव्यक्तिमा ध्यान दिनुहोस्। त्यसपछि माइक्रोफोन प्रयोग गरेर छोटो प्रस्तुति दिने अभ्यास गर्नुहोस्।',
+ journeyFollowUpdates:'अडिसनदेखि फाइनलसम्मका सूचना हेर्नुहोस् →'
 });
 if(document.getElementById('contest-journey')){
  const stages=Array.from(document.querySelectorAll('details[name="ghv-stage"]'));

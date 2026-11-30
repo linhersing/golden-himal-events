@@ -1,6 +1,9 @@
 
 (()=>{'use strict';
 const words={
+ "返回前台":["Back to public site","सार्वजनिक वेबसाइटमा फर्कनुहोस्"],
+ "需受邀身分授權；不是公開評分頁。":["Only invited staff can access this workspace.","यो कार्यक्षेत्र निमन्त्रणा पाएका कर्मचारीका लागि मात्र हो।"],
+ "官方網站 · goldenhimalpalace.com · STAFF":["Official site · goldenhimalpalace.com · Staff","आधिकारिक वेबसाइट · goldenhimalpalace.com · कर्मचारी"],
  "報名名單分頁":["Roster pages","आवेदन सूचीका पृष्ठहरू"],
  "查看選手名冊":["View contestant roster","प्रतियोगी सूची हेर्नुहोस्"],
  "查看審核分布與賽區":["View review and region charts","समीक्षा र क्षेत्रका चार्ट हेर्नुहोस्"],

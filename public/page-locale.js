@@ -404,6 +404,9 @@ Object.assign(texts.ne,{"staffCodeInstructions": "यो इमेल स्व�
 Object.assign(texts.zh,{"skipToMain":"跳至主要內容"});
 Object.assign(texts.en,{"skipToMain":"Skip to main content"});
 Object.assign(texts.ne,{"skipToMain":"मुख्य सामग्रीमा जानुहोस्"});
+Object.assign(texts.zh,{auditionSongTip:'可以先錄最能發揮你聲音特色的歌。有準備其他作品的話，可選不同曲風，展現多一點變化。'});
+Object.assign(texts.en,{auditionSongTip:'Start with a song that brings out the best in your voice. If you submit more videos, try a different style to show your range.'});
+Object.assign(texts.ne,{auditionSongTip:'पहिले आफ्नो स्वरको विशेषता राम्रोसँग देखाउने गीत रेकर्ड गर्नुहोस्। थप भिडियो पठाउनुहुन्छ भने फरक शैलीको गीत छानेर आफ्नो गायनको विविधता देखाउन सक्नुहुन्छ।'});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});

@@ -19,6 +19,7 @@
 .ghv-step-content{min-width:0}
 .ghv-step-content h3{margin:0 0 5px;color:#3b332d;font-weight:850;font-size:1.1rem;line-height:1.4}
 .ghv-step-content p{margin:0;color:#5d554e;font-size:.95rem;line-height:1.72;overflow-wrap:anywhere}
+.ghv-step-content p+p{margin-top:.7rem}
 .ghv-journey-steps>li:last-child{background:#f9f5ed;border-color:#e2d5bf}
 .ghv-journey-steps>li:last-child .ghv-step-number{background:#e7d3ae}
 .ghv-journey-extra{margin:18px 0 0;padding:14px 16px;border-left:3px solid #b99e78;background:#faf7f2;border-radius:0 10px 10px 0;color:#5c5148;line-height:1.8;font-size:.92rem}

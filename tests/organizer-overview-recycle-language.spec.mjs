@@ -152,11 +152,18 @@ test('mobile overview offers compact cards and opens the filtered roster separat
  await page.locator('#organizer-chart-panel summary').click();
  await expect(charts).toBeVisible();
  await page.locator('#organizer-chart-panel summary').click();
- for(const [lang,label] of [['zh','查看選手名冊'],['en','View contestant roster'],['ne','प्रतियोगी सूची हेर्नुहोस्']]){
+ for(const [lang,label,home] of [
+  ['zh','查看選手名冊','返回前台'],
+  ['en','View contestant roster','Back to public site'],
+  ['ne','प्रतियोगी सूची हेर्नुहोस्','सार्वजनिक वेबसाइटमा फर्कनुहोस्']
+ ]){
   await page.locator('[data-lang='+lang+']').click();
   await expect(page.locator('#organizer-roster-open')).toHaveText(label);
+  await expect(page.locator('header.masthead a.small-link')).toHaveText(home);
+  await expect(page.locator('footer.site-footer a.small-link')).toHaveText(home);
   expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(320);
  }
+ await expect(page.locator('footer.site-footer small')).toContainText('निमन्त्रणा पाएका कर्मचारी');
  const expired=page.locator('[data-overview-filter=expired]');
  await expired.click();
  await expect(roster).toBeVisible();await expect(page.locator('.organizer-overview')).toBeHidden();
@@ -176,10 +183,19 @@ test('public stage details translate, open one at a time and locate the shirt on
  const shirt=stages.nth(1).locator('img');
  await expect(shirt).toBeVisible();
  await expect.poll(()=>shirt.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
- for(const [lang,word] of [['zh','晉級者'],['en','advance from the first selection'],['ne','टी-सर्ट']]){
+ for(const [lang,word,tip,follow] of [
+  ['zh','晉級者','音準','追蹤從海選到決賽的消息'],
+  ['en','advance from the first selection','pitch, rhythm','Follow updates from auditions to the finale'],
+  ['ne','टी-सर्ट','सुर, ताल','अडिसनदेखि फाइनलसम्मका सूचना हेर्नुहोस्']
+ ]){
   await page.locator('[data-lang='+lang+']').first().click();
   await expect(stages.nth(1).locator('.ghv-journey-gift')).toContainText(word);
+  await expect(page.locator('[data-t=journeyPracticeTip]')).toContainText(tip);
+  await expect(page.locator('[data-t=journeyFollowUpdates]')).toContainText(follow);
  }
+ const followLink=page.locator('[data-t=journeyFollowUpdates]');
+ await expect(followLink).toHaveAttribute('href','./announcements.html');
+ expect((await page.request.get('./announcements.html')).ok()).toBe(true);
  await stages.nth(2).locator('summary').click();
  await expect(stages.nth(1)).not.toHaveAttribute('open','');
  await expect(stages.nth(2).locator('p')).toContainText('समूह');

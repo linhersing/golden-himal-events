@@ -12,8 +12,8 @@
 
     const label = document.createElement('p');
     label.className = 'ghp-official-site-tag';
-    label.textContent = '官方網站 · goldenhimalpalace.com · STAFF';
-    label.setAttribute('aria-label', 'Golden Himal Palace 官方網站工作人員後台');
+    label.dataset.staffText = '官方網站 · goldenhimalpalace.com · STAFF';
+    label.textContent = window.GHVStaffLocale?.(label.dataset.staffText) ?? label.dataset.staffText;
     heading.insertAdjacentElement('afterend', label);
   };
 
