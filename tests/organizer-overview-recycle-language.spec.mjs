@@ -186,6 +186,9 @@ test('public stage details translate, open one at a time and locate the shirt on
   await expect(page.locator('[data-t=journeyPracticeTip]')).toContainText(tip);
   await expect(page.locator('[data-t=journeyFollowUpdates]')).toContainText(follow);
  }
+ const followLink=page.locator('[data-t=journeyFollowUpdates]');
+ await expect(followLink).toHaveAttribute('href','./announcements.html');
+ expect((await page.request.get('./announcements.html')).ok()).toBe(true);
  await stages.nth(2).locator('summary').click();
  await expect(stages.nth(1)).not.toHaveAttribute('open','');
  await expect(stages.nth(2).locator('p')).toContainText('समूह');
@@ -193,6 +196,4 @@ test('public stage details translate, open one at a time and locate the shirt on
  await page.locator('.ghv-journey-poster summary').click();
  await expect(page.locator('.ghv-journey-poster img')).toBeVisible();
  expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(390);
- await page.locator('[data-t=journeyFollowUpdates]').click();
- await expect(page).toHaveURL(/\/announcements\.html$/);
 });
