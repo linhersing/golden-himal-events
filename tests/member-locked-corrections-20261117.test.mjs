@@ -108,3 +108,18 @@ test('organizer may decline without changing the locked entry or its grade',asyn
  assert.equal(f.db.prepare("SELECT state FROM e2e_member_correction_requests WHERE id=?").get(id).state,'declined');
  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM e2e_member_correction_audit WHERE correction_id=?').get(id).n,2);
 });
+
+test('scored age-18 entry can correct its name without reconstructing the discontinued affiliation',async t=>{
+ const f=fixture();t.after(()=>f.db.close());
+ for(const file of ['1011_frontline_2027_registration_STAGING_ONLY.sql','1019_frontline_age_registration_STAGING_ONLY.sql'])
+  f.db.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ f.db.exec("UPDATE e2e_applications SET affiliation='' WHERE id='a'; INSERT INTO e2e_frontline_age_registration VALUES('a','B',1)");
+ const proposal={application_id:'a',stage_name:'Corrected Name',reason:'Please correct the stage name'};
+ assert.equal((await f.call('request-member-correction',f.member,{...proposal,affiliation:'Do not reintroduce'})).status,422);
+ const response=await f.call('request-member-correction',f.member,proposal);
+ assert.equal(response.status,201,await response.clone().text());
+ const {request:record}=await response.json();
+ assert.equal((await f.call('decide-member-correction',f.organizer,{request_id:record.id,decision:'accepted'})).status,200);
+ assert.equal(f.db.prepare("SELECT affiliation FROM e2e_applications WHERE id='a'").get().affiliation,'');
+ assert.equal(f.db.prepare("SELECT technique FROM e2e_judge_scores WHERE application_id='a'").get().technique,54);
+});

@@ -1,6 +1,8 @@
 import {validPerformanceLink} from '../public/performance-link.js';
 import {pendingGuard} from './test-application-approval.js';
 
+import {legacyAffiliationExpression} from './frontline-2027.js';
+
 const table='e2e_test_video_supplements';
 const duration=48*3600;
 const eligible=`p.phase='demo' AND p.status IN ('submitted','under_review')
@@ -52,6 +54,11 @@ export async function handleVideoSupplement(path,request,env,account,{json,deny,
  const values=fields.map(key=>Object.hasOwn(body,key)?(typeof body[key]==='string'?body[key].trim():''):null);
  if(values.every(value=>value===null)||values.some((value,i)=>value!==null&&(value.length<(i===1?2:1)||value.length>(i===0?1000:100))))
   return deny('invalid_demo_url_or_fields',422);
+ if(values[2]!==null){
+  const usesLegacy=await legacyAffiliationExpression(db,'p');
+  const policy=await db.prepare('SELECT '+usesLegacy+' AS legacy FROM e2e_applications p WHERE p.id=? AND p.account_id=?').bind(id,account.id).first();
+  if(policy?.legacy===0)return deny('update_fields_only',422);
+ }
  if(values[0]!==null&&!validPerformanceLink(values[0]))return deny('invalid_demo_url',422);
  const statements=[
   db.prepare(`UPDATE ${table} SET submitted_at=? WHERE application_id=? AND submitted_at IS NULL

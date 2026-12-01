@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Controlled offline recovery of a Golden Himal Voice encrypted D1 SQL backup.
 // Writes plaintext only to a caller-chosen local private directory, never to Git.
+import {pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createDecipheriv} from 'node:crypto';
 import {validateD1Export} from './secure-d1-export.mjs';
@@ -18,7 +19,7 @@ export function unsealAndVerify(archive,key){
  return restored;
 }
 
-const isCli=process.argv[1]&&new URL('file://'+process.argv[1]).href===import.meta.url;
+const isCli=process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url;
 if(isCli){
  const [source,dest]=process.argv.slice(2);
  try{

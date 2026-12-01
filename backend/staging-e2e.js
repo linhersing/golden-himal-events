@@ -10,7 +10,7 @@ import {onlineJudgingPolicy,earlierOnlineJudging,judgingPhaseGuard} from './onli
 import {parseProfileInput,profileReady,attachProfiles,profileInsert,profileUpsert} from './entrant-profile.js';
 import {approvalRequired,approvalSchemaReady,approvalColumn,approvalGuard,pendingGuard} from './test-application-approval.js';
 import {parseLocation,entrantLocationsReady,entrantLocationFields,entrantLocationJoin,insertEntrantLocation,updateEntrantLocation} from './entrant-location.js';
-import {agePolicyEnabled,maximumBirthDate,parseFrontline2027,frontline2027Ready,frontlineSource,insertFrontline2027,frontlineSelect,frontlineJoin} from './frontline-2027.js';
+import {legacyAffiliationExpression,agePolicyEnabled,maximumBirthDate,parseFrontline2027,frontline2027Ready,frontlineSource,insertFrontline2027,frontlineSelect,frontlineJoin} from './frontline-2027.js';
 import {MUSE_FIELDS,museHasFields,parseMuseAudition,museAuditionReady,insertMuseAudition,updateMuseAudition,attachMuseAudition} from './muse-audition.js';
 import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,videoSupplementsReady} from './test-video-supplement.js';
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
@@ -352,7 +352,13 @@ async function submitApplication(request,env,a){
    if(five.entries)statements.push(...insertFiveDemos(env.DB,id,five.entries,now));
    await env.DB.batch(statements);
   }else await createApp.run();
- }catch{return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409)}
+ }catch{
+  // The unique application key still decides simultaneous requests. A fresh
+  // read distinguishes a duplicate from a failed transaction or unavailable D1.
+  const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=?').bind(a.id,b.round_code).first();
+  if(existing)return deny('duplicate_round',409);
+  return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
+ }
  return json({ok:true,application_id:id,phase:'demo',status:'submitted',source:'cloudflare-d1-staging',testOnly:true,
   ...(frontline.entry?{frontline_2027:true,competition_region:frontline.entry.competition_region}:{}),
   ...(approvalRequired(env)?{approval_state:'pending'}:{})},201);
@@ -388,6 +394,11 @@ async function updateApplication(request,env,a,supplements){
  if(!app)return deny('application_not_found',404);
  if(fiveEditing&&fiveDemoRehearsal(env)&&app.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
  const affiliation=Object.hasOwn(b,'affiliation')?(typeof b.affiliation==='string'?b.affiliation.trim():''):null;
+ if(affiliation!==null){
+  const usesLegacy=await legacyAffiliationExpression(env.DB,'p');
+  const policy=await env.DB.prepare('SELECT '+usesLegacy+' AS legacy FROM e2e_applications p WHERE p.id=? AND p.account_id=?').bind(id,a.id).first();
+  if(!policy?.legacy)return deny('update_fields_only',422);
+ }
  const songKey=Object.hasOwn(b,'song_key')?(typeof b.song_key==='string'?b.song_key.trim():''):null;
  if([affiliation,songKey].some(value=>value!==null&&(!value||value.length>100)))return deny('invalid_demo_url_or_fields',422);
  const editingLocation=locationFields.some(key=>Object.hasOwn(b,key));
@@ -529,10 +540,10 @@ async function mediaUpload(request,env,a){
  try{
   const approval=approvalRequired(env);
   const boundary=privateProof
-   ?" AND phase='demo' AND status='submitted' AND payment_status='unpaid' AND NOT EXISTS(SELECT 1 FROM e2e_judge_scores s WHERE s.application_id=e2e_applications.id) AND NOT EXISTS(SELECT 1 FROM e2e_live_scores s WHERE s.application_id=e2e_applications.id) AND NOT EXISTS(SELECT 1 FROM e2e_promotion_events s WHERE s.application_id=e2e_applications.id)"
+   ?" AND eligibility_key IS ? AND phase='demo' AND status='submitted' AND payment_status='unpaid' AND NOT EXISTS(SELECT 1 FROM e2e_judge_scores s WHERE s.application_id=e2e_applications.id) AND NOT EXISTS(SELECT 1 FROM e2e_live_scores s WHERE s.application_id=e2e_applications.id) AND NOT EXISTS(SELECT 1 FROM e2e_promotion_events s WHERE s.application_id=e2e_applications.id)"
    :"";
   changed=await env.DB.prepare(`UPDATE e2e_applications SET ${column}=?,updated_at=? WHERE id=? AND account_id=? AND status<>'withdrawn'${boundary}${pendingGuard(approval,'e2e_applications')}`)
-   .bind(key,NOW(),app.id,a.id).run();
+   .bind(key,NOW(),app.id,a.id,...(privateProof?[app.eligibility_key]:[])).run();
   if((approval||privateProof)&&!changed.meta?.changes){
    await env.STAGING_MEDIA.delete(key);return deny('eligibility_upload_locked',409);
   }
