@@ -30,18 +30,22 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   if(!state.startsWith(prefix))throw Error('Disposable database path is outside the TEST directory.');
   await rm(state,{recursive:true,force:true,maxRetries:3,retryDelay:100});
  };
- const identity=randomBytes(32).toString('hex'),tokens=Object.fromEntries([...fixtureRole,...(options.publicMember?['public-member']:[])].map(role=>[role,randomBytes(32).toString('hex')]));
+ const publicMembers=Array.from({length:options.publicMemberCount??Number(Boolean(options.publicMember))},(_,i)=>i===0?'public-member':'public-member-'+i);
+ const identity=randomBytes(32).toString('hex'),tokens=Object.fromEntries([...fixtureRole,...publicMembers].map(role=>[role,randomBytes(32).toString('hex')]));
  const hmac=value=>createHmac('sha256',identity).update(value).digest('hex');
  const dist=resolve(assets);
  const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',resourcePersistencePath:state,enableDevRegistry:false,workers:[{
   modules:true,script,compatibilityDate:'2026-10-28',d1Databases:{E2E_DB:'staff-workspace-fictional-only'},
+  ...(options.privateEvidence?{r2Buckets:{STAGING_MEDIA:'staff-private-fictional-only'}}:{}),
   bindings:{STAGING_ONLINE_JUDGING_MODE:options.judgingMode||'final_only',STAGING_IDENTITY_SECRET:identity,STAGING_E2E_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',
    STAGING_PASSWORD_SIGNUP_ENABLED:'true',STAGING_STAFF_TURNSTILE_REQUIRED:'true',STAGING_ADMIN_MANAGEMENT_ENABLED:'true',
    STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
    STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:mail('organizer'),
    STAGING_REVIEWER_EMAILS:[mail('reviewer'),mail('reviewer-two')].join(','),
-   ...(options.publicMember?{STAGING_PUBLIC_SIGNUP_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
+   ...(options.age?{STAGING_FRONTLINE_2027_AGE_ENABLED:'true'}:{}),
+   ...(options.privateEvidence?{STAGING_ELIGIBILITY_UPLOAD_ENABLED:'true'}:{}),
+   ...(publicMembers.length?{STAGING_PUBLIC_SIGNUP_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
     STAGING_RESEND_API_KEY:'re_'+'x'.repeat(32),STAGING_FROM_EMAIL:'verify@mail.example.invalid',STAGING_RESEND_VERIFIED_DOMAIN:'mail.example.invalid'}:{}),
    STAGING_TURNSTILE_SITE_KEY:'0xfictionalstaffchallenge',STAGING_TURNSTILE_SECRET_KEY:'0xfictionalstaffsecret'},
   outboundService:()=>new Response(null,{status:403}),
@@ -91,17 +95,21 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   // A verified public member is intentionally NOT in STAGING_ALLOWED_EMAILS.
   // Seed only its identity proof/session, never a CAPTCHA or OTP bypass route.
   const publicMemberId=numericId('9000',21);
-  if(options.publicMember)await db.batch([
-   account(publicMemberId,mail('public-member'),'member'),
-   db.prepare('INSERT INTO e2e_public_signup_accounts VALUES(?,?)').bind(publicMemberId,hmac('mailbox:'+mail('public-member'))),
-   db.prepare('INSERT INTO e2e_sessions VALUES(?,?,?,?)').bind(hmac('session:'+tokens['public-member']),publicMemberId,now+5400,now)
-  ]);
+  if(publicMembers.length)await db.batch(publicMembers.flatMap((role,i)=>{
+   const id=numericId('9000',21+i);
+   return [account(id,mail(role),'member'),
+    db.prepare('INSERT INTO e2e_public_signup_accounts VALUES(?,?)').bind(id,hmac('mailbox:'+mail(role))),
+    db.prepare('INSERT INTO e2e_sessions VALUES(?,?,?,?)').bind(hmac('session:'+tokens[role]),id,now+5400,now)];
+  }));
   const origin=(await mf.ready).origin;
-  async function fetchFor(role,path,body){
+  async function requestFor(role,path,body,contentType='application/json'){
    const headers={Origin:origin};
    if(tokens[role])headers.Cookie='__Host-ghv-e2e='+tokens[role];
-   if(body)headers['Content-Type']='application/json';
-   const result=await fetch(origin+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
+   if(body)headers['Content-Type']=contentType;
+   return fetch(origin+path,{headers,method:body?'POST':'GET',body:body?(contentType==='application/json'?JSON.stringify(body):body):undefined});
+  }
+  async function fetchFor(role,path,body){
+   const result=await requestFor(role,path,body);
    return {status:result.status,cache:result.headers.get('Cache-Control'),data:await result.json()};
   }
   async function injectContext(browser,role,options={}){
@@ -111,7 +119,8 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
    return context;
   }
-  return {origin,db,fetchFor,injectContext,migrations:names,reviewer,publicMemberId,close:async()=>{await mf.dispose();await removeState()}};
+  const bucket=options.privateEvidence?await mf.getR2Bucket('STAGING_MEDIA'):null;
+  return {origin,db,bucket,requestFor,fetchFor,injectContext,migrations:names,reviewer,publicMemberId,close:async()=>{await mf.dispose();await removeState()}};
  }catch(error){await mf.dispose();await removeState();throw error;}
 }
 

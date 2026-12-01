@@ -2,6 +2,7 @@
 // Golden Himal Voice: offline encryption + restore verification of a Wrangler D1 SQL export.
 // Local file only; does not connect to Cloudflare or retain a plaintext copy.
 // Usage: GHV_D1_BACKUP_KEY_HEX=<64 hex chars> node scripts/secure-d1-export.mjs export.sql backup.enc manifest.json
+import {pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync,unlinkSync,statSync} from 'node:fs';
 import {createHash,createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
@@ -50,7 +51,7 @@ export function encryptVerifiedExport(bytes,key) {
     row_counts:restored.counts,restore_rehearsal:'PASS'}};
 }
 
-const isCli=process.argv[1]&&new URL('file://'+process.argv[1]).href===import.meta.url;
+const isCli=process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url;
 if(isCli){
   const [input,output,manifestPath]=process.argv.slice(2);
   try{

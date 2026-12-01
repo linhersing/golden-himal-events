@@ -332,7 +332,8 @@ function friendlyError(e){
  community_age_confirmation_required:'Confirm the community eligibility statement.',
  university_student_confirmation_required:'Confirm current university enrollment.',
  contract_declaration_required:'Confirm the exclusive-contract declaration.',
- duplicate_round_or_database_rejected:'This audition window may already have an application.',
+ duplicate_round:mt('submitAlreadyRegistered'),
+ duplicate_round_or_database_rejected:mt('submitStorageFailed'),
  invalid_demo_url_or_fields:'Check song information and public video link.',
  profile_not_enabled:'照片資料目前尚未開通，請勿把照片視為已儲存。',
  profile_storage_unavailable:'照片資料儲存服務尚未就緒。',
@@ -879,7 +880,7 @@ function drawMemberSupplement(box,a){
  if(state!=='pending')return;
  box.append(node('p',supplementDeadline(a),'minor'));
  const form=node('form',undefined,'form-grid');
- for(const [name,key] of [['demo_url','videoUrl'],['stage_name','stageName'],['affiliation','occupation'],['song_title','songTitle'],['original_artist','artist'],['song_key','songKey']]){
+ for(const [name,key] of [['demo_url','videoUrl'],['stage_name','stageName'],...(a.eligibility_basis==='age_18'?[]:[['affiliation','occupation']]),['song_title','songTitle'],['original_artist','artist'],['song_key','songKey']]){
   const label=node('label',undefined,'field'),input=node('input');
   if(name==='demo_url')input.type='url';
   input.name=name;input.maxLength=name==='demo_url'?1000:100;
@@ -1057,13 +1058,12 @@ async function renderMember(){
  return rows;
 }
 async function showCorrection(a){
- // A graded entry is immutable as to scored song/video. Only display identity
- // and affiliation are eligible for a traceable organizer-reviewed change.
+ const usesLegacyAffiliation=a.eligibility_basis!=='age_18';
  const holder=$('member-edit-panel');if(!holder)return;
  holder.hidden=false;holder.replaceChildren();
  const box=node('div',undefined,'member-edit-box');box.dataset.editing='true';
  box.append(memberNode('h3','correctionTitle'),
-  memberNode('p','correctionHelp','minor'));
+  memberNode('p',usesLegacyAffiliation?'correctionHelp':'correctionAgeHelp','minor'));
  holder.append(box);holder.scrollIntoView({block:'start',behavior:'smooth'});
  let current;
  try{current=await api('member-corrections')}
@@ -1080,7 +1080,7 @@ async function showCorrection(a){
  const form=node('form',undefined,'form-grid');
  for(const [name,caption,value,max] of [
   ['stage_name','correctionName',a.stage_name,60],
-  ['affiliation','correctionAffiliation',a.affiliation,100],
+  ...(usesLegacyAffiliation?[['affiliation','correctionAffiliation',a.affiliation,100]]:[]),
   ['reason','correctionReason','',400]
  ]){
   const label=node('label',undefined,'field full'),input=name==='reason'?node('textarea'):node('input');
@@ -1114,9 +1114,9 @@ function showEdit(a){
  const fields=[
   ['stage_name','stageName'],['song_title','songTitle'],
   ['original_artist','artist'],['song_language','songLang'],['demo_url','videoUrl'],
-  ...(a.affiliation?[['affiliation','occupation']]:[]),...(a.song_key?[['song_key','songKey']]:[]),
+  ...(a.eligibility_basis!=='age_18'&&a.affiliation?[['affiliation','occupation']]:[]),...(a.song_key?[['song_key','songKey']]:[]),
   ...(locationsEnabled?[['province','province'],['location_basis','basis'],['location_detail','locationDetail']]:[]),
-  ...(museFormEnabled?[['full_name','museFullName'],['contact_phone','musePhone'],['contact_email','museEmail'],['contact_handle','museContact'],['city','museCity'],['street_address','museStreet'],['educational_background','museEducation'],['short_description','museDescription'],['musical_training','museTraining']]:[]),
+  ...(museFormEnabled?[['full_name','museFullName'],['contact_phone','musePhone'],['contact_email','museEmail'],['contact_handle','museContact'],['city','museCity'],['street_address','museStreet'],['educational_background',a.eligibility_basis==='age_18'?'mergedEducation':'museEducation'],['short_description','museDescription'],['musical_training','museTraining']]:[]),
   ...(profileEnabled?[['gender','profileGender'],['photo_url_1','profileMainPhoto'],['photo_url_2','profilePhoto2'],['photo_url_3','profilePhoto3']]:[])
  ];
  for(const [name,key] of fields){
@@ -1496,7 +1496,7 @@ function showAdminRegistrations(enabled){
   if(!row.member_withdrawn&&!row.protected&&row.state==='active'){
    const edit=node('details');edit.append(node('summary',sw(registrationActions.edit)));
    const fields=node('form');
-   for(const [name,label] of [['stage_name','演出名稱／藝名'],['affiliation','學校／職業']]){
+   for(const [name,label] of [['stage_name','演出名稱／藝名'],...(row.uses_legacy_affiliation===0?[]:[['affiliation','學校／職業']])]){
     const wrapper=node('label',sw(label),'field'),input=node('input');
     input.name=name;input.required=true;input.maxLength=120;input.value=row[name];
     wrapper.append(input);fields.append(wrapper);
@@ -1910,7 +1910,7 @@ async function renderOrganizer(){
    const card=node('article',undefined,'roster-entry');
    card.append(node('strong',sw('報名編號')+'：'+c.application_id));
    card.append(node('p',sw('姓名')+'：'+c.previous_stage_name+' → '+c.proposed_stage_name,'minor'));
-   card.append(node('p',sw('學校／職業')+'：'+c.previous_affiliation+' → '+c.proposed_affiliation,'minor'));
+   if(c.previous_affiliation||c.proposed_affiliation)card.append(node('p',sw('學校／職業')+'：'+c.previous_affiliation+' → '+c.proposed_affiliation,'minor'));
    card.append(node('p',sw('更正原因')+'：'+c.reason,'minor'));
    card.append(node('p',sw('已評分作品、影片與分數不受此更正影響。'),'minor'));
    for(const [decision,label] of [['accepted','同意更正基本資料'],['declined','不接受更正']]){

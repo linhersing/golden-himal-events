@@ -86,8 +86,14 @@ function prepareEntries(entries,role){
   const songs=songsFor(row);
   const region=regions.includes(row.competition_region)?row.competition_region:regions[2];
   const myScore=role==='reviewer'?reviewerScore(row):null;
+  let state=organizerStatus(row);
+  if(role==='reviewer'){
+   const total=row.per_video_scoring?songs.length:1;
+   const scored=row.per_video_scoring?songs.filter(song=>song.my_score!=null).length:Number(myScore!==null);
+   state=scored===0?'Awaiting score':scored===total?'Scored':'Partially scored';
+  }
   return {row:{...row,competition_region:region,myScore,songCount:songs.length,
-   export_state:role==='organizer'?organizerStatus(row):myScore!==null||row.demo_entries?.some(song=>song.my_score)?'Scored':'Awaiting score',
+   export_state:state,
    submittedAt:nepalTime(row.created_at),supplementAt:nepalTime(row.video_supplement_deadline),photoConsentAt:nepalTime(row.photo_consent_at)},songs};
  });
 }
@@ -147,7 +153,7 @@ export function buildStaffWorkbook({role,entries,exportedAt,locale}){
    if(reviewer)work.push(song.my_score?song.my_score.technique+song.my_score.interpretation:'');
    return work;
   }))];
- const states=role==='organizer'?activeStates:['Awaiting score','Scored'];
+ const states=role==='organizer'?activeStates:['Awaiting score','Partially scored','Scored'];
  const stateTotals=states.map(label=>prepared.filter(({row})=>row.export_state===label).length);
  const regionTotals=regions.map(label=>prepared.filter(({row})=>row.competition_region===label).length);
  const overview=[['Golden Himal Voice',t('Excel export')],[t('File scope'),t(role==='organizer'?'Restricted · Active entries and their private registration data':'Reviewer · Eligible entries only')],

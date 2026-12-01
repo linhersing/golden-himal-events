@@ -1,4 +1,5 @@
 import {museAuditionReady} from './muse-audition.js';
+import {legacyAffiliationExpression} from './frontline-2027.js';
 import {handleRegistrationBulk} from './staging-registration-bulk.js';
 
 const searchPath='/api/e2e/organizer-registrations';
@@ -69,7 +70,8 @@ export async function handleOrganizerContact(request,env,actor,{json,deny,NOW,uu
 async function changeRegistration(db,actor,body,event){
  const {id:target,action,version,updated_at:updatedAt}=body;
  const name=action==='edit'?body.stage_name.trim():null;
- const affiliation=action==='edit'?body.affiliation.trim():null;
+ const affiliation=action==='edit'?body.affiliation?.trim()??null:null;
+ const usesLegacy=action==='edit'?await legacyAffiliationExpression(db,'a'):'1';
  const next=transitions[action];
  // All checks, the masked audit, the update and the readback share a D1 transaction.
  const decision=db.prepare(`INSERT INTO e2e_staff_audit
@@ -83,7 +85,8 @@ async function changeRegistration(db,actor,body,event){
     WHEN r.action IN ('edit','disable') AND a.state<>'active' THEN 'conflict'
     WHEN r.action='delete' AND a.state='deleted' THEN 'conflict'
     WHEN r.action='restore' AND a.state='active' THEN 'conflict'
-    WHEN r.action='edit' AND a.stage_name=r.name AND a.affiliation=r.affiliation THEN 'conflict'
+    WHEN r.action='edit' AND ((${usesLegacy})<>(r.affiliation IS NOT NULL)) THEN 'invalid'
+    WHEN r.action='edit' AND a.stage_name=r.name AND a.affiliation=COALESCE(r.affiliation,a.affiliation) THEN 'conflict'
     ELSE 'success' END AS result
   FROM requested r LEFT JOIN e2e_admin_registrations a ON a.id=?
  )
@@ -136,7 +139,8 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
   const offset=Number(url.searchParams.get('offset')||0);
   if(search.length>100||!['available','active','disabled','deleted','all'].includes(state)||!Number.isInteger(offset)||offset<0||offset>10000)
    return deny('invalid_admin_filter',422);
-  const rows=await db.prepare(`SELECT r.*,CASE WHEN EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=r.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1) THEN 1 ELSE 0 END AS member_withdrawn FROM e2e_admin_registrations r WHERE (?='all' OR (?='available' AND state IN ('active','disabled')) OR state=?)
+  const usesLegacy=await legacyAffiliationExpression(db,'r');
+  const rows=await db.prepare(`SELECT r.*,${usesLegacy} AS uses_legacy_affiliation,CASE WHEN EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=r.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1) THEN 1 ELSE 0 END AS member_withdrawn FROM e2e_admin_registrations r WHERE (?='all' OR (?='available' AND state IN ('active','disabled')) OR state=?)
    AND (?='' OR instr(lower(stage_name),lower(?))>0 OR instr(lower(song_title),lower(?))>0 OR instr(id,lower(?))>0)
    ORDER BY updated_at DESC,id ASC LIMIT 26 OFFSET ?`).bind(state,state,state,search,search,search,search,offset).all();
   await writeEvent(db,actor,{...event,result:'success'});
@@ -153,7 +157,7 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
  const body=await bodyJSON(request);
  if(!body||!Object.hasOwn(transitions,body.action)||!validId(body.id)||!Number.isSafeInteger(body.version)||body.version<0||
   !Number.isSafeInteger(body.updated_at)||body.updated_at<0||
-  (body.action==='edit'&&(!safeValue(body.stage_name)||!safeValue(body.affiliation)))){
+  (body.action==='edit'&&(!safeValue(body.stage_name)||(Object.hasOwn(body,'affiliation')&&!safeValue(body.affiliation))))){
   await writeEvent(db,actor,{...event,result:'invalid'});
   return deny('invalid_registration_action',422);
  }

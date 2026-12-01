@@ -79,3 +79,45 @@ test('an oversized workbook is refused without an audit success or partial rows'
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM e2e_staff_audit').get().n,0);
  }finally{f.close()}
 });
+
+test('reviewer workbook distinguishes zero, partial and complete per-song scores from a final score',async()=>{
+ const {buildStaffWorkbook}=await import('../backend/staff-xlsx.js');
+ const song={song_title:'TEST song',demo_url:'https://youtu.be/TEST_BULK01'};
+ const scored={...song,my_score:{technique:0,interpretation:0}};
+ const demo={phase:'demo',per_video_scoring:true};
+ const entries=[
+  {...demo,id:'none',demo_entries:[song,song]},
+  {...demo,id:'partial',demo_entries:[scored,song]},
+  {...demo,id:'all',demo_entries:[scored,scored]},
+  {id:'final',phase:'final',demo_entries:[song,song],live_technique:20,live_interpretation:20,stage_presence:20,appearance:20}
+ ];
+ const workbook=buildStaffWorkbook({role:'reviewer',entries,locale:'en',exportedAt:1});
+ const archive=unzipSync(new Uint8Array(workbook));
+ const entriesXml=strFromU8(archive['xl/worksheets/sheet2.xml']);
+ for(const [row,expected] of [[2,'Awaiting score'],[3,'Partially scored'],[4,'Scored'],[5,'Scored']])
+  assert.ok(entriesXml.includes('<c r="F'+row+'" t="inlineStr"><is><t xml:space="preserve">'+expected+'</t>'),expected);
+});
+
+test('organizer can edit a modern stage name while stale affiliation writes are refused',async()=>{
+ const f=bulkFixture(3);
+ try{
+  for(const file of ['1011_frontline_2027_registration_STAGING_ONLY.sql','1019_frontline_age_registration_STAGING_ONLY.sql'])
+   f.sqlite.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+  const id=f.ids[2];
+  f.sqlite.prepare("UPDATE e2e_applications SET affiliation='' WHERE id=?").run(id);
+  f.sqlite.prepare("INSERT INTO e2e_frontline_age_registration VALUES(?,'A',1)").run(id);
+  const token=createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update('organizer').digest('hex');
+  const headers={Origin:origin,'Content-Type':'application/json',Cookie:'__Host-ghv-e2e='+token};
+  const search=await handleE2E(new Request(origin+'/api/e2e/organizer-registrations',{headers}),f.env);
+  const row=(await search.json()).registrations.find(row=>row.id===id);
+  assert.equal(row.uses_legacy_affiliation,0);
+  const payload={id,action:'edit',version:row.version,updated_at:row.updated_at,stage_name:'Corrected name'};
+  const change=body=>handleE2E(new Request(origin+'/api/e2e/organizer-registration-action',{method:'POST',headers,body:JSON.stringify(body)}),f.env);
+  assert.equal((await change({...payload,affiliation:'Stale field'})).status,422);
+  const edited=await change(payload);
+  assert.equal(edited.status,200,await edited.clone().text());
+  const saved=f.sqlite.prepare('SELECT stage_name,affiliation FROM e2e_applications WHERE id=?').get(id);
+  assert.equal(saved.stage_name,payload.stage_name);
+  assert.equal(saved.affiliation,'');
+ }finally{f.close()}
+});

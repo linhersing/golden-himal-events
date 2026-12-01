@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import {mkdtempSync,readFileSync,writeFileSync,existsSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {createDecipheriv} from 'node:crypto';
 import {securitySnapshot,monitorSecurity,evaluateSecuritySignals} from '../backend/security-monitor.js';
@@ -97,7 +98,7 @@ test('backup CLI requires key, writes encrypted-only output, and will not overwr
  try{
   const input=join(dir,'fixture.sql'),encrypted=join(dir,'data.enc'),manifest=join(dir,'manifest.json');
   writeFileSync(input,goodSQL);
-  const command=[new URL('../scripts/secure-d1-export.mjs',import.meta.url).pathname,input,encrypted,manifest];
+  const command=[fileURLToPath(new URL('../scripts/secure-d1-export.mjs',import.meta.url)),input,encrypted,manifest];
   const env={...process.env};delete env.GHV_D1_BACKUP_KEY_HEX;
   const blocked=spawnSync(process.execPath,command,{env,encoding:'utf8'});
   assert.notEqual(blocked.status,0);
@@ -128,7 +129,7 @@ test('recovery CLI restores to private destination without overwriting or printi
   const encrypted=join(dir,'data.enc'),output=join(dir,'restored.sql');
   const keyHex='46'.repeat(32),key=Buffer.from(keyHex,'hex');
   writeFileSync(encrypted,encryptVerifiedExport(Buffer.from(goodSQL),key).sealed);
-  const command=[new URL('../scripts/recover-d1-export.mjs',import.meta.url).pathname,encrypted,output];
+  const command=[fileURLToPath(new URL('../scripts/recover-d1-export.mjs',import.meta.url)),encrypted,output];
   const env={...process.env,GHV_D1_BACKUP_KEY_HEX:keyHex};
   const pass=spawnSync(process.execPath,command,{env,encoding:'utf8'});
   assert.equal(pass.status,0,pass.stderr);

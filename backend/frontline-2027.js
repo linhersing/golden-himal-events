@@ -43,6 +43,13 @@ export async function frontlineSource(db){
  return combined?'e2e_frontline_registration_all':'e2e_frontline_2027_registration';
 }
 
+export async function legacyAffiliationExpression(db,applicationAlias){
+ const source=await frontlineSource(db);
+ return source==='e2e_frontline_registration_all'
+  ? "NOT EXISTS(SELECT 1 FROM e2e_frontline_registration_all fr WHERE fr.application_id="+applicationAlias+".id AND fr.eligibility_basis='age_18')"
+  : '1';
+}
+
 export async function frontline2027Ready(db){
  return Boolean(await db.prepare(
   "SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_frontline_2027_registration'"
