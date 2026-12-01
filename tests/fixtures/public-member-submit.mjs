@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHmac} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {handleE2E} from '../../backend/staging-e2e.js';
-export function publicMemberFixture(){
+export function publicMemberFixture({age=false}={}){
  const sqlite=new DatabaseSync(':memory:');
   const dir=new URL('../../backend/migrations/',import.meta.url);
   for(const name of readdirSync(dir).filter(n=>/^10(?:00|03|04|05|07|09|10|11|12|13|14|15|16|17|18)_.*\.sql$/.test(n)).sort())sqlite.exec(readFileSync(new URL(name,dir),'utf8'));
@@ -10,6 +10,10 @@ export function publicMemberFixture(){
   const secret='fictional-public-signup-regression-identity-only';
   const hash=value=>createHmac('sha256',secret).update(value).digest('hex');
   const env={DB,STAGING_IDENTITY_SECRET:secret,STAGING_E2E_ENABLED:'true',STAGING_PUBLIC_SIGNUP_ENABLED:'true',STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',STAGING_RESEND_API_KEY:'re_fictional_public_regression_only',STAGING_RESEND_VERIFIED_DOMAIN:'mail.example.org',STAGING_FROM_EMAIL:'test@mail.example.org',STAGING_TURNSTILE_SITE_KEY:'0xfictionalpublicsitekey',STAGING_TURNSTILE_SECRET_KEY:'0xfictionalpublicsecret'};
+  if(age){
+   sqlite.exec(readFileSync(new URL('1019_frontline_age_registration_STAGING_ONLY.sql',dir),'utf8'));
+   env.STAGING_FRONTLINE_2027_AGE_ENABLED='true';
+  }
   const host='https://example.invalid';
   const call=(person,body,path='applications')=>handleE2E(new Request(host+'/api/e2e/'+path,{method:body?'POST':'GET',headers:{Cookie:'__Host-ghv-e2e='+hash(person),...(body?{Origin:host,'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),env);
 

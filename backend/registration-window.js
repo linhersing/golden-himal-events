@@ -28,6 +28,7 @@ export function registrationWindow(env={},now=Date.now()){
   testSubmissionsAllowed:mode==='testing',
   officialSubmissionsAllowed:false, // no official D1 backend is bound to this E2E API
   publicCountdownVisible:mode==='scheduled'||mode==='paused',
+  ...(env.STAGING_FRONTLINE_2027_AGE_ENABLED==='true'?{januaryEligibility:'age_18'}:{}),
   note:'Official opening requires approved real-registration backend deployment; countdown alone never opens TEST writes.'
  };
 }
