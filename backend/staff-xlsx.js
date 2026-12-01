@@ -132,7 +132,13 @@ export function buildStaffWorkbook({role,entries,exportedAt,locale}){
  const roster=[rosterHeaders,...prepared.map(({row,songs})=>[
   ...coreFields.map(([key])=>['export_state','competition_region'].includes(key)?t(row[key]):row[key]??''),
   ...Array.from({length:5},(_,i)=>[songs[i]?.song_title??'',{target:songs[i]?.demo_url??'',label:t('Watch video')+' '+(i+1)}]).flat(),
-  ...fields.map(([key])=>row[key]??'')
+  ...fields.map(([key])=>{
+   if(row.eligibility_basis==='age_18'){
+    if(key==='eligibility_basis')return t('Age 18+');
+    if(key==='category')return t('Single competition group');
+   }
+   return row[key]??'';
+  })
  ])];
  const reviewer=role==='reviewer';
  const works=[['Entry ID','Performer','Position','Song','Original artist','Language','Video URL',...(reviewer?['Your per-song score']:[])].map(t),

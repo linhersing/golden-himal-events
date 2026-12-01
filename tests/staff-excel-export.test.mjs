@@ -23,7 +23,7 @@ async function workbook(response){
 test('staff workbook downloads are audited, complete beyond 500 rows and role scoped',async()=>{
  const f=bulkFixture(502);
  try{
-  for(const file of ['1011_frontline_2027_registration_STAGING_ONLY.sql','1013_muse_audition_details_STAGING_ONLY.sql','1015_muse_contact_handle_STAGING_ONLY.sql']){
+  for(const file of ['1011_frontline_2027_registration_STAGING_ONLY.sql','1013_muse_audition_details_STAGING_ONLY.sql','1015_muse_contact_handle_STAGING_ONLY.sql','1019_frontline_age_registration_STAGING_ONLY.sql']){
    f.sqlite.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
   }
   f.env.STAGING_MUSE_AUDITION_ENABLED='true';
@@ -33,6 +33,7 @@ test('staff workbook downloads are audited, complete beyond 500 rows and role sc
    .run(f.ids[1],personal,'+977 9870000000','private@example.invalid','Fictional City','Private Address','Example School','Example Bio','Example Training','Private Chat');
   f.sqlite.prepare("UPDATE e2e_applications SET stage_name='=1+1',payment_status='simulated_paid' WHERE id=?").run(f.ids[1]);
   f.sqlite.prepare('INSERT INTO e2e_test_application_approvals VALUES(?,?,1)').run(f.ids[1],'organizer');
+  f.sqlite.prepare("INSERT INTO e2e_frontline_age_registration VALUES(?,'B',1)").run(f.ids[1]);
 
   assert.equal((await download(f,null,'organizer')).status,401);
   assert.equal((await download(f,'member','organizer')).status,403);
@@ -48,6 +49,8 @@ test('staff workbook downloads are audited, complete beyond 500 rows and role sc
   assert.match(roster,/<c r="[^"]+" t="inlineStr"><is><t xml:space="preserve">=1\+1<\/t>/);
   assert.match(roster,/EXAMPLE private legal name/);
   assert.match(roster,/private@example\.invalid/);
+  assert.ok(roster.includes('Age 18+')&&roster.includes('Single competition group'));
+  assert.doesNotMatch(roster,/birth_date/);
   assert.match(roster,/TEST Singer 502/);
   assert.doesNotMatch(roster,/entrant-502/);
   assert.ok(org['xl/worksheets/_rels/sheet2.xml.rels'].includes('TEST_BULK05'));

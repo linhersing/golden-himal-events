@@ -68,7 +68,7 @@ try{
  const guest=await runtime.injectContext(browser,'guest',{viewport:{width:390,height:844}}),page=await guest.newPage();
  await page.goto(runtime.origin+'/member.html#register');
  await expect(page.locator('#muse-test-fields')).toHaveAttribute('disabled','');
- assert.equal(await page.locator('#muse-test-fields [name=city]').evaluate(el=>el.matches(':disabled')),true);
+ assert.equal(await page.locator('#registration-address [name=city]').evaluate(el=>el.matches(':disabled')),true);
  assert.equal((await api('guest','applications',contact)).status,401);
  await guest.close();
  checks.guest='fieldset stays disabled; API 401';

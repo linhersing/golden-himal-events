@@ -6,7 +6,7 @@ import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} f
 import {attachFiveDemos,fiveDemoReady,fiveDemoRehearsal} from './demo-five-2027.js';
 import {approvalColumn,approvalGuard,hasTestApproval,approveTestApplication} from './test-application-approval.js';
 import {entrantLocationsReady,entrantLocationFields,entrantLocationJoin} from './entrant-location.js';
-import {frontline2027Ready,frontlineJoin} from './frontline-2027.js';
+import {frontline2027Ready,frontlineJoin,frontlineSource} from './frontline-2027.js';
 import {supplementColumns,supplementGuard,supplementJoin,supplementState} from './test-video-supplement.js';
 import {onlineJudgingPolicy,earlierOnlineJudging,onlineStageAllowed,judgingPhaseGuard} from './online-judging-policy.js';
 
@@ -65,7 +65,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
  if(path==='/api/e2e/approve-test-application'&&post&&approval){
   if(forbidden('organizer'))return forbidden('organizer');
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r
-   JOIN e2e_frontline_2027_registration f ON f.competition_region=r.region
+   JOIN ${await frontlineSource(db)} f ON f.competition_region=r.region
    WHERE f.application_id=p.id AND p.round_code='2027-01' AND p.phase='demo')`:'';
   return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON},supplementGuard(supplements,'p',true)+rosterGuard);
  }
@@ -80,7 +80,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    p.media_key IS NOT NULL AS has_uploaded_file,p.status,p.payment_status,
    d.technique AS demo_technique,d.interpretation AS demo_interpretation,
    l.technique AS live_technique,l.interpretation AS live_interpretation,l.stage_presence,l.appearance${workbench?workbenchRegionColumn(frontline):''}
-   FROM e2e_applications p${frontlineJoin(frontline)}
+   FROM e2e_applications p${frontlineJoin(frontline,frontline?await frontlineSource(db):undefined)}
    LEFT JOIN e2e_judge_scores d ON d.application_id=p.id AND d.reviewer_id=?
    LEFT JOIN e2e_live_scores l ON l.application_id=p.id AND l.reviewer_id=? AND l.stage=p.phase
    WHERE ${reviewablePayment} AND ${evidence}${approved}
@@ -127,6 +127,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   const registrationManagement=await adminManagementReady(env);
   const workbench=organizerExport||view==='workbench';
   const frontline=(workbench||view==='profile')&&await frontline2027Ready(db);
+  const source=frontline?await frontlineSource(db):undefined;
   const contacts=organizerExport&&await museAuditionReady(env);
   const profiles=organizerExport&&await profileReady(env);
   if(organizerExport&&(!registrationManagement||(env.STAGING_MUSE_AUDITION_ENABLED==='true'&&!contacts)
@@ -140,7 +141,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    const id=url.searchParams.get('id');
    if(!validApplicationId(id))return deny('invalid_application_id',422);
    const entry=await db.prepare(`SELECT p.id,p.stage_name,p.round_code,p.category,${entrantLocationFields(locations,false)}${workbenchRegionColumn(frontline)}
-    FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontline)} WHERE p.id=? AND ${active}`).bind(id).first();
+    FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontline,source)} WHERE p.id=? AND ${active}`).bind(id).first();
    if(!entry)return deny('application_not_found',404);
    const [profile]=await attachProfiles(env,[entry]);
    const {photo_url_1,photo_url_2,photo_url_3}=profile;
@@ -162,7 +163,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    FROM (SELECT ${reviewState} AS review_state,${frontline?'fr.competition_region':'NULL'} AS region,
          ${earlierOnlineJudging(env)?`(SELECT COUNT(*) FROM e2e_judge_scores d WHERE d.application_id=p.id)
           +(SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase)`:'0'} AS scores
-         FROM e2e_applications p${supplementJoin(supplements)}${frontlineJoin(frontline)} WHERE ${active})`).first():null;
+         FROM e2e_applications p${supplementJoin(supplements)}${frontlineJoin(frontline,source)} WHERE ${active})`).first():null;
   const exportFields=organizerExport?',p.affiliation,p.song_key,p.created_at'+(frontline?',fr.eligibility_basis':''):'';
   const privateFields=contacts?','+MUSE_FIELDS.map(field=>'m.'+field).join(','):'';
   const profileFields=profiles?',ep.gender,ep.photo_url_1,ep.photo_url_2,ep.photo_url_3,ep.consent_at AS photo_consent_at':'';
@@ -173,7 +174,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    (SELECT ROUND(AVG(technique+interpretation),2) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_mean,
    (SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_judges,
    (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}
-   FROM e2e_applications p${entrantLocationJoin(locations)}${supplementJoin(supplements)}${frontlineJoin(frontline)}
+   FROM e2e_applications p${entrantLocationJoin(locations)}${supplementJoin(supplements)}${frontlineJoin(frontline,source)}
    ${contacts?'LEFT JOIN e2e_muse_audition_details m ON m.application_id=p.id':''}
    ${profiles?'LEFT JOIN e2e_application_profiles ep ON ep.application_id=p.id':''}
    WHERE ${active}${filter?` AND (${reviewState})=?`:''}${id?' AND p.id=?':''}

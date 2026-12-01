@@ -298,6 +298,8 @@ function friendlyError(e){
  invalid_competition_region:mt('submitRegion'),
  competition_region_locked:mt('submitRegionLocked'),
  invalid_eligibility_basis:mt('submitEligibility'),
+ birth_date_invalid:mt('birthDateInvalid'),
+ age_below_18:mt('ageBelow18'),
  legacy_eligibility_mismatch:mt('submitEligibility'),
  invalid_province:mt('submitLocation'),
  invalid_location_basis:mt('submitLocation'),
@@ -443,6 +445,12 @@ function setupMuseForm(ready){
   input.required=museFormEnabled;
   input.autocomplete='off';
  }
+ for(const field of document.querySelectorAll('[data-private-address]')){
+  field.hidden=!museFormEnabled;
+  const input=field.querySelector('input');
+  input.disabled=!museFormEnabled;
+  input.required=museFormEnabled;
+ }
  if(notice){
   notice.dataset.l=museFormEnabled?'museEnabled':'musePending';
   notice.textContent=mt(notice.dataset.l);
@@ -502,19 +510,37 @@ function collectDemoEntries(form){
  }
  return entries;
 }
-function setupFrontlineForm(enabled){
+function setupFrontlineForm(enabled,birthDateMax){
  if(page!=='member')return;
  const next=$('frontline-test-fields'),legacy=$('legacy-category-field'),form=$('application-form');
  if(!next||!legacy||!form)return;
  frontlineFormEnabled=enabled===true;
+ const age=frontlineFormEnabled&&typeof birthDateMax==='string';
  next.hidden=!frontlineFormEnabled;next.disabled=!frontlineFormEnabled;
  legacy.hidden=frontlineFormEnabled;
+ const birth=form.elements.birth_date,basis=form.elements.eligibility_basis,affiliation=form.elements.affiliation;
+ $('frontline-birth-date').hidden=!age;
+ birth.disabled=!age;birth.required=age;birth.max=age?birthDateMax:'';
+ birth.oninput=()=>birth.setCustomValidity('');
+ birth.oninvalid=()=>birth.setCustomValidity(mt(birth.validity.rangeOverflow?'ageBelow18':'birthDateInvalid'));
+ $('frontline-education-basis').hidden=age;
+ basis.disabled=age;basis.required=!age;
+ $('registration-affiliation').hidden=age;
+ affiliation.disabled=age;affiliation.required=!age;
+ $('education-proof-types').hidden=age;
+ $('age-proof-types').hidden=!age;
+ const setCopy=(selector,key)=>{
+  const node=document.querySelector(selector);
+  if(node){node.dataset.l=key;node.textContent=mt(key);}
+ };
+ setCopy('#muse-test-fields [data-l="museEducation"], #muse-test-fields [data-l="mergedEducation"]',age?'mergedEducation':'museEducation');
+ setCopy('#eligibility-docs [data-l="proofSignupHelp"], #eligibility-docs [data-l="ageProofHelp"]',age?'ageProofHelp':'proofSignupHelp');
  const notice=document.querySelector('[data-l="frontlineFormBoundary"]');
- if(notice){notice.dataset.l=frontlineFormEnabled?'frontlineEnabledNotice':'frontlineFormBoundary';notice.textContent=mt(notice.dataset.l);}
+ if(notice){notice.dataset.l=age?'frontlineAgeNotice':frontlineFormEnabled?'frontlineEnabledNotice':'frontlineFormBoundary';notice.textContent=mt(notice.dataset.l);}
  if(frontlineFormEnabled){
   const sync=()=>{
    const basis=next.querySelector('[name=eligibility_basis]').value;
-   form.elements.category.value=basis==='enrolled'?'university':'community';
+   form.elements.category.value=!age&&basis==='enrolled'?'university':'community';
    form.elements.category.dispatchEvent(new Event('change'));
   };
   next.querySelector('[name=eligibility_basis]').onchange=sync;sync();
@@ -572,7 +598,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
  account=v.account;role=account.role;if(staff){staffJudgingPolicy={mode:'final_only'};applyStaffJudgingPolicy(v);}authUI(true);authenticatedMember=!staff;
  if(staff){trackStaffSession(v);staffTabs();}else{
   setupProfileFields(v.profile_enabled===true);
-  setupFrontlineForm(v.frontline_form_enabled===true);
+  setupFrontlineForm(v.frontline_form_enabled===true,v.birth_date_max);
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;

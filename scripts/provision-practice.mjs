@@ -30,7 +30,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
    '1014_demo_five_2027_STAGING_ONLY.sql',
    '1016_january_demo_test_rosters_ONLY.sql',
    '1017_staff_auth_limits_STAGING_ONLY.sql',
-   '1018_admin_registration_audit_STAGING_ONLY.sql'
+   '1018_admin_registration_audit_STAGING_ONLY.sql',
+   '1019_frontline_age_registration_STAGING_ONLY.sql'
   ])run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/'+file,'--yes','--json']);
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
@@ -52,6 +53,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   if(Number(evidence.location_schema.tables)!==1)throw Error('location_provision_readback_mismatch');
   evidence.frontline_and_corrections=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_frontline_2027_registration') AS frontline,(SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name='e2e_frontline_2027_account_region_guard') AS region_guard,(SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_member_correction_requests') AS correction_requests,(SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_member_correction_audit') AS correction_audit");
   if(Object.values(evidence.frontline_and_corrections).some(v=>Number(v)!==1))throw Error('frontline_correction_schema_readback_mismatch');
+  evidence.frontline_age=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_frontline_age_registration') AS age_table,(SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='e2e_frontline_registration_all') AS region_view,(SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('e2e_frontline_age_region_guard','e2e_frontline_legacy_age_region_guard')) AS region_guards");
+  if(Number(evidence.frontline_age.age_table)!==1||Number(evidence.frontline_age.region_view)!==1||Number(evidence.frontline_age.region_guards)!==2)throw Error('frontline_age_schema_readback_mismatch');
   evidence.five_demo_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name IN ('e2e_demo_2027_videos','e2e_demo_2027_scores')");
   if(Number(evidence.five_demo_schema.tables)!==2)throw Error('five_demo_schema_readback_mismatch');
   evidence.january_roster_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name='e2e_january_demo_test_rosters'");

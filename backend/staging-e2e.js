@@ -10,7 +10,7 @@ import {onlineJudgingPolicy,earlierOnlineJudging,judgingPhaseGuard} from './onli
 import {parseProfileInput,profileReady,attachProfiles,profileInsert,profileUpsert} from './entrant-profile.js';
 import {approvalRequired,approvalSchemaReady,approvalColumn,approvalGuard,pendingGuard} from './test-application-approval.js';
 import {parseLocation,entrantLocationsReady,entrantLocationFields,entrantLocationJoin,insertEntrantLocation,updateEntrantLocation} from './entrant-location.js';
-import {parseFrontline2027,frontline2027Ready,insertFrontline2027,frontlineSelect,frontlineJoin} from './frontline-2027.js';
+import {agePolicyEnabled,maximumBirthDate,parseFrontline2027,frontline2027Ready,frontlineSource,insertFrontline2027,frontlineSelect,frontlineJoin} from './frontline-2027.js';
 import {MUSE_FIELDS,museHasFields,parseMuseAudition,museAuditionReady,insertMuseAudition,updateMuseAudition,attachMuseAudition} from './muse-audition.js';
 import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,videoSupplementsReady} from './test-video-supplement.js';
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
@@ -251,6 +251,7 @@ async function applications(a,env,supplements){
  const approval=approvalRequired(env);
  const locations=await entrantLocationsReady(env.DB);
  const frontlineReady=await frontline2027Ready(env.DB);
+ const source=frontlineReady?await frontlineSource(env.DB):undefined;
  const deletion=await memberDeletionPolicy(env);
  const withdrawalColumns=deletion.managed?`, CASE WHEN EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1) THEN 1 ELSE 0 END AS member_withdrawn`:'';
  const rows=await env.DB.prepare(`SELECT p.id,p.round_code,p.category,${entrantLocationFields(locations)},p.location_basis,p.affiliation,p.stage_name,p.song_title,p.original_artist,p.song_language,p.song_key,p.demo_url${frontlineSelect(frontlineReady)},
@@ -261,7 +262,7 @@ async function applications(a,env,supplements){
  AND NOT EXISTS(SELECT 1 FROM e2e_live_scores s WHERE s.application_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM e2e_promotion_events s WHERE s.application_id=p.id)${pendingGuard(approval,'p')}${supplementGuard(supplements,'p')}
  THEN 1 ELSE 0 END AS can_edit, CASE WHEN ${deletion.guard('p')} THEN 1 ELSE 0 END AS can_delete${approvalColumn(approval)}${supplementColumns(supplements)}${withdrawalColumns}
- FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontlineReady)}${supplementJoin(supplements)} WHERE p.account_id=? ORDER BY p.created_at DESC,p.round_code DESC`).bind(a.id).all();
+ FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontlineReady,source)}${supplementJoin(supplements)} WHERE p.account_id=? ORDER BY p.created_at DESC,p.round_code DESC`).bind(a.id).all();
  const entries=rows.results||[];
  const protectedAccount=deletion.managed&&Boolean(await env.DB.prepare(`SELECT 1 FROM e2e_admin_registrations r JOIN e2e_applications p ON p.id=r.id WHERE p.account_id=? AND (r.state<>'active' OR r.protected=1) LIMIT 1`).bind(a.id).first());
  // April is a separately released TEST window, never auto-opened simply because January was saved.
@@ -281,12 +282,15 @@ async function submitApplication(request,env,a){
   const january=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND round_code='2027-01' LIMIT 1").bind(a.id).first();
   if(!january)return deny('january_entry_required',409);
  }
- if(!['university','community'].includes(b.category))return deny('invalid_category');
- const frontline=parseFrontline2027(b);
+ const age=agePolicyEnabled(env)&&b.round_code==='2027-01';
+ if(!age&&!['university','community'].includes(b.category))return deny('invalid_category');
+ const frontline=parseFrontline2027(b,{age});
  if(frontline.error)return deny(frontline.error,frontline.status);
  if(frontline.entry&&!await frontline2027Ready(env.DB))return deny('frontline_2027_registration_unavailable',503);
+ const source=frontline.entry?await frontlineSource(env.DB):null;
+ if(age&&(source!=='e2e_frontline_registration_all'||!await entrantLocationsReady(env.DB)||!await memberContactReady(env,a)))return deny('frontline_2027_registration_unavailable',503);
  const priorRegion=frontline.entry
-  ?await env.DB.prepare(`SELECT f.competition_region FROM e2e_frontline_2027_registration f
+  ?await env.DB.prepare(`SELECT f.competition_region FROM ${source} f
      JOIN e2e_applications p ON p.id=f.application_id
      WHERE p.account_id=? LIMIT 1`).bind(a.id).first()
   :null;
@@ -295,6 +299,7 @@ async function submitApplication(request,env,a){
 
  const location=parseLocation(b);
  if(location.error)return deny(location.error,location.status);
+ if(age&&!location.location)return deny('invalid_location_detail',422);
  if(location.location&&!await entrantLocationsReady(env.DB))return deny('location_storage_unavailable',503);
  if(!['residence','study','work'].includes(b.location_basis))return deny('invalid_location_basis');
  // 2027-01 frontline: ONE competition group. Degree status is eligibility,
@@ -308,10 +313,10 @@ async function submitApplication(request,env,a){
  // A self-declared filming checklist is not automatic inspection of an external video.
  if(Object.hasOwn(b,'video_confirmed')&&b.video_confirmed!==true)return deny('video_self_recording_confirmation_required',422);
  const fields=['stage_name','affiliation','song_title','original_artist','song_language','song_key'];
- const values=fields.map(k=>String(b[k]||'').trim());
+ const values=fields.map(k=>age&&k==='affiliation'?'':String(b[k]||'').trim());
  // A performance name may legitimately be one character. It is a display name,
  // not a credential; the verified member session determines ownership.
- if(values.some(x=>x.length<1||x.length>100))return deny('missing_song_or_identity_test_fields',422);
+ if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);
  if(!validSongLanguage(values[4]))return deny('invalid_song_language',422);
  const url=String(b.demo_url||'').trim();
  if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
@@ -328,13 +333,14 @@ async function submitApplication(request,env,a){
  const muse=museReady&&(frontline.entry||museHasFields(b))?parseMuseAudition(b):{profile:null};
  if(muse.error)return deny(muse.error,422);
  const prior=await env.DB.prepare('SELECT category,phase FROM e2e_applications WHERE account_id=? LIMIT 1').bind(a.id).first();
- if(prior&&prior.category!==b.category)return deny('annual_category_locked',409);
+ const category=age?(prior?.category||'community'):b.category;
+ if(prior&&prior.category!==category)return deny('annual_category_locked',409);
  const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
  const id=uuid(),now=NOW();
  try{
   const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(id,a.id,b.round_code,b.category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
+   .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
   // Save the actual province and optional profile in the same transaction as the entry.
   if(profile||location.location||frontline.entry||muse.profile||five.entries){
    if(typeof env.DB.batch!=='function')return deny('frontline_transaction_unavailable',503);
@@ -702,7 +708,8 @@ export async function handleE2E(request,env){
   if(v2)return v2;
    if(pathname==='/api/e2e/me'&&!isPost)return json({ok:true,account:publicAccount(a,env),judging_policy:onlineJudgingPolicy(env),session_expires_at:a.sessionExpiresAt,session_expires_in_seconds:Math.max(0,a.sessionExpiresAt-NOW()),profile_enabled:await profileReady(env),testOnly:true,
     ...(a.role==='member'&&await entrantLocationsReady(env.DB)?{nepal_locations_enabled:true}:{}),
-    ...(a.role==='member'&&env.STAGING_FRONTLINE_2027_ENABLED==='true'&&await entrantLocationsReady(env.DB)&&await frontline2027Ready(env.DB)?{frontline_form_enabled:true}:{}),
+    ...(a.role==='member'&&(agePolicyEnabled(env)||env.STAGING_FRONTLINE_2027_ENABLED==='true')&&await entrantLocationsReady(env.DB)&&await frontline2027Ready(env.DB)?{frontline_form_enabled:true}:{}),
+    ...(a.role==='member'&&agePolicyEnabled(env)?{birth_date_max:maximumBirthDate()}:{}),
     ...(await memberContactReady(env,a)?{muse_form_enabled:true}:{}),
     ...(a.role==='member'&&await fiveDemoReady(env)?{five_demo_enabled:true,five_demo_january_only:fiveDemoRehearsal(env)}:{}),
     ...(a.role==='member'&&env.STAGING_ELIGIBILITY_UPLOAD_ENABLED==='true'&&Boolean(env.STAGING_MEDIA)?{eligibility_upload_enabled:true}:{}),

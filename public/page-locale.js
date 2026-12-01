@@ -404,6 +404,45 @@ Object.assign(texts.ne,{"staffCodeInstructions": "यो इमेल स्व�
 Object.assign(texts.zh,{"skipToMain":"跳至主要內容"});
 Object.assign(texts.en,{"skipToMain":"Skip to main content"});
 Object.assign(texts.ne,{"skipToMain":"मुख्य सामग्रीमा जानुहोस्"});
+Object.assign(texts.zh,{
+ registrationAddress:'地址與地區',frontlineBirthDate:'出生年月日 *',
+ frontlineAgeHelp:'送出當日須年滿 18 歲，以尼泊爾時間計算。網站不保存出生日期。',
+ birthDateInvalid:'請填寫有效的出生年月日。',ageBelow18:'送出當日未滿 18 歲，暫時不能報名。',
+ frontlineAgeNotice:'測試報名請選擇 A／B 賽區並填寫出生日期。參賽者須年滿 18 歲，學歷不限。',
+ mergedEducation:'教育背景（可包含就讀學校或職業） *',
+ ageProofHelp:'主辦方可用下列任一證件核對身分。請勿在測試網站上傳真實證件或貼公開連結。',
+ ageProofTypes:'身分證、出生證明、學生證或工作證任一份。',
+ ageGuideCategory:'年滿 18 歲・A 藍毗尼／B 巴格馬蒂',ageNewsLead:'年滿 18 歲・不限學歷・單一競賽組別',
+ ageNewsBody:'送出報名當日以尼泊爾時間計算，年滿 18 歲即可報名，學歷不限。只有一個競賽組別。A 區 Lumbini、B 區 Bagmati 是實體賽區，與居住地不同；選定後維持原區。不得有專屬藝人合約限制。',
+ ageNewsProof:'主辦方可用身分證、出生證明、學生證或工作證任一份核對身分。請勿在測試網站上傳真實證件或貼公開連結。',
+ agePrepareBody:'準備姓名、聯絡方式、出生日期、A／B 賽區及 Demo 影片資訊。每人最多 5 支，每支 60–90 秒。'
+});
+Object.assign(texts.en,{
+ registrationAddress:'Address and location',frontlineBirthDate:'Date of birth *',
+ frontlineAgeHelp:'You must be at least 18 on the day you submit, Nepal time. Your birth date is not stored.',
+ birthDateInvalid:'Enter a valid date of birth.',ageBelow18:'You must be at least 18 on the day you submit.',
+ frontlineAgeNotice:'For the TEST form, choose Area A or B and enter your date of birth. Entrants must be 18 or older. There is no education requirement.',
+ mergedEducation:'Educational background (you may include your school or occupation) *',
+ ageProofHelp:'Organizers can use any one of these documents to check your identity. Do not upload IDs or share public document links on this TEST site.',
+ ageProofTypes:'National ID or citizenship certificate, birth certificate, student ID, or work ID.',
+ ageGuideCategory:'18 or older · A Lumbini / B Bagmati',ageNewsLead:'18 or older · No education requirement · One competition group',
+ ageNewsBody:'Entrants must be at least 18 on the day they submit, Nepal time. There is no education requirement. There is one competition group. Choose A (Lumbini) or B (Bagmati) for in-person rounds and stay in that area regardless of residence. Entrants must be free of exclusive artist contracts.',
+ ageNewsProof:'Organizers can check your identity with one national ID or citizenship certificate, birth certificate, student ID, or work ID. Do not upload IDs or share public document links on this TEST site.',
+ agePrepareBody:'Have your name, contact details, birth date, Area A or B, and your Demo information ready. You can submit up to five 60–90-second videos.'
+});
+Object.assign(texts.ne,{
+ registrationAddress:'ठेगाना र क्षेत्र',frontlineBirthDate:'जन्म मिति *',
+ frontlineAgeHelp:'नेपालको समयअनुसार आवेदन बुझाउने दिन १८ वर्ष पूरा भएको हुनुपर्छ। जन्म मिति भण्डारण गरिँदैन।',
+ birthDateInvalid:'कृपया मान्य जन्म मिति राख्नुहोस्।',ageBelow18:'आवेदन बुझाउने दिन कम्तीमा १८ वर्ष पूरा भएको हुनुपर्छ।',
+ frontlineAgeNotice:'परीक्षण आवेदनका लागि क्षेत्र A वा B छान्नुहोस् र जन्म मिति राख्नुहोस्। १८ वर्ष पूरा भएको हुनुपर्छ। शैक्षिक योग्यता अनिवार्य छैन।',
+ mergedEducation:'शैक्षिक पृष्ठभूमि (शिक्षण संस्था वा पेसा पनि उल्लेख गर्न सक्नुहुन्छ) *',
+ ageProofHelp:'आयोजकले यीमध्ये कुनै एउटा कागजातबाट पहिचान जाँच गर्न सक्छन्। यो परीक्षण वेबसाइटमा वास्तविक परिचयपत्र वा सार्वजनिक लिङ्क नराख्नुहोस्।',
+ ageProofTypes:'नागरिकता वा राष्ट्रिय परिचयपत्र, जन्मदर्ता प्रमाणपत्र, विद्यार्थी परिचयपत्र वा कर्मचारी परिचयपत्रमध्ये कुनै एक।',
+ ageGuideCategory:'१८ वर्ष पूरा · A लुम्बिनी / B बागमती',ageNewsLead:'१८ वर्ष पूरा · शैक्षिक योग्यता अनिवार्य छैन · एउटै प्रतियोगिता समूह',
+ ageNewsBody:'नेपालको समयअनुसार आवेदन बुझाउने दिन १८ वर्ष पूरा भएका व्यक्तिले आवेदन दिन सक्छन्। शैक्षिक योग्यता अनिवार्य छैन। प्रतियोगिता समूह एउटै हो। प्रत्यक्ष चरणका लागि A लुम्बिनी वा B बागमतीमध्ये एउटा क्षेत्र छान्नुहोस्। यो बसोबासको प्रदेशभन्दा फरक हो र छानेपछि क्षेत्र परिवर्तन गर्न मिल्दैन। विशेष कलाकार सम्झौताले बाँधिएको व्यक्ति योग्य हुँदैन।',
+ ageNewsProof:'आयोजकले नागरिकता वा राष्ट्रिय परिचयपत्र, जन्मदर्ता प्रमाणपत्र, विद्यार्थी परिचयपत्र वा कर्मचारी परिचयपत्रमध्ये कुनै एकबाट पहिचान जाँच गर्न सक्छन्। परीक्षण वेबसाइटमा वास्तविक कागजात वा सार्वजनिक लिङ्क नराख्नुहोस्।',
+ agePrepareBody:'नाम, सम्पर्क विवरण, जन्म मिति, क्षेत्र A वा B र डेमोको जानकारी तयार राख्नुहोस्। प्रत्येक ६०–९० सेकेन्डका बढीमा पाँच भिडियो पठाउन सकिन्छ।'
+});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});
@@ -417,4 +456,15 @@ function set(value){if(!texts[value])return;lang=value;try{localStorage.setItem(
 window.GHVLocale={get lang(){return lang},t,apply,set};
 document.querySelectorAll('[data-lang]').forEach(el=>el.addEventListener('click',()=>set(el.dataset.lang)));
 apply();
+if(document.body?.dataset.page==='news'){
+ fetch('/api/staging/registration-window',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(value=>{
+  if(value?.januaryEligibility!=='age_18')return;
+  const ageKeys={guideCategoryText:'ageGuideCategory',news02lead:'ageNewsLead',news02body:'ageNewsBody',proofBody:'ageNewsProof',registrationPrepareBody:'agePrepareBody'};
+  for(const [oldKey,newKey] of Object.entries(ageKeys)){
+   const element=document.querySelector('[data-l="'+oldKey+'"]');
+   if(element)element.dataset.l=newKey;
+  }
+  apply();
+ }).catch(()=>{});
+}
 })();
