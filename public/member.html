@@ -115,8 +115,6 @@
 <label class="field"><span data-l="musePhone">Phone number *</span><input type="tel" name="contact_phone" maxlength="32" autocomplete="off" required></label>
 <label class="field"><span data-l="museEmail">Email address *</span><input type="email" name="contact_email" maxlength="180" autocomplete="off" required></label>
 <label class="field"><span data-l="museContact">常用聯絡帳號（WhatsApp／Viber／Messenger 等） *</span><input type="text" name="contact_handle" maxlength="160" autocomplete="off" required></label>
-<label class="field"><span data-l="museCity">City *</span><input type="text" name="city" maxlength="100" autocomplete="off" required></label>
-<label class="field"><span data-l="museStreet">Street address / Tol address *</span><input type="text" name="street_address" maxlength="160" autocomplete="off" required></label>
 <label class="field full"><span data-l="museEducation">Educational background *</span><textarea name="educational_background" rows="3" maxlength="400" required></textarea></label>
 <label class="field full"><span data-l="museDescription">Short description *</span><textarea name="short_description" rows="3" maxlength="500" required></textarea></label>
 <label class="field full"><span data-l="museTraining">Musical education / training experience *</span><textarea name="musical_training" rows="3" maxlength="400" required></textarea></label></div>
@@ -144,13 +142,21 @@
 <p class="field-hint" data-l="frontlineScope">A區 Lumbini／B區 Bagmati 是參加實體比賽的地區，不是居住省份；兩區只屬同一競賽組別。</p>
 <p class="field-hint full muse-region-lock" data-l="museRegionLock">選定 A 區 Lumbini 或 B 區 Bagmati 並確認後，後續實體選拔不得自行跨區；與居住省份不同。</p>
 <label class="field"><span data-l="frontlineArea">選擇參賽地區 *</span><select name="competition_region" required><option value="A" data-l="frontlineA">A區 · Lumbini</option><option value="B" data-l="frontlineB">B區 · Bagmati</option></select></label>
-<label class="field"><span data-l="frontlineBasis">參賽資格 *</span><select name="eligibility_basis" required><option value="enrolled" data-l="frontlineStudent">大專以上在學生</option><option value="graduated" data-l="frontlineGraduate">大專以上畢業者</option></select></label>
+<label class="field" id="frontline-education-basis"><span data-l="frontlineBasis">參賽資格 *</span><select name="eligibility_basis" required><option value="enrolled" data-l="frontlineStudent">大專以上在學生</option><option value="graduated" data-l="frontlineGraduate">大專以上畢業者</option></select></label>
+<label class="field" id="frontline-birth-date" hidden><span data-l="frontlineBirthDate">出生年月日 *</span><input name="birth_date" type="date" autocomplete="off" disabled aria-describedby="frontline-age-help"><small id="frontline-age-help" class="field-hint" data-l="frontlineAgeHelp">送出當日須年滿 18 歲，以尼泊爾時間計算。網站不保存出生日期。</small></label>
 </fieldset>
 <label class="field" id="legacy-category-field"><span data-l="category">Competition category *</span><select name="category" id="category"><option value="university" data-l="university">University student</option><option value="community" data-l="community">Community (18+)</option></select><small class="field-hint" data-l="categoryHelp">Select ONE. A current university student belongs in the university category, even when working part-time.</small></label>
+<fieldset class="full muse-test-fields" id="registration-address">
+<legend data-l="registrationAddress">地址與地區</legend>
+<div class="muse-fields-grid">
 <label class="field"><span data-l="province">Province *</span><select name="province"><option value="bagmati" data-l="bagmati">Bagmati Province</option><option value="gandaki" data-l="gandaki">Gandaki Province</option><option value="koshi" data-l="koshi" hidden disabled>Koshi</option><option value="madhesh" data-l="madhesh" hidden disabled>Madhesh</option><option value="lumbini" data-l="lumbini" hidden disabled>Lumbini</option><option value="karnali" data-l="karnali" hidden disabled>Karnali</option><option value="sudurpashchim" data-l="sudurpashchim" hidden disabled>Sudurpashchim</option></select><small class="field-hint" id="province-note" data-l="provincePending">This preview has not yet enabled nationwide registration.</small></label>
-<label class="field"><span data-l="basis">How do you qualify in this area? *</span><select name="location_basis"><option value="residence" data-l="live">I live here</option><option value="study" data-l="study">I study here</option><option value="work" data-l="work">I work here</option></select></label>
 <label class="field" id="entrant-location-detail" hidden><span data-l="locationDetail">District and municipality *</span><input name="location_detail" minlength="2" maxlength="120" disabled><small class="field-hint" data-l="locationDetailHelp">Enter the location where you live, study or work. Use sample data during testing.</small></label>
-<label class="field"><span data-l="occupation">University / occupation *</span><input name="affiliation" maxlength="100" required data-l-placeholder="occupationPlaceholder" placeholder="e.g. Chitwan university / teacher"></label>
+<label class="field" data-private-address hidden><span data-l="museCity">City *</span><input type="text" name="city" maxlength="100" autocomplete="off" disabled></label>
+<label class="field" data-private-address hidden><span data-l="museStreet">Street address / Tol address *</span><input type="text" name="street_address" maxlength="160" autocomplete="off" disabled></label>
+<label class="field"><span data-l="basis">How do you qualify in this area? *</span><select name="location_basis"><option value="residence" data-l="live">I live here</option><option value="study" data-l="study">I study here</option><option value="work" data-l="work">I work here</option></select></label>
+</div>
+</fieldset>
+<label class="field" id="registration-affiliation"><span data-l="occupation">University / occupation *</span><input name="affiliation" maxlength="100" required data-l-placeholder="occupationPlaceholder" placeholder="e.g. Chitwan university / teacher"></label>
 <p class="full demo-first-heading" data-l="demoFirstTitle">Demo 1 · 必填：歌曲與影片</p>
 <label class="field"><span data-l="songTitle">Song title *</span><input name="song_title" maxlength="100" required data-l-placeholder="songTitlePlaceholder" placeholder="Name of your song"></label>
 <label class="field"><span data-l="artist">Original performer *</span><input name="original_artist" maxlength="100" required data-l-placeholder="artistPlaceholder" placeholder="Original singer / artist"></label>
@@ -225,7 +231,8 @@
 <section class="full evidence-plan evidence-required" id="eligibility-docs" aria-labelledby="proof-heading">
  <h3 id="proof-heading" data-l="proofTitle">資格證明文件｜安全上傳尚未開放</h3>
  <p data-l="proofSignupHelp">資格證明是報名必要資料。目前私有檔案儲存及存取權限尚待驗收，勿上傳真實證件、也勿貼公開連結。</p>
- <ul><li data-l="proofUniversity">在學生：有效學生證或在學證明。</li><li data-l="proofCommunity">已畢業者：大專院校以上畢業證明或必要的其他資格佐證。</li></ul>
+ <ul id="education-proof-types"><li data-l="proofUniversity">在學生：有效學生證或在學證明。</li><li data-l="proofCommunity">已畢業者：大專院校以上畢業證明或必要的其他資格佐證。</li></ul>
+ <p id="age-proof-types" data-l="ageProofTypes" hidden>身分核對可準備身分證、出生證明、學生證或工作證任一份。測試期間請勿上傳真實證件。</p>
  <p class="proof-boundary" data-l="proofWhen">開放日期尚未確定。完成私人 R2 上傳、權限及安全驗收後才會啟用，屆時另行公告。</p>
 
 </section>

@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 import {publicMemberFixture} from './fixtures/public-member-submit.mjs';
 import {mkdir} from 'node:fs/promises';
 
-for(const width of [390,1280])test('public member real handler stores browser form at '+width+'px',async({page})=>{
- const db=publicMemberFixture();
+for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280,age:false}])test('public member real handler stores '+(age?'18+':'legacy')+' browser form at '+width+'px',async({page})=>{
+ const db=publicMemberFixture({age});
  try{
   await page.setViewportSize({width,height:850});
   await page.route('**/api/e2e/**',async route=>{
@@ -15,13 +15,24 @@ for(const width of [390,1280])test('public member real handler stores browser fo
   await expect(page.locator('#frontline-test-fields')).toBeVisible();
   const contact={full_name:'TEST Public Legal Name',contact_phone:'+977 9800000000',contact_email:'public@example.invalid',contact_handle:'TEST Contact',city:'TEST City',street_address:'TEST Tol',educational_background:'TEST Graduate',short_description:'TEST Description',musical_training:'TEST Training'};
   for(const [key,value]of Object.entries(contact)){
-   const input=page.locator('#muse-test-fields [name='+key+']');
+   const input=page.locator('#application-form [name='+key+']');
    await expect(input).toBeEnabled();await input.fill(value);
   }
   const name=width===390?'測':'TEST Codex 1120',count=width===390?5:1;
   await page.locator('[name=stage_name]').fill(name);
   await page.locator('[name=location_detail]').fill('TEST Municipality');
-  await page.locator('[name=affiliation]').fill('TEST College');
+  if(age){
+   const birth=page.locator('[name=birth_date]');
+   await expect(birth).toBeVisible();
+   await expect(page.locator('[name=eligibility_basis]')).toBeHidden();
+   await expect(page.locator('[name=affiliation]')).toBeHidden();
+   await expect(page.locator('#registration-address [name=city]')).toBeVisible();
+   await expect(page.locator('#age-proof-types')).toBeVisible();
+   await birth.fill('2015-01-01');
+   expect(await birth.evaluate(element=>element.checkValidity())).toBe(false);
+   await birth.fill('2000-01-01');
+   expect(await birth.evaluate(element=>element.checkValidity())).toBe(true);
+  }else await page.locator('[name=affiliation]').fill('TEST College');
   await page.locator('[name=song_title]').fill('TEST Song 1');
   await page.locator('[name=original_artist]').fill('TEST Artist');
   await page.locator('[name=song_language]').selectOption('Nepali');

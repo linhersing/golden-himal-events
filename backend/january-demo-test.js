@@ -1,5 +1,6 @@
 import {hasTestApproval} from './test-application-approval.js';
 import {earlierOnlineJudging} from './online-judging-policy.js';
+import {frontlineSource} from './frontline-2027.js';
 
 const limitFor = (env,region) => {
  const raw=env['STAGING_JANUARY_TEST_SEATS_'+region];
@@ -47,7 +48,7 @@ export async function submitJanuaryScore(request,env,reviewer,context){
  const result=await db.prepare(`INSERT INTO e2e_demo_2027_scores(application_id,position,reviewer_id,technique,interpretation,created_at)
   SELECT p.id,v.position,?,?,?,? FROM e2e_applications p
   JOIN e2e_demo_2027_videos v ON v.application_id=p.id
-  LEFT JOIN e2e_frontline_2027_registration f ON f.application_id=p.id
+  LEFT JOIN ${await frontlineSource(db)} f ON f.application_id=p.id
   WHERE p.id=? AND p.account_id=? AND v.position=? AND ${januaryDemoEligible('p')}
   AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r WHERE r.region=f.competition_region)
   AND (SELECT COUNT(*) FROM e2e_demo_2027_scores s WHERE s.application_id=p.id AND s.position=v.position)<?
@@ -57,14 +58,13 @@ export async function submitJanuaryScore(request,env,reviewer,context){
  return json({ok:true,position:b.position,score:b.technique+b.interpretation,testOnly:true},201);
 }
 
-const applicantScores=`SELECT p.id,p.account_id,p.stage_name,f.competition_region AS region,v.position,
+const applicantScores=(source)=>`SELECT p.id,p.account_id,p.stage_name,f.competition_region AS region,v.position,
  COUNT(s.reviewer_id) AS judges,COALESCE(SUM(s.technique+s.interpretation),0) AS points
- FROM e2e_applications p JOIN e2e_frontline_2027_registration f ON f.application_id=p.id
+ FROM e2e_applications p JOIN ${source} f ON f.application_id=p.id
  JOIN e2e_demo_2027_videos v ON v.application_id=p.id
  LEFT JOIN e2e_demo_2027_scores s ON s.application_id=p.id AND s.position=v.position
  WHERE ${januaryDemoEligible('p')} AND f.competition_region=?
  GROUP BY p.id,v.position ORDER BY p.id,v.position`;
-const signature=`SELECT COALESCE(group_concat(id||':'||position||':'||judges||':'||points,'|'),'') FROM (${applicantScores})`;
 const compare=(a,b)=>b.points*a.judges-a.points*b.judges;
 function rank(rows,panel){
  const entries=new Map();
@@ -87,6 +87,8 @@ export async function januaryRoster(request,env,organizer,context){
  if(!earlierOnlineJudging(env))return context.deny('frontline_results_required',409);
  const {json,deny,NOW,bodyJSON}=context;
  const post=request.method==='POST',db=env.DB;
+ const scores=applicantScores(await frontlineSource(db));
+ const signature=`SELECT COALESCE(group_concat(id||':'||position||':'||judges||':'||points,'|'),'') FROM (${scores})`;
  const body=post?await bodyJSON(request):null;
  const regions=post?[body?.region]:['A','B'];
  if(regions.some(region=>!['A','B'].includes(region)))return deny('invalid_region',422);
@@ -102,7 +104,7 @@ export async function januaryRoster(request,env,organizer,context){
    const ids=new Set((withdrawn.results||[]).map(r=>r.id));
    results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at});continue;
   }
-  const rows=(await db.prepare(applicantScores).bind(region).all()).results||[];
+  const rows=(await db.prepare(scores).bind(region).all()).results||[];
   const {ranked,incomplete}=rank(rows,panel);
   const cutoffTie=!!(seats&&ranked.length>seats&&compare(ranked[seats-1],ranked[seats])===0);
   const blocker=!seats?'seat_limit_pending':incomplete.length?'scores_incomplete':cutoffTie?'cutoff_tie_pending':!ranked.length?'no_candidates':null;

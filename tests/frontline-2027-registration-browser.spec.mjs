@@ -46,3 +46,14 @@ test('legacy TEST form remains available when schema gate is not enabled',async(
  await expect(page.locator('#frontline-test-fields')).toBeHidden();
  await expect(page.locator('#legacy-category-field')).toBeVisible();
 });
+
+test('the 18+ policy appears consistently in the public rules in three languages',async({page})=>{
+ await page.route('**/api/staging/registration-window',route=>route.fulfill({json:{ok:true,januaryEligibility:'age_18'}}));
+ await page.goto('/news.html');
+ for(const [lang,label] of [['zh','年滿 18 歲'],['en','18 or older'],['ne','१८ वर्ष पूरा']]){
+  await page.locator('[data-lang='+lang+']').first().click();
+  await expect(page.locator('#rules-eligibility summary')).toContainText(label);
+ }
+ await page.locator('#rules-eligibility summary').click();
+ await expect(page.locator('[data-l=ageNewsProof]')).toContainText('जन्मदर्ता प्रमाणपत्र');
+});
