@@ -1,5 +1,5 @@
 import {MUSE_FIELDS,museAuditionReady} from './muse-audition.js';
-import {buildStaffWorkbook} from './staff-xlsx.js';
+import {buildStaffWorkbook,buildStaffHtml} from './staff-xlsx.js';
 import {profileReady} from './entrant-profile.js';
 import {adminManagementReady} from './staging-admin-registration.js';
 import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} from './january-demo-test.js';
@@ -8,22 +8,25 @@ import {approvalColumn,approvalGuard,hasTestApproval,approveTestApplication} fro
 import {entrantLocationsReady,entrantLocationFields,entrantLocationJoin} from './entrant-location.js';
 import {frontline2027Ready,frontlineJoin,frontlineSource} from './frontline-2027.js';
 import {supplementColumns,supplementGuard,supplementJoin,supplementState} from './test-video-supplement.js';
+import {reviewRevisionSQL} from './staff-review-revision.js';
 import {onlineJudgingPolicy,earlierOnlineJudging,onlineStageAllowed,judgingPhaseGuard} from './online-judging-policy.js';
 
 const workbenchRegionColumn=ready=>ready?',fr.competition_region':',NULL AS competition_region';
 const validApplicationId=id=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||'');
 const exportLimit=2000;
 
-async function staffExcel(db,actor,entries,{deny,NOW,uuid,locale}){
+async function staffExcel(db,actor,entries,{deny,NOW,uuid,locale,format}){
  const time=NOW();
- const bytes=buildStaffWorkbook({role:actor.role,entries,exportedAt:time,locale});
+ const html=format==='html';
+ const bytes=(html?buildStaffHtml:buildStaffWorkbook)({role:actor.role,entries,exportedAt:time,locale});
  const audit=await db.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff)
   VALUES(?,?,?,NULL,'audit_read','success',?,?)`)
-  .bind(uuid(),actor.id,actor.role,time,JSON.stringify({access:'staff_excel_export',entries:entries.length})).run();
+  .bind(uuid(),actor.id,actor.role,time,JSON.stringify({access:'staff_excel_export',entries:entries.length,format})).run();
  if(audit.meta?.changes!==1)return deny('staff_excel_export_unavailable',503);
  return new Response(bytes,{headers:{
-  'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'Content-Disposition':`attachment; filename="Golden-Himal-Voice-${actor.role}.xlsx"`,
+  'Content-Type':html?'text/html; charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'Content-Disposition':`attachment; filename="Golden-Himal-Voice-${actor.role}.${html?'html':'xlsx'}"`,
+  ...(html?{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}:{}),
   'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
  }});
 }
@@ -35,7 +38,9 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
  const view=url.searchParams.get('view');
  const organizerExport=path==='/api/e2e/organizer-export'&&post;
  const reviewerExport=path==='/api/e2e/reviewer-export'&&post;
- const excelContext={deny,NOW,uuid,locale:url.searchParams.get('lang')};
+ const format=url.searchParams.get('format')||'xlsx';
+ if((organizerExport||reviewerExport)&&!['xlsx','html'].includes(format))return deny('invalid_export_format',422);
+ const excelContext={deny,NOW,uuid,locale:url.searchParams.get('lang'),format};
  const db=env.DB;
  // Explicit closed rehearsal: link evidence is not identity or payment verification.
  const links=env.STAGING_SUBMISSION_MODE==='links';
@@ -67,7 +72,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r
    JOIN ${await frontlineSource(db)} f ON f.competition_region=r.region
    WHERE f.application_id=p.id AND p.round_code='2027-01' AND p.phase='demo')`:'';
-  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON},supplementGuard(supplements,'p',true)+rosterGuard);
+  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,supplements,requireRevision:env.STAGING_ADMIN_MANAGEMENT_ENABLED==='true'},supplementGuard(supplements,'p',true)+rosterGuard);
  }
  if(reviewerExport||(path==='/api/e2e/reviewer-queue'&&!post)){
   if(forbidden('reviewer'))return forbidden('reviewer');
@@ -165,6 +170,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
           +(SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase)`:'0'} AS scores
          FROM e2e_applications p${supplementJoin(supplements)}${frontlineJoin(frontline,source)} WHERE ${active})`).first():null;
   const exportFields=organizerExport?',p.affiliation,p.song_key,p.created_at'+(frontline?',fr.eligibility_basis':''):'';
+  const reviewRevision=',p.updated_at,'+reviewRevisionSQL(approval,supplements)+' AS review_revision';
   const privateFields=contacts?','+MUSE_FIELDS.map(field=>'m.'+field).join(','):'';
   const profileFields=profiles?',ep.gender,ep.photo_url_1,ep.photo_url_2,ep.photo_url_3,ep.consent_at AS photo_consent_at':'';
   const r=await db.prepare(`SELECT p.id,p.round_code,p.category,p.stage_name,p.song_title,p.song_language,p.original_artist,p.demo_url,p.phase,p.status,p.payment_status,${entrantLocationFields(locations,!workbench||organizerExport)},p.location_basis,
@@ -173,7 +179,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    (SELECT COUNT(*) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_judges,
    (SELECT ROUND(AVG(technique+interpretation),2) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_mean,
    (SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_judges,
-   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}
+   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}${reviewRevision}
    FROM e2e_applications p${entrantLocationJoin(locations)}${supplementJoin(supplements)}${frontlineJoin(frontline,source)}
    ${contacts?'LEFT JOIN e2e_muse_audition_details m ON m.application_id=p.id':''}
    ${profiles?'LEFT JOIN e2e_application_profiles ep ON ep.application_id=p.id':''}

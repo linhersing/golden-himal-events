@@ -1,4 +1,6 @@
 const labels={
+ 'Complete registration details':['完整報名資料','आवेदनको पूर्ण विवरण'],
+ 'Open in a browser. Use Print to print or save as PDF.':['用瀏覽器開啟。選擇「列印」即可列印或另存 PDF。','ब्राउजरमा खोल्नुहोस्। प्रिन्टबाट छाप्न वा PDF मा सुरक्षित गर्न सकिन्छ।'],
  'Excel export':['Excel 匯出','Excel मा निकालिएको विवरण'],
  'File scope':['匯出範圍','समेटिएको विवरण'],
  'Restricted · Active entries and their private registration data':['限主辦使用｜有效報名及完整報名個資','आयोजकका लागि मात्र · सक्रिय आवेदन र व्यक्तिगत विवरण'],

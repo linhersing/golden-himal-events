@@ -2312,3 +2312,5 @@ body[data-page="back"] .organizer-mobile-nav{display:none}
  body[data-page="back"] .organizer-overview .organizer-stat>span{display:none}
  body[data-page="back"] .organizer-chart-panel summary{min-height:46px}
 }
+
+#staff-current-account{overflow-wrap:anywhere}

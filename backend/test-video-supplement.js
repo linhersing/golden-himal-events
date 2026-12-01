@@ -1,5 +1,6 @@
 import {validPerformanceLink} from '../public/performance-link.js';
 import {pendingGuard} from './test-application-approval.js';
+import {reviewRevisionSQL,validReviewRevision,commitReview} from './staff-review-revision.js';
 
 import {legacyAffiliationExpression} from './frontline-2027.js';
 
@@ -43,10 +44,19 @@ export async function handleVideoSupplement(path,request,env,account,{json,deny,
  const scoreGuard=names.has('e2e_demo_2027_scores')?
   ' AND NOT EXISTS(SELECT 1 FROM e2e_demo_2027_scores scores WHERE scores.application_id=p.id)':'';
  if(requesting){
-  const result=await db.prepare(`INSERT INTO ${table}(application_id,requested_by,requested_at)
-   SELECT p.id,?,? FROM e2e_applications p WHERE p.id=? AND ${eligible}${scoreGuard}
-   ON CONFLICT(application_id) DO NOTHING`).bind(account.id,now,id).run();
-  if(!result.meta?.changes)return deny('video_supplement_unavailable',409);
+  const expected=body.expected_review_revision;
+  if(Object.keys(body).some(key=>!['application_id','expected_review_revision'].includes(key)))return deny('update_fields_only',422);
+  if(env.STAGING_ADMIN_MANAGEMENT_ENABLED==='true'&&!validReviewRevision(expected))return deny('review_refresh_required',428);
+  if(expected!==undefined&&!validReviewRevision(expected))return deny('invalid_review_revision',422);
+  const revision=reviewRevisionSQL(true,true);
+  const claim=db.prepare(`INSERT INTO ${table}(application_id,requested_by,requested_at)
+   SELECT p.id,?,? FROM e2e_applications p WHERE p.id=? AND ${eligible}${scoreGuard}${expected!==undefined?' AND '+revision+'=?':''}
+   ON CONFLICT(application_id) DO NOTHING`).bind(account.id,now,id,...(expected!==undefined?[expected]:[]));
+  const result=await commitReview(db,claim,{guarded:env.STAGING_ADMIN_MANAGEMENT_ENABLED==='true',id,actor:account,time:now,decision:'correction_requested'});
+  if(!result.meta?.changes){
+   const current=expected!==undefined?await db.prepare('SELECT '+revision+' AS revision FROM e2e_applications p WHERE p.id=?').bind(id).first():null;
+   return deny(current&&current.revision!==expected?'review_conflict':'video_supplement_unavailable',409);
+  }
   return json({ok:true,deadline:now+duration,testOnly:true});
  }
  const fields=['demo_url','stage_name','affiliation','song_title','original_artist','song_key'];

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 
 const counts=[1,3,5];
@@ -42,6 +43,46 @@ async function serveOrganizer(page,{lookup}={}){
  await page.goto('/backoffice.html');
  return {entries,requests};
 }
+
+test('approval and correction screens explicitly disclose that email is not sent',async({page})=>{
+ await serveOrganizer(page);
+ await page.locator('[data-lang=en]').click();
+ await page.locator('#admin-apps .organizer-record-open').first().click();
+ const body=page.locator('#organizer-entry-content');
+ await body.getByRole('button',{name:/Review.*correction/i}).click();
+ await expect(body).toContainText('No notification email is sent automatically. Notify the contestant yourself.');
+});
+
+for(const removed of [false,true])test('stale approval refreshes '+(removed?'a removed entry':'another organizer correction')+' without overwriting it',async({page})=>{
+ const entry={...fictionalEntries()[0],review_revision:'1:0:0:0',video_supplement_available:1};
+ let changed=false,writes=0;
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(path==='me')return route.fulfill({json:{ok:true,account:{id:'TEST-organizer',email:'organizer@example.invalid',role:'organizer',available_roles:['organizer']}}});
+  if(path==='approve-test-application'){
+   expect(route.request().postDataJSON()).toEqual({application_id:entry.id,expected_review_revision:'1:0:0:0'});
+   writes++;changed=true;return route.fulfill({status:409,json:{ok:false,error:'review_conflict'}});
+  }
+  return route.fulfill({json:{ok:true,applications:changed&&removed?[]:[changed?{...entry,review_revision:'2:0:100:0',video_supplement_state:'pending',video_supplement_available:0}:entry]}});
+ });
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('/backoffice.html');
+ await page.locator('[data-lang=en]').click();
+ await expect(page.locator('#staff-current-account')).toContainText('organizer@example.invalid');
+  await page.locator('#organizer-roster-open').click();
+ await page.locator('#admin-apps .organizer-record-open').first().click();
+ const panel=page.locator('#organizer-entry-content');
+ await panel.getByRole('button',{name:/Review.*correction/i}).click();
+ page.on('dialog',dialog=>dialog.accept());
+ await panel.getByRole('button',{name:'Approve test entry',exact:true}).click();
+ await expect(page.locator('#back-status')).toContainText(removed?'removed or disabled':'Another staff member updated');
+ if(removed)await expect(page.locator('#organizer-entry-dialog')).toBeHidden();
+ else{
+  await expect(panel).toContainText('Correction requested');
+  await expect(panel.getByRole('button',{name:'Approve test entry',exact:true})).toHaveCount(0);
+ }
+ expect(writes).toBe(1);
+});
 
 test('20 applications with one, three, and five songs stay compact and retain filters, page and same-name position',async({page})=>{
  await page.setViewportSize({width:390,height:844});
@@ -258,4 +299,40 @@ test('approved mobile hierarchy keeps exactly four top-level cards, never stacks
  await expect(search).toBeVisible();
  await expect(filter).not.toHaveAttribute('open');
  await expect(roster.locator('.organizer-record-row')).toHaveCount(12);
+});
+
+test('organizer downloads a standalone detailed report without a spreadsheet app',async({page})=>{
+ const {buildStaffHtml}=await import('../backend/staff-xlsx.js');
+ const report=buildStaffHtml({role:'organizer',locale:'en',exportedAt:1,entries:[{
+  id:'TEST-ONLY',stage_name:'FICTIONAL SINGER',full_name:'FICTIONAL LEGAL NAME',contact_email:'fictional@example.invalid',
+  demo_entries:Array.from({length:5},(_,i)=>({position:i+1,song_title:'FICTIONAL SONG '+(i+1),original_artist:'FICTIONAL ARTIST',song_language:'Nepali',demo_url:'https://youtu.be/TEST_BULK0'+(i+1)}))
+ }]});
+ await page.route('**/api/e2e/**',route=>{
+  const url=new URL(route.request().url()),endpoint=url.pathname.split('/').at(-1);
+  if(endpoint==='me')return route.fulfill({json:{ok:true,account:{role:'organizer',available_roles:['organizer']}}});
+  if(endpoint==='organizer-export'){
+   expect(route.request().method()).toBe('POST');
+   expect(url.searchParams.get('format')).toBe('html');
+   return route.fulfill({contentType:'text/html; charset=utf-8',body:report});
+  }
+  return route.fulfill({json:{ok:true,applications:[]}});
+ });
+ await page.goto('/backoffice.html');
+ await page.locator('[data-lang=en]').click();
+ const waiting=page.waitForEvent('download');
+ await page.locator('[data-staff-html="organizer"]').click();
+ const download=await waiting;
+ expect(download.suggestedFilename()).toBe('Golden-Himal-Voice-organizer.html');
+ expect(await readFile(await download.path(),'utf8')).toBe(report);
+ await page.setContent(report);
+ await expect(page.locator('body')).toContainText('FICTIONAL LEGAL NAME');
+ await expect(page.locator('body')).toContainText('FICTIONAL SONG 5');
+ await expect(page.locator('a[href^="https://youtu.be/"]')).toHaveCount(5);
+ for(const [device,width,height] of [['mobile',390,844],['desktop',1280,850]]){
+  await page.setViewportSize({width,height});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({path:'test-results/staff-report-'+device+'.png',fullPage:true});
+ }
+ await page.emulateMedia({media:'print'});
+ await expect(page.locator('body')).toContainText('FICTIONAL SONG 5');
 });

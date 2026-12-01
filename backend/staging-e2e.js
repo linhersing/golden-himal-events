@@ -79,7 +79,8 @@ async function newSession(env,a){
   .bind(sessionHash,a.id,NOW()+MAX_AGE,NOW()).run();
  return token;
 }
-function publicAccount(a,env){return {id:a.id,role:a.role,available_roles:a.email?grantedRoles(a.email,env):['member']}}
+function publicAccount(a,env){return {id:a.id,role:a.role,available_roles:a.email?grantedRoles(a.email,env):['member'],
+ ...(a.email&&['organizer','reviewer'].includes(a.role)?{email:a.email}:{})}}
 async function ownsApplication(env,a,ownerId){
  if(a.usernameAccount)return a.id===ownerId;
  const owner=await env.DB.prepare('SELECT email_fingerprint FROM e2e_accounts WHERE id=?').bind(ownerId).first();
