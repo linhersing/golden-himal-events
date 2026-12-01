@@ -1,6 +1,15 @@
 
 (()=>{'use strict';
 const words={
+ "目前登入":["Signed in as","हाल लगइन"],
+ "這筆報名已由其他工作人員更新，已重新載入。請確認最新狀態後再操作。":["Another staff member updated this entry. The latest data has loaded. Check its status before acting again.","अर्का कर्मचारीले यो आवेदन अद्यावधिक गर्नुभयो। नयाँ विवरण लोड भयो। फेरि काम गर्नुअघि अवस्था जाँच्नुहोस्।"],
+ "這筆報名已移除或停用，已重新載入名冊。":["This entry was removed or disabled. The roster has been refreshed.","यो आवेदन हटाइयो वा निष्क्रिय गरियो। सूची पुनः लोड भयो।"],
+ "下載完整資料（網頁版，可列印）":["Download full details (browser / print)","पूर्ण विवरण डाउनलोड (ब्राउजर / प्रिन्ट)"],
+ "Excel 檔請用 Excel 或相容試算表開啟；未安裝時可下載網頁版。兩種格式皆含個資，請妥善保管。":["Open the Excel file in Excel or a compatible spreadsheet app, or download the browser version. Both contain personal data; keep them private.","Excel फाइल Excel वा मिल्ने स्प्रेडसिटमा खोल्नुहोस्, नभए ब्राउजर संस्करण डाउनलोड गर्नुहोस्। दुवैमा व्यक्तिगत विवरण छन्; सुरक्षित राख्नुहोस्।"],
+ "已下載網頁版，請用瀏覽器開啟；可列印或另存 PDF。":["Browser report downloaded. Open in a browser to print or save as PDF.","ब्राउजर रिपोर्ट डाउनलोड भयो। ब्राउजरमा खोलेर प्रिन्ट वा PDF मा सुरक्षित गर्नुहोस्।"],
+ "目前無法下載完整資料，請稍後再試。":["Could not download the full details. Try again later.","पूर्ण विवरण डाउनलोड भएन। फेरि प्रयास गर्नुहोस्।"],
+ "系統不會自動寄送通知信，請自行通知選手。":["No notification email is sent automatically. Notify the contestant yourself.","प्रणालीले सूचना इमेल आफैँ पठाउँदैन। प्रतियोगीलाई आफैँ सूचना दिनुहोस्।"],
+ "我已通知選手，現在開始計算 48 小時？":["I have notified the contestant. Start the 48-hour window now?","मैले प्रतियोगीलाई सूचना दिइसकेको छु। अब ४८ घण्टाको समय सुरु गर्ने?"],
  "匯出選手資料 Excel（含個資）":["Export contestant Excel (includes personal data)","प्रतियोगीको Excel निकाल्नुहोस् (व्यक्तिगत विवरणसहित)"],
  "匯出評審名冊 Excel":["Export judging roster to Excel","निर्णायकको सूची Excel मा निकाल्नुहोस्"],
  "已開始下載 Excel。":["Excel download started.","Excel डाउनलोड सुरु भयो।"],

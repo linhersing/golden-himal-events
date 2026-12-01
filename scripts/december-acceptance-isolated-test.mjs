@@ -10,7 +10,13 @@ const [dependencies,evidence]=process.argv.slice(2);
 if(!dependencies||!evidence)throw Error('Usage: node scripts/december-acceptance-isolated-test.mjs <runtime tools> <evidence directory>');
 const count=60;
 const f=await isolatedStaffRuntime(process.cwd(),dependencies,undefined,{publicMemberCount:count,age:true,privateEvidence:true});
-const api=(role,path,body)=>f.fetchFor(role,'/api/e2e/'+path,body);
+const api=async(role,path,body)=>{
+ if(role==='organizer'&&body&&['approve-test-application','request-video-supplement'].includes(path)){
+  const snapshot=await f.fetchFor(role,'/api/e2e/organizer-queue?view=workbench&id='+body.application_id);
+  body={...body,expected_review_revision:snapshot.data.applications[0]?.review_revision};
+ }
+ return f.fetchFor(role,'/api/e2e/'+path,body);
+};
 const idFor=i=>i?'public-member-'+i:'public-member';
 const assertStatus=(result,expected)=>assert.equal(result.status,expected,JSON.stringify(result.data));
 const read=(role,id)=>api(role,'applications').then(r=>r.data.applications.find(row=>row.id===id));

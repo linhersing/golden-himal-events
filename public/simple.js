@@ -380,33 +380,34 @@ async function api(path,body){
  }finally{clearTimeout(timer)}
 }
 async function run(fn){if(busy)return;busy=true;document.body.classList.add('requesting');try{await fn()}catch(e){status(friendlyError(e),true)}finally{busy=false;document.body.classList.remove('requesting')}}
-async function downloadStaffExcel(scope,button){
+async function downloadStaffExcel(scope,button,format='xlsx'){
  if(account?.role!==scope||button.disabled)return;
  button.disabled=true;
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),30000);
  try{
   const locale=encodeURIComponent(window.GHVLocale?.lang||'en');
-  const response=await fetch('/api/e2e/'+scope+'-export?lang='+locale,{
+  const response=await fetch('/api/e2e/'+scope+'-export?lang='+locale+(format==='html'?'&format=html':''),{
    method:'POST',headers:{'Content-Type':'application/json'},body:'{}',
    credentials:'same-origin',cache:'no-store',signal:controller.signal
   });
   if(response.status===401){expireStaffSession();return}
   if(response.status===413){status(sw('名冊超過 2,000 筆，未匯出任何資料。'),true);return}
-  if(!response.ok||!response.headers.get('content-type')?.startsWith('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')){
+  const mime=format==='html'?'text/html':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if(!response.ok||!response.headers.get('content-type')?.startsWith(mime)){
    throw new Error('Excel export failed');
   }
   const file=await response.blob();
   if(account?.role!==scope)return;
   const link=document.createElement('a');
   link.href=URL.createObjectURL(file);
-  link.download='Golden-Himal-Voice-'+scope+'.xlsx';
+  link.download='Golden-Himal-Voice-'+scope+'.'+format;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-  status(sw('已開始下載 Excel。'));
- }catch{status(sw('目前無法匯出 Excel，請稍後再試。'),true)}
+  status(sw(format==='html'?'已下載網頁版，請用瀏覽器開啟；可列印或另存 PDF。':'已開始下載 Excel。'));
+ }catch{status(sw(format==='html'?'目前無法下載完整資料，請稍後再試。':'目前無法匯出 Excel，請稍後再試。'),true)}
  finally{clearTimeout(timeout);button.disabled=false;}
 }
 function clearStaffContact(){
@@ -556,6 +557,8 @@ function applyStaffJudgingPolicy(value){
  const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
 }
 function staffTabs(){
+ const identity=$('staff-current-account');
+ if(identity){identity.hidden=!account;identity.textContent=account?sw('目前登入')+': '+(account.email||account.id||'')+' · '+sw(role==='organizer'?'主辦方':'評審'):'';}
  const roles=account?.available_roles||[account?.role];
  document.querySelector('.role-tabs')?.toggleAttribute('hidden',!account);
  document.querySelectorAll('[data-role-tab]').forEach(b=>{b.hidden=!roles.includes(b.dataset.roleTab);b.classList.toggle('active',b.dataset.roleTab===role);if(b.dataset.roleTab==='reviewer'){b.removeAttribute('data-t');b.dataset.staffText=staffJudgingPolicy.mode==='all_stages_test'?'評審':'決賽評審（TEST）';b.textContent=sw(b.dataset.staffText)}});
@@ -1798,34 +1801,47 @@ async function renderOrganizer(){
    else if(entry.approval_state==='pending')panel.append(node('p',sw('資料無誤可直接核准；如需修正，再開放 48 小時補件。'),'minor'));
    else if(entry.approval_state!=='approved')panel.append(node('p',sw('目前未取得核准狀態，請重新整理或聯絡管理員確認。'),'notice'));
    const actions=node('div',undefined,'organizer-roster-actions');
+   panel.append(node('p',sw('系統不會自動寄送通知信，請自行通知選手。'),'notice'));
    async function refresh(message){
     const fullRoster=overview?.total>batchSize;
     const fresh=await api(queuePath('',0)+(fullRoster?'&id='+encodeURIComponent(entry.id):''));
     const current=fresh.applications?.find(item=>item.id===entry.id);
     if(!account||role!=='organizer'||staffRoute!==nav)return;
-    if(!current)throw Error('approval_readback_failed');
+    if(!current){
+     if(!await loadBatch(batchFilter,batchOffset))return;
+     paint();nav.close();status(sw('這筆報名已移除或停用，已重新載入名冊。'));return;
+    }
     if(message==='已核准測試報名。'&&current.approval_state!=='approved')throw Error('approval_readback_failed');
     if(message==='已開放補正。'&&current.video_supplement_state!=='pending')throw Error('approval_readback_failed');
     if(fullRoster){if(!await loadBatch(batchFilter,batchOffset))return;reviewReadback=current}
     else{overview=fresh.overview;Object.assign(entry,current)}
     paint();
     if(nav.state()?.id===entry.id)nav.display({focus:false});
-    status(sw(message));
+    status(sw(message)+' '+sw('系統不會自動寄送通知信，請自行通知選手。'));
+   }
+   async function reviewAction(path,message){
+    try{
+     const result=await api(path,{application_id:entry.id,...(entry.review_revision?{expected_review_revision:entry.review_revision}:{})});
+     if(path==='approve-test-application'&&(result.approval_state!=='approved'||result.testOnly!==true))throw Error('approval_readback_failed');
+     await refresh(message);
+    }catch(error){
+     if(['review_conflict','review_refresh_required','video_supplement_unavailable','video_supplement_pending_or_expired','test_approval_not_allowed'].includes(error.message)){
+      await refresh('這筆報名已由其他工作人員更新，已重新載入。請確認最新狀態後再操作。');
+      return;
+     }
+     throw error;
+    }
    }
    if(entry.approval_state==='pending'&&entry.video_supplement_available){
     actions.append(staffButton(sw('開放 48 小時補件'),'btn btn-soft',()=>{
-     if(!confirm(sw('確認通知選手後開始計算 48 小時？')))return;
-     run(async()=>{await api('request-video-supplement',{application_id:entry.id});await refresh('已開放補正。')});
+     if(!confirm(sw('系統不會自動寄送通知信，請自行通知選手。')+'\n'+sw('我已通知選手，現在開始計算 48 小時？')))return;
+     run(()=>reviewAction('request-video-supplement','已開放補正。'));
     }));
    }
    if(entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
     actions.append(staffButton(sw('核准測試報名'),'btn btn-primary',()=>{
-     if(!confirm(sw('核准這筆測試報名？')))return;
-     run(async()=>{
-      const result=await api('approve-test-application',{application_id:entry.id});
-      if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
-      await refresh('已核准測試報名。');
-     });
+     if(!confirm(sw('核准這筆測試報名？')+'\n'+sw('系統不會自動寄送通知信，請自行通知選手。')))return;
+     run(()=>reviewAction('approve-test-application','已核准測試報名。'));
     }));
    }
    panel.append(actions);
@@ -2241,6 +2257,9 @@ const application=$('application-form'),details=$('application-details'),start=$
  setupAuth();staffTabs();document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.roleTab;if(next===role||!account)return;run(async()=>{const v=await api('switch-role',{role:next});const updated=await api('me');account=updated.account||v.account;role=account.role;trackStaffSession(updated);staffTabs();await dashboard();status('已切換為'+(role==='organizer'?'主辦方':'評審')+'。')})}));loadSession();
  for(const button of document.querySelectorAll('[data-staff-excel]')){
   button.addEventListener('click',()=>downloadStaffExcel(button.dataset.staffExcel,button));
+ }
+ for(const button of document.querySelectorAll('[data-staff-html]')){
+  button.addEventListener('click',()=>downloadStaffExcel(button.dataset.staffHtml,button,'html'));
  }
 }
 // Deep links to a rules topic should open it, rather than show a closed summary.

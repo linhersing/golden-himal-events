@@ -6,7 +6,13 @@ import {isolatedStaffRuntime} from '../tests/fixtures/staff-workerd.mjs';
 
 const [tools,evidence]=process.argv.slice(2);if(!tools||!evidence)throw Error('Runtime tools and evidence path required');
 const runtime=await isolatedStaffRuntime(process.cwd(),tools,undefined,{publicMember:true});
-const api=(actor,path,body)=>runtime.fetchFor(actor,'/api/e2e/'+path,body);
+const api=async(actor,path,body)=>{
+ if(actor==='organizer'&&body&&['approve-test-application','request-video-supplement'].includes(path)){
+  const snapshot=await runtime.fetchFor(actor,'/api/e2e/organizer-queue?view=workbench&id='+body.application_id);
+  body={...body,expected_review_revision:snapshot.data.applications[0]?.review_revision};
+ }
+ return runtime.fetchFor(actor,'/api/e2e/'+path,body);
+};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const baseline=async()=>({apps:(await runtime.db.prepare('SELECT id,phase,status,demo_url,song_title FROM e2e_applications ORDER BY id').all()).results,
  videos:(await runtime.db.prepare('SELECT * FROM e2e_demo_2027_videos ORDER BY application_id,position').all()).results});

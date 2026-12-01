@@ -7,11 +7,11 @@ import {handleE2E} from '../backend/staging-e2e.js';
 import {bulkFixture} from './fixtures/registration-bulk.mjs';
 
 const origin='https://example.invalid';
-function download(f,role,scope,requestOrigin=origin,locale='en'){
+function download(f,role,scope,requestOrigin=origin,locale='en',format='xlsx'){
  const token=role?createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update(role).digest('hex'):null;
  const headers={Origin:requestOrigin,'Content-Type':'application/json'};
  if(token)headers.Cookie='__Host-ghv-e2e='+token;
- return handleE2E(new Request(origin+'/api/e2e/'+scope+'-export?lang='+locale,{method:'POST',headers,body:'{}'}),f.env);
+ return handleE2E(new Request(origin+'/api/e2e/'+scope+'-export?lang='+locale+'&format='+format,{method:'POST',headers,body:'{}'}),f.env);
 }
 async function workbook(response){
  assert.equal(response.status,200,await response.clone().text().then(s=>s.startsWith('{')?s:''));
@@ -54,12 +54,23 @@ test('staff workbook downloads are audited, complete beyond 500 rows and role sc
   assert.match(roster,/TEST Singer 502/);
   assert.doesNotMatch(roster,/entrant-502/);
   assert.ok(org['xl/worksheets/_rels/sheet2.xml.rels'].includes('TEST_BULK05'));
+  const report=await download(f,'organizer','organizer',origin,'zh','html');
+  assert.equal(report.status,200);
+  assert.match(report.headers.get('content-type'),/^text\/html/);
+  assert.match(report.headers.get('content-disposition'),/\.html"/);
+  assert.equal(report.headers.get('cache-control'),'no-store');
+  const reportText=await report.text();
+  assert.ok(reportText.includes(personal)&&reportText.includes('private@example.invalid'));
+  assert.ok(reportText.includes('TEST Singer 502')&&reportText.includes('TEST_BULK05'));
+  assert.match(reportText,/Content-Security-Policy/);
+  assert.equal((await download(f,'reviewer','organizer',origin,'zh','html')).status,403);
+  assert.equal((await download(f,'organizer','organizer',origin,'en','csv')).status,422);
   const judge=await workbook(await download(f,'reviewer','reviewer'));
   const judgeText=Object.values(judge).join('');
   assert.match(judgeText,/02000000-0000-4000-8000-000000000002/);
   assert.doesNotMatch(judgeText,/TEST Singer 502|Private Address|private@example\.invalid|EXAMPLE private legal name/);
   const audit=f.sqlite.prepare("SELECT actor_role,diff FROM e2e_staff_audit WHERE json_extract(diff,'$.access')='staff_excel_export' ORDER BY rowid").all();
-  assert.deepEqual(audit.map(e=>[e.actor_role,JSON.parse(e.diff).entries]),[['organizer',502],['reviewer',1]]);
+  assert.deepEqual(audit.map(e=>[e.actor_role,JSON.parse(e.diff).entries]),[['organizer',502],['organizer',502],['reviewer',1]]);
   assert.doesNotMatch(JSON.stringify(audit),/private@example\.invalid|Private Address/);
   const zh=await workbook(await download(f,'organizer','organizer',origin,'zh'));
   assert.ok(zh['xl/worksheets/sheet2.xml'].includes('觀看影片 5'));
@@ -68,6 +79,21 @@ test('staff workbook downloads are audited, complete beyond 500 rows and role sc
   f.sqlite.exec('DROP TABLE e2e_staff_audit');
   assert.equal((await download(f,'organizer','organizer')).status,503);
  }finally{f.close()}
+});
+
+test('standalone report escapes entrant HTML, keeps all five works and removes organizer data from reviewer scope',async()=>{
+ const {buildStaffHtml}=await import('../backend/staff-xlsx.js');
+ const entry={id:'TEST-id',stage_name:'<script>alert(1)</script>',full_name:'PRIVATE TEST NAME',contact_email:'private@example.invalid',
+  short_description:'<img src=x onerror=alert(1)>',photo_url_1:'javascript:alert(1)',
+  demo_entries:Array.from({length:5},(_,i)=>({position:i+1,song_title:'TEST Song '+(i+1),original_artist:'TEST Artist',song_language:'Nepali',demo_url:'https://youtu.be/TEST_BULK0'+(i+1)}))};
+ const report=buildStaffHtml({role:'organizer',entries:[entry],locale:'zh',exportedAt:1});
+ assert.match(report,/<!doctype html>/i);
+ assert.match(report,/&lt;script&gt;/);
+ assert.doesNotMatch(report,/<script|<img|href="javascript:/i);
+ assert.ok(report.includes('PRIVATE TEST NAME')&&report.includes('TEST Song 5'));
+ const reviewer=buildStaffHtml({role:'reviewer',entries:[entry],locale:'en',exportedAt:1});
+ assert.doesNotMatch(reviewer,/PRIVATE TEST NAME|private@example\.invalid/);
+ assert.ok(reviewer.includes('TEST Song 5'));
 });
 
 test('an oversized workbook is refused without an audit success or partial rows',async()=>{

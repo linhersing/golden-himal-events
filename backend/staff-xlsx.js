@@ -193,3 +193,34 @@ export function buildStaffWorkbook({role,entries,exportedAt,locale}){
   +Object.entries(types).map(([name,type])=>'<Override PartName="'+name+'" ContentType="'+type+'"/>').join('')+'</Types>';
  return zipSync(Object.fromEntries(Object.entries(files).map(([name,contents])=>[name,strToU8(contents)])),{level:3});
 }
+
+// Self-contained read/print copy. Reuses the workbook's role-scoped fields and
+// canonical five-demo data; no remote assets, executable content or new storage.
+export function buildStaffHtml({role,entries,exportedAt,locale}){
+ const t=excelCopy(locale),prepared=prepareEntries(entries,role);
+ const language=locale==='zh'?'zh-Hant':locale==='ne'?'ne':'en';
+ const link=value=>{
+  const text=xml(value);
+  try{
+   const url=new URL(value);
+   if(url.protocol==='https:'&&!url.username&&!url.password)return '<a href="'+xml(url.href)+'" target="_blank" rel="noopener noreferrer">'+text+'</a>';
+  }catch{}
+  return text||'—';
+ };
+ const privateFields=role==='organizer'?staffFields:reviewFields;
+ const sections=prepared.map(({row,songs},i)=>{
+  const details=[...coreFields,...privateFields].map(([key,label])=>{
+   let value=row[key]??'';
+   if(['export_state','competition_region'].includes(key))value=t(value);
+   if(row.eligibility_basis==='age_18'&&key==='eligibility_basis')value=t('Age 18+');
+   if(row.eligibility_basis==='age_18'&&key==='category')value=t('Single competition group');
+   return '<div><dt>'+xml(t(label))+'</dt><dd>'+(key.startsWith('photo_url_')?link(value):xml(value)||'—')+'</dd></div>';
+  }).join('');
+  const rows=songs.map((song,j)=>'<tr><td>'+(j+1)+' / '+songs.length+'</td><td>'+xml(song.song_title)+'</td><td>'+xml(song.original_artist)+'</td><td>'+xml(song.song_language)+'</td><td>'+link(song.demo_url)+'</td></tr>').join('');
+  return '<section><h2>'+(i+1)+'. '+xml(row.stage_name)+'</h2><dl>'+details+'</dl><h3>'+xml(t('Songs'))+'</h3><div class="works"><table><thead><tr>'+['Position','Song','Original artist','Language','Video URL'].map(label=>'<th scope="col">'+xml(t(label))+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+ }).join('');
+ return '<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+  +'<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
+  +'<meta name="referrer" content="no-referrer"><title>Golden Himal Voice — '+xml(t('Complete registration details'))+'</title>'
+  +'<style>body{font:16px/1.6 system-ui,sans-serif;color:#28231f;margin:0 auto;padding:24px;max-width:1100px;overflow-wrap:anywhere}h1{font-size:1.65rem}h2{font-size:1.3rem}section{border-top:2px solid #73523b;margin-top:32px;padding-top:16px}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}dl>div{min-width:0}dt{font-weight:700;color:#684a36}dd{margin:0;white-space:pre-wrap}a{color:#175aa0}.works{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:8px;border:1px solid #aaa;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}td:last-child{min-width:150px}header p{margin:6px 0}@media(max-width:600px){body{padding:16px}dl{grid-template-columns:1fr}}@media print{body{max-width:none;padding:0;font-size:10pt}h2,h3{break-after:avoid}dl>div,tr{break-inside:avoid}.works{overflow:visible}table{table-layout:fixed}td:last-child{min-width:0}a{color:inherit}thead{display:table-header-group}}</style></head><body><header><h1>Golden Himal Voice — '+xml(t('Complete registration details'))+'</h1><p>'+xml(t(role==='organizer'?'Restricted · Active entries and their private registration data':'Reviewer · Eligible entries only'))+'</p><p>'+xml(t('Exported (Nepal)'))+': '+xml(nepalTime(exportedAt))+' · '+xml(t('Registrations'))+': '+entries.length+'</p><p>'+xml(t('Open in a browser. Use Print to print or save as PDF.'))+'</p></header>'+sections+'</body></html>';
+}

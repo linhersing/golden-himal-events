@@ -31,7 +31,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   await rm(state,{recursive:true,force:true,maxRetries:3,retryDelay:100});
  };
  const publicMembers=Array.from({length:options.publicMemberCount??Number(Boolean(options.publicMember))},(_,i)=>i===0?'public-member':'public-member-'+i);
- const identity=randomBytes(32).toString('hex'),tokens=Object.fromEntries([...fixtureRole,...publicMembers].map(role=>[role,randomBytes(32).toString('hex')]));
+ const identity=randomBytes(32).toString('hex'),tokens=Object.fromEntries([...fixtureRole,...(options.secondOrganizer?['organizer-two']:[]),...publicMembers].map(role=>[role,randomBytes(32).toString('hex')]));
  const hmac=value=>createHmac('sha256',identity).update(value).digest('hex');
  const dist=resolve(assets);
  const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',resourcePersistencePath:state,enableDevRegistry:false,workers:[{
@@ -41,7 +41,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    STAGING_PASSWORD_SIGNUP_ENABLED:'true',STAGING_STAFF_TURNSTILE_REQUIRED:'true',STAGING_ADMIN_MANAGEMENT_ENABLED:'true',
    STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
-   STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:mail('organizer'),
+   STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:[mail('organizer'),...(options.secondOrganizer?[mail('organizer-two')]:[])].join(','),
    STAGING_REVIEWER_EMAILS:[mail('reviewer'),mail('reviewer-two')].join(','),
    ...(options.age?{STAGING_FRONTLINE_2027_AGE_ENABLED:'true'}:{}),
    ...(options.privateEvidence?{STAGING_ELIGIBILITY_UPLOAD_ENABLED:'true'}:{}),
@@ -71,6 +71,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    .bind(id,hmac('email:'+email),'fictional-testing',role,now,now);
   const organizer=numericId('a000',1),reviewer=numericId('a000',2),reviewerTwo=numericId('a000',3);
   const staff=[[organizer,'organizer','organizer'],[reviewer,'reviewer','reviewer'],[reviewerTwo,'reviewer-two','reviewer']];
+  if(options.secondOrganizer)staff.push([numericId('a000',4),'organizer-two','organizer']);
   await db.batch(staff.map(([id,key,role])=>account(id,mail(key),role)));
   for(const item of fixtures){
    const {id,number,region,email,memberId,stageName,phase,demos,language,approved,submittedStatus}=item;
