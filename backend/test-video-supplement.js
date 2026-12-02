@@ -1,3 +1,4 @@
+import {reviewNoticeState} from './member-mail.js';
 import {validPerformanceLink} from '../public/performance-link.js';
 import {pendingGuard} from './test-application-approval.js';
 
@@ -47,7 +48,8 @@ export async function handleVideoSupplement(path,request,env,account,{json,deny,
    SELECT p.id,?,? FROM e2e_applications p WHERE p.id=? AND ${eligible}${scoreGuard}
    ON CONFLICT(application_id) DO NOTHING`).bind(account.id,now,id).run();
   if(!result.meta?.changes)return deny('video_supplement_unavailable',409);
-  return json({ok:true,deadline:now+duration,testOnly:true});
+  const notice=await reviewNoticeState(env,id,'supplement');
+  return json({ok:true,deadline:now+duration,testOnly:true,...(notice?{email_notification:notice}:{})});
  }
  const fields=['demo_url','stage_name','affiliation','song_title','original_artist','song_key'];
  if(Object.keys(body).some(key=>key!=='application_id'&&!fields.includes(key)))return deny('update_fields_only',422);

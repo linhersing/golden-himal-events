@@ -6,6 +6,7 @@ import {staffLoginConfig} from './staging-staff-security.js';
 import {drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleE2E} from './staging-e2e.js';
 import {registrationWindow} from './registration-window.js';
+import {drainReviewMail} from './member-mail.js';
 import {monitorSecurity} from './security-monitor.js';
 /*
  * Golden Himal Voice — SAFE STAGING SMOKE TEST ONLY.
@@ -228,7 +229,7 @@ async function handleE2EReadiness(request,env){
 export default {
   async scheduled(controller,env,ctx){
     await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
-      monitorSecurity(env)]);
+      monitorSecurity(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);

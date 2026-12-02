@@ -271,8 +271,8 @@ test('main member page sends a fresh Turnstile token and verifies the same mailb
  await expect(page.locator('#start-application')).toBeVisible();
  await expect(page.locator('#application-form-heading')).toBeFocused();
  expect(requests).toEqual([
-  {email:'singer@example.invalid',role:'member',turnstile_token:'synthetic-token'},
-  {email:'singer@example.invalid',challenge_id:'synthetic-challenge',code:'123456'}
+  {email:'singer@example.invalid',role:'member',locale:'en',turnstile_token:'synthetic-token'},
+  {email:'singer@example.invalid',challenge_id:'synthetic-challenge',code:'123456',locale:'en'}
  ]);
 });
 
