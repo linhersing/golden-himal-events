@@ -828,7 +828,11 @@ mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
   startOtpReminder();
   $('staff-no-code').open=false;
   statusBox.hidden=true;
- }else localizedStatus(publicTest?'signupCodeRequested':'otpRequested');
+ }else{
+  const mailbox=$('member-code-mailbox');
+  if(mailbox)mailbox.textContent=email.trim();
+  localizedStatus('signupCodeRequested');
+ }
  codeForm.querySelector('input').focus();
 })});
 codeForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
@@ -846,7 +850,14 @@ codeForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  const loaded=await loadSession(true);
  if(account&&loaded===true)localizedStatus('signedIn');
 })});
-const change=$(staff?'back-change':'change-mail');change?.addEventListener('click',()=>{stopOtpReminder();authForms(true);challenge=null;challengeEmail=undefined;codeForm.reset();statusBox.hidden=true});
+const change=$(staff?'back-change':'change-mail');change?.addEventListener('click',()=>{
+ stopOtpReminder();authForms(true);challenge=null;challengeEmail=undefined;codeForm.reset();statusBox.hidden=true;
+ if(!staff){
+  const mailbox=$('member-code-mailbox');
+  if(mailbox)mailbox.textContent='';
+  mailForm.elements.email.focus();
+ }
+});
 $(prefix+'-logout')?.addEventListener('click',()=>run(async()=>{await api('logout',{});account=null;authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')}));
 }
 async function dashboard(){if(!account)return;if(staff){if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}

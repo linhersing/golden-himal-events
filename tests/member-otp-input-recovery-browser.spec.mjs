@@ -92,3 +92,51 @@ for(const allowed of [true,false])test('registration window cannot override the 
  if(allowed)await expect(submit).toBeEnabled();else await expect(submit).toBeDisabled();
  expect(posts).toBe(0);
 });
+
+const emailGuidance=[
+ {lang:'zh',purpose:'確認這是你的信箱',send:'寄送驗證碼到我的 Email',code:'回到這一頁',help:'垃圾郵件',expiry:'10 分鐘'},
+ {lang:'en',purpose:'confirm this email address is yours',send:'Email me a code',code:'return to this page',help:'Spam or Junk',expiry:'10 minutes'},
+ {lang:'ne',purpose:'इमेल ठेगाना तपाईंको हो भनेर पुष्टि',send:'मेरो इमेलमा कोड पठाउनुहोस्',code:'यही पृष्ठमा फर्कनुहोस्',help:'स्प्याम वा जङ्क',expiry:'१० मिनेट'}
+];
+for(const copy of emailGuidance)test('registration email explains where to find the code in '+copy.lang,async({page})=>{
+ const address='entry.guide@example.org';
+ let requests=0;
+ await page.setViewportSize({width:320,height:760});
+ await page.addInitScript(lang=>localStorage.setItem('ghv_ui_language_v1',lang),copy.lang);
+ await page.route('**/api/e2e/**',async route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='signup-config')return route.fulfill({json:{ok:true,mode:'invited'}});
+  if(path==='request-code'){
+   expect(route.request().postDataJSON().email).toBe(address);
+   requests++;
+   return route.fulfill(requests===1?{status:503,json:{ok:false,error:'test_email_service_unavailable'}}:
+    {json:{ok:true,challenge_id:'1b0abcda-3d01-48a7-b416-7aa093b2b300'}});
+  }
+  return route.fulfill({status:401,json:{ok:false,error:'login_required'}});
+ });
+ await page.goto('/member.html#register');
+ const email=page.locator('#member-email-form [name=email]');
+ const send=page.locator('#member-email-form button[type=submit]');
+ await expect(page.locator('#member-email-purpose')).toContainText(copy.purpose);
+ await expect(send).toHaveText(copy.send);
+ await email.fill(address);
+ const failed=page.waitForResponse(r=>r.url().endsWith('/request-code')&&r.status()===503);
+ await send.click();
+ await failed;
+ await expect(page.locator('#member-status')).toHaveClass(/error/);
+ await expect(page.locator('#member-code-form')).toBeHidden();
+ await expect(email).toHaveValue(address);
+ await send.click();
+ await expect(page.locator('#member-code-mailbox')).toHaveText(address);
+ await expect(page.locator('#member-code-instructions')).toContainText(copy.code);
+ await expect(page.locator('#member-code-instructions')).toContainText(copy.expiry);
+ await expect(page.locator('#member-code-delivery-help')).toContainText(copy.help);
+ await expect(page.locator('#member-code-form [name=code]')).toBeFocused();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+ await page.locator('#change-mail').click();
+ await expect(page.locator('#member-code-form')).toBeHidden();
+ await expect(email).toBeVisible();
+ await expect(email).toBeFocused();
+ await expect(email).toHaveValue(address);
+ expect(requests).toBe(2);
+});
