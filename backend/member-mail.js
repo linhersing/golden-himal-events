@@ -1,6 +1,7 @@
 import {emailAddress,mailProviderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 import {mailLocale,reviewMail} from './member-mail-copy.js';
 
+export const rejectionMailTable='e2e_test_rejection_mail';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const retryWindow=20*3600;
 const enabled=env=>env.STAGING_APPLICATION_EMAIL_ENABLED==='true';
@@ -30,7 +31,10 @@ async function recipient(env,id,kind){
   if(!open)return null;
  }
  const row=await env.DB.prepare(
-  "SELECT a.id,a.email_fingerprint,m.address_ciphertext FROM e2e_applications p JOIN e2e_accounts a ON a.id=p.account_id LEFT JOIN e2e_member_mailboxes m ON m.account_id=a.id WHERE p.id=? AND a.role='member' AND a.verified_at IS NOT NULL AND p.status NOT IN ('withdrawn','rejected')"
+  `SELECT a.id,a.email_fingerprint,m.address_ciphertext FROM e2e_applications p
+   JOIN e2e_accounts a ON a.id=p.account_id LEFT JOIN e2e_member_mailboxes m ON m.account_id=a.id
+   WHERE p.id=? AND a.role='member' AND a.verified_at IS NOT NULL
+   AND ${kind==='rejected'?"p.status='rejected'":"p.status NOT IN ('withdrawn','rejected')"}`
  ).bind(id).first();
  if(!row)return null;
  if(row.address_ciphertext){
@@ -53,28 +57,46 @@ export async function reviewMailReady(env){
  if(!enabled(env))return false;
  return Boolean(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_member_review_mail'").first());
 }
+export async function rejectionMailReady(env){
+ if(!enabled(env))return false;
+ return Boolean(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind(rejectionMailTable).first());
+}
 export async function reviewNoticeState(env,id,kind){
  if(!enabled(env))return null;
  try{
-  const row=await env.DB.prepare('SELECT status FROM e2e_member_review_mail WHERE application_id=? AND kind=?').bind(id,kind).first();
+  const row=kind==='rejected'
+   ?await env.DB.prepare(`SELECT status FROM ${rejectionMailTable} WHERE application_id=?`).bind(id).first()
+   :await env.DB.prepare('SELECT status FROM e2e_member_review_mail WHERE application_id=? AND kind=?').bind(id,kind).first();
   return row?.status??'unavailable';
  }catch{return 'unavailable'}
 }
 export async function drainReviewMail(env,now=Math.floor(Date.now()/1000)){
- const db=env.DB;
- if(!enabled(env)||!db||!verifiedResendSender(env)||!mailProviderReady(env))return;
- await db.prepare("UPDATE e2e_member_review_mail SET status=CASE WHEN deadline IS NOT NULL AND deadline<=? THEN 'expired' ELSE 'failed' END WHERE status='queued' AND (queued_at<=? OR (deadline IS NOT NULL AND deadline<=?) OR (attempts>=5 AND next_attempt_at<=?))")
+ if(!enabled(env)||!env.DB||!verifiedResendSender(env)||!mailProviderReady(env))return;
+ await drainQueue(env,now,false);
+ if(await rejectionMailReady(env))await drainQueue(env,now,true);
+}
+
+async function drainQueue(env,now,rejections){
+ const db=env.DB,table=rejections?rejectionMailTable:'e2e_member_review_mail';
+ const deadline=rejections?'NULL':'deadline';
+ const kindFilter=rejections?'':' AND kind=?';
+ await db.prepare(`UPDATE ${table} SET status=CASE WHEN ${deadline} IS NOT NULL AND ${deadline}<=? THEN 'expired' ELSE 'failed' END
+  WHERE status='queued' AND (queued_at<=? OR (${deadline} IS NOT NULL AND ${deadline}<=?) OR (attempts>=5 AND next_attempt_at<=?))`)
   .bind(now,now-retryWindow,now,now).run();
- const ready="status='queued' AND attempts<5 AND next_attempt_at<=? AND queued_at>? AND (deadline IS NULL OR deadline>?)";
- const {results}=await db.prepare('SELECT application_id,kind FROM e2e_member_review_mail WHERE '+ready+' ORDER BY next_attempt_at,application_id LIMIT 8').bind(now,now-retryWindow,now).all();
+ const ready=`status='queued' AND attempts<5 AND next_attempt_at<=? AND queued_at>? AND (${deadline} IS NULL OR ${deadline}>?)`;
+ const {results}=await db.prepare(`SELECT application_id,${rejections?"'rejected' AS kind":'kind'} FROM ${table}
+  WHERE ${ready} ORDER BY next_attempt_at,application_id LIMIT 8`).bind(now,now-retryWindow,now).all();
  for(const {application_id:id,kind} of results){
   // Reserving the next-attempt time is an atomic two-minute lease. An
   // overlapping cron can neither claim the same event nor replace its result.
-  const event=await db.prepare('UPDATE e2e_member_review_mail SET attempts=attempts+1,next_attempt_at=? WHERE application_id=? AND kind=? AND '+ready+' RETURNING locale,attempts,deadline')
-   .bind(now+120,id,kind,now,now-retryWindow,now).first();
+  const key=rejections?[id]:[id,kind];
+  const event=await db.prepare(`UPDATE ${table} SET attempts=attempts+1,next_attempt_at=? WHERE application_id=?${kindFilter}
+   AND ${ready} RETURNING locale,attempts,${deadline} AS deadline`)
+   .bind(now+120,...key,now,now-retryWindow,now).first();
   if(!event)continue;
-  const finish=(state,providerId=null,next=now)=>db.prepare("UPDATE e2e_member_review_mail SET status=?,provider_id=?,next_attempt_at=? WHERE application_id=? AND kind=? AND attempts=? AND status='queued'")
-   .bind(state,providerId,next,id,kind,event.attempts).run();
+  const finish=(state,providerId=null,next=now)=>db.prepare(`UPDATE ${table} SET status=?,provider_id=?,next_attempt_at=?
+   WHERE application_id=?${kindFilter} AND attempts=? AND status='queued'`)
+   .bind(state,providerId,next,...key,event.attempts).run();
   let address,providerId;
   try{
    address=await recipient(env,id,kind);

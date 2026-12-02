@@ -2207,7 +2207,7 @@ body[data-page="back"] .staff-bulk-workspace details>summary{cursor:pointer;min-
 body[data-page="back"] .organizer-overview{
  margin:.75rem 0 1rem;padding:clamp(14px,2.2vw,22px);
  background:#fffdf9;border:1px solid #ded1bf;border-radius:16px;
- --review-pending:#987323;--review-supplement:#a16b31;--review-expired:#a44837;
+ --review-pending:#987323;--review-supplement:#a16b31;--review-expired:#a44837;--review-rejected:#6f546b;
  --review-approved:#347354;--review-unverified:#6d5d77;--chart-track:#eee6d6;
 }
 body[data-page="back"] .organizer-overview-header{
@@ -2266,6 +2266,7 @@ body[data-page="back"] .organizer-chart-review{display:flex;align-items:center;f
 #organizer-review-legend [data-review-state="pending"]{--review-color:var(--review-pending)}
 #organizer-review-legend [data-review-state="supplement"]{--review-color:var(--review-supplement)}
 #organizer-review-legend [data-review-state="expired"]{--review-color:var(--review-expired)}
+#organizer-review-legend [data-review-state="rejected"]{--review-color:var(--review-rejected)}
 #organizer-review-legend [data-review-state="approved"]{--review-color:var(--review-approved)}
 #organizer-review-legend [data-review-state="unverified"]{--review-color:var(--review-unverified)}
 .organizer-region-row{margin-bottom:10px}

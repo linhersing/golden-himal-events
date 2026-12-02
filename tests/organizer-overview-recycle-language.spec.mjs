@@ -104,6 +104,48 @@ test('review actions distinguish normal pending, correction open, expired and su
 });
 
 
+test('the confirmed negative decision is read back before showing the queued email',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const entry={id:'not-approved-test',stage_name:'TEST Decision',approval_state:'pending',phase:'demo',
+  status:'submitted',round_code:'2027-01',category:'community',demo_entries:[],test_rejection_available:1,review_updated_at:123};
+ let decisions=0;
+ await page.route('**/api/e2e/**',route=>{
+  const key=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(key==='reject-test-application'){
+   expect(route.request().postDataJSON()).toEqual({application_id:entry.id,expected_updated_at:123});
+   decisions++;
+   Object.assign(entry,{status:'rejected',test_rejection_available:0,rejection_email_state:'queued'});
+   return route.fulfill({json:{ok:true,application_id:entry.id,status:entry.status,email_notification:'queued',testOnly:true}});
+  }
+  return route.fulfill({json:key==='me'?{ok:true,account:{id:'test-organizer',role:'organizer',available_roles:['organizer']}}:
+   key==='organizer-queue'?{ok:true,applications:[entry],overview:overviewOf([entry])}:{ok:true}});
+ });
+ await page.goto('/backoffice.html');
+ await page.locator('[data-lang=zh]').click();
+ await page.locator('[data-overview-filter=pending]').click();
+ await page.locator('[data-application-id="'+entry.id+'"]').click();
+ const detail=page.locator('#organizer-entry-content');
+ await detail.getByRole('button',{name:/報名審核與補件/}).click();
+ page.once('dialog',d=>d.dismiss());
+ const button=detail.getByRole('button',{name:'標記未通過'});
+ await button.click();
+ expect(decisions).toBe(0);
+ page.once('dialog',d=>d.accept());
+ await button.click();
+ await expect(detail).toContainText('未通過 Email');
+ await expect(detail).toContainText('通知信已排入寄送');
+ await expect(button).toHaveCount(0);
+ await expect(detail.getByRole('button',{name:'核准測試報名'})).toHaveCount(0);
+ expect(decisions).toBe(1);
+ await page.locator('#organizer-entry-close').click();
+ await page.locator('#organizer-summary-back').click();
+ await page.locator('[data-lang=ne]').click();
+ await page.locator('[data-overview-filter=rejected]').click();
+ await page.locator('[data-application-id="'+entry.id+'"]').click();
+ await detail.getByRole('button',{name:/समीक्षा/}).click();
+ await expect(detail).toContainText('अस्वीकृतिको सूचना इमेल');
+});
+
 test('failed full database statistics never display a zero total',async({page})=>{
  await page.route('**/api/e2e/**',route=>{
   const key=new URL(route.request().url()).pathname.split('/').at(-1);

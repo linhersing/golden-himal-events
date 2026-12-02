@@ -877,6 +877,7 @@ function memberCanDelete(a){
 function editLockMessage(a){
  if(a.member_withdrawn)return mt('voluntaryWithdrawnHelp');
  if(a.status==='withdrawn')return mt('entryWithdrawnHelp');
+ if(a.status==='rejected')return mt('entryRejectedHelp');
  if(a.approval_state==='approved'&&a.phase==='demo'&&['submitted','under_review'].includes(a.status))return mt('editApprovedLock');
  return a.approval_state==='pending'?mt('entryPendingLockedHelp'):mt('editLockedAfterReview');
 }
@@ -912,7 +913,7 @@ function drawMemberSupplement(box,a){
  });};
  box.append(form);
 }
-const entryReviewKey=entry=>entry.member_withdrawn?'voluntaryWithdrawn':entry.status==='withdrawn'?'entryWithdrawn':entry.approval_state==='approved'?'approvalAccepted':entry.approval_state==='pending'?'approvalPending':'entryReceived';
+const entryReviewKey=entry=>entry.member_withdrawn?'voluntaryWithdrawn':entry.status==='withdrawn'?'entryWithdrawn':entry.status==='rejected'?'entryRejected':entry.approval_state==='approved'?'approvalAccepted':entry.approval_state==='pending'?'approvalPending':'entryReceived';
 function drawEntry(a,withdrawalEnabled=false){
  const box=node('article',undefined,'entry member-entry');
  const title=node('div',undefined,'member-entry-main');
@@ -939,7 +940,7 @@ function drawEntry(a,withdrawalEnabled=false){
  const actions=node('div',undefined,'inline-actions member-entry-buttons');
  if(memberCanEdit(a)){
   const edit=node('button',mt('edit'),'btn btn-primary');edit.type='button';edit.onclick=()=>showEdit(a);actions.append(edit);
- }else if(a.status!=='withdrawn'){
+ }else if(!['withdrawn','rejected'].includes(a.status)){
   const correction=memberNode('button','correctionAction','btn btn-soft');correction.type='button';
   correction.onclick=()=>showCorrection(a);actions.append(correction);
  }
@@ -1553,6 +1554,7 @@ function showAdminRegistrations(enabled){
 }
 
 function organizerState(entry){
+ if(entry.status==='rejected')return '未通過';
  if(entry.video_supplement_state==='expired')return '補件已逾期';
  if(entry.video_supplement_state==='pending')return '待補件';
  return entry.approval_state==='approved'?'已核准':entry.approval_state==='pending'?'待審核':'待核對';
@@ -1563,13 +1565,14 @@ const contactViews={
  address:['地址',{city:'城市',street_address:'街道／Tol 地址'}],
  background:['學歷與背景',{educational_background:'教育背景',short_description:'簡介',musical_training:'音樂訓練'}]
 };
-const organizerReviewLabels={pending:'待審核',supplement:'待補件',expired:'補件已逾期',approved:'已核准',unverified:'待核對'};
+const organizerReviewLabels={pending:'待審核',supplement:'待補件',expired:'補件已逾期',approved:'已核准',rejected:'未通過',unverified:'待核對'};
 function paintOrganizerOverview(overview){
  const {total,status:counts,regions}=overview||{};
  for(const [id,value] of [['pending-count',total],...Object.keys(organizerReviewLabels).map(key=>['organizer-'+key+'-count',counts?.[key]])]){
   $(id).textContent=String(value??'—');
  }
  $('organizer-unverified-stat').hidden=!counts?.unverified;
+ $('organizer-rejected-stat').hidden=!counts?.rejected;
  $('organizer-overview-error').hidden=Boolean(overview);
  $('organizer-chart-panel').hidden=!overview;
  if(!overview)return;
@@ -1581,14 +1584,14 @@ function paintOrganizerOverview(overview){
  let processed=0;
  legend.replaceChildren();
  for(const [key,label] of Object.entries(organizerReviewLabels)){
-  const value=counts[key],pct=total?value/total*100:0;
+  const value=counts[key]??0,pct=total?value/total*100:0;
   if(value>0){
    segments.push(`var(--review-${key}) ${processed/total*100}% ${(processed+value)/total*100}%`);
    processed+=value;
   }
   const row=node('div');
   row.dataset.reviewState=key;
-  if(key==='unverified'&&!value)row.hidden=true;
+  if(['unverified','rejected'].includes(key)&&!value)row.hidden=true;
   row.append(node('dt',sw(label)),node('dd',number.format(value)+' · '+number.format(Math.round(pct))+'%'));
   legend.append(row);
  }
@@ -1804,8 +1807,9 @@ async function renderOrganizer(){
    const supplement=entry.video_supplement_state;
    const reviewState=organizerState(entry);
    const mailCopy={queued:'通知信已排入寄送，稍後會處理。',accepted:'寄信服務已受理通知信。',unavailable:'無法以 Email 通知，請另外聯絡選手。',failed:'寄信失敗，請另外聯絡選手。',expired:'補件期限已過，未寄送通知信。'};
-   const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
+   const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state],['未通過 Email',entry.rejection_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
    fields(panel,[['報名狀態',sw(reviewState)],...mailStatus]);
+   if(entry.status==='rejected')return;
    if(['pending','expired'].includes(supplement)){
     if(Number(entry.video_supplement_deadline)>0)fields(panel,[['補件截止時間',supplementDeadline(entry)]]);
     panel.append(node('p',sw(supplement==='expired'?'48 小時補件期限已過，系統禁止直接核准。請由主辦確認逾期處理方式。':'已開放 48 小時補件，選手送出補件後才可核准。'),'notice'));
@@ -1821,6 +1825,7 @@ async function renderOrganizer(){
     if(!current)throw Error('approval_readback_failed');
     if(message==='已核准測試報名。'&&current.approval_state!=='approved')throw Error('approval_readback_failed');
     if(message==='已開放補正。'&&current.video_supplement_state!=='pending')throw Error('approval_readback_failed');
+    if(message==='已標記為未通過。'&&current.status!=='rejected')throw Error('approval_readback_failed');
     if(fullRoster){if(!await loadBatch(batchFilter,batchOffset))return;reviewReadback=current}
     else{overview=fresh.overview;Object.assign(entry,current)}
     paint();
@@ -1843,6 +1848,21 @@ async function renderOrganizer(){
       const result=await api('approve-test-application',{application_id:entry.id});
       if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
       await refresh('已核准測試報名。',result.email_notification);
+     });
+    }));
+   }
+   if(entry.test_rejection_available===1){
+    actions.append(staffButton(sw('標記未通過'),'btn btn-soft',()=>{
+     if(!confirm(sw('將這筆測試報名標記為未通過，並排入 Email 通知？')))return;
+     run(async()=>{
+      try{
+       const result=await api('reject-test-application',{application_id:entry.id,expected_updated_at:entry.review_updated_at});
+       if(result.application_id!==entry.id||result.status!=='rejected'||result.testOnly!==true)throw Error('approval_readback_failed');
+       await refresh('已標記為未通過。',result.email_notification);
+      }catch(error){
+       if(error.message!=='test_rejection_not_allowed')throw error;
+       await refresh('報名已變更或目前不可標記為未通過，請核對最新狀態。');
+      }
      });
     }));
    }

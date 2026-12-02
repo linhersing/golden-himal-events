@@ -1,4 +1,4 @@
-import {reviewMailReady,reviewNoticeState} from './member-mail.js';
+import {rejectionMailReady,rejectionMailTable,reviewMailReady,reviewNoticeState} from './member-mail.js';
 import {MUSE_FIELDS,museAuditionReady} from './muse-audition.js';
 import {buildStaffWorkbook} from './staff-xlsx.js';
 import {profileReady} from './entrant-profile.js';
@@ -6,6 +6,7 @@ import {adminManagementReady} from './staging-admin-registration.js';
 import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} from './january-demo-test.js';
 import {attachFiveDemos,fiveDemoReady,fiveDemoRehearsal} from './demo-five-2027.js';
 import {approvalColumn,approvalGuard,hasTestApproval,approveTestApplication} from './test-application-approval.js';
+import {rejectTestApplication,testRejectionGuard} from './test-application-rejection.js';
 import {entrantLocationsReady,entrantLocationFields,entrantLocationJoin} from './entrant-location.js';
 import {frontline2027Ready,frontlineJoin,frontlineSource} from './frontline-2027.js';
 import {supplementColumns,supplementGuard,supplementJoin,supplementState} from './test-video-supplement.js';
@@ -69,6 +70,12 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    JOIN ${await frontlineSource(db)} f ON f.competition_region=r.region
    WHERE f.application_id=p.id AND p.round_code='2027-01' AND p.phase='demo')`:'';
   return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,notice:id=>reviewNoticeState(env,id,'approved')},supplementGuard(supplements,'p',true)+rosterGuard);
+ }
+ if(path==='/api/e2e/reject-test-application'&&post){
+  if(forbidden('organizer'))return forbidden('organizer');
+  if(!approval||!await adminManagementReady(env)||!await reviewMailReady(env)||!await rejectionMailReady(env))
+   return deny('test_rejection_unavailable',503);
+  return rejectTestApplication(request,db,a,{json,deny,NOW,uuid,bodyJSON},supplements);
  }
  if(reviewerExport||(path==='/api/e2e/reviewer-queue'&&!post)){
   if(forbidden('reviewer'))return forbidden('reviewer');
@@ -148,15 +155,15 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    const {photo_url_1,photo_url_2,photo_url_3}=profile;
    return json({ok:true,profile:{...entry,photo_url_1,photo_url_2,photo_url_3},testOnly:true});
   }
-  const statuses=['pending','supplement','expired','approved','unverified'];
+  const statuses=['pending','supplement','expired','approved','rejected','unverified'];
   const filter=workbench&&!organizerExport?url.searchParams.get('status')||'':'';
   const id=workbench&&!organizerExport?url.searchParams.get('id'):null;
   const offset=workbench&&!organizerExport?Number(url.searchParams.get('offset')||0):0;
   if((filter&&!statuses.includes(filter))||(id!==null&&!validApplicationId(id))||
      !Number.isSafeInteger(offset)||offset<0)return deny('invalid_roster_filter',422);
-  const reviewState=`CASE (${supplementState(supplements)})
+  const reviewState=`CASE WHEN p.status='rejected' THEN 'rejected' ELSE CASE (${supplementState(supplements)})
    WHEN 'expired' THEN 'expired' WHEN 'pending' THEN 'supplement'
-   ELSE ${approval?`CASE WHEN ${hasTestApproval('p')} THEN 'approved' ELSE 'pending' END`:"'unverified'"} END`;
+   ELSE ${approval?`CASE WHEN ${hasTestApproval('p')} THEN 'approved' ELSE 'pending' END`:"'unverified'"} END END`;
   const overview=workbench&&!organizerExport&&id===null?await db.prepare(`SELECT COUNT(*) AS total,
    ${statuses.map(state=>`COUNT(CASE WHEN review_state='${state}' THEN 1 END) AS ${state}`).join(',')},
    COUNT(CASE WHEN region='A' THEN 1 END) AS a,
@@ -165,8 +172,12 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
          ${earlierOnlineJudging(env)?`(SELECT COUNT(*) FROM e2e_judge_scores d WHERE d.application_id=p.id)
           +(SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase)`:'0'} AS scores
          FROM e2e_applications p${supplementJoin(supplements)}${frontlineJoin(frontline,source)} WHERE ${active})`).first():null;
-  const noticeFields=workbench&&!organizerExport&&await reviewMailReady(env)?
+  const mailReady=workbench&&!organizerExport&&await reviewMailReady(env);
+  const noticeFields=mailReady?
    ", (SELECT status FROM e2e_member_review_mail WHERE application_id=p.id AND kind='approved') AS approval_email_state, (SELECT status FROM e2e_member_review_mail WHERE application_id=p.id AND kind='supplement') AS supplement_email_state":'';
+  const rejectionFields=mailReady&&approval&&registrationManagement&&await rejectionMailReady(env)?
+   `, p.updated_at AS review_updated_at, CASE WHEN ${testRejectionGuard(supplements,'unixepoch()')} THEN 1 ELSE 0 END AS test_rejection_available,
+   (SELECT status FROM ${rejectionMailTable} WHERE application_id=p.id) AS rejection_email_state`:'';
   const exportFields=organizerExport?',p.affiliation,p.song_key,p.created_at'+(frontline?',fr.eligibility_basis':''):'';
   const privateFields=contacts?','+MUSE_FIELDS.map(field=>'m.'+field).join(','):'';
   const profileFields=profiles?',ep.gender,ep.photo_url_1,ep.photo_url_2,ep.photo_url_3,ep.consent_at AS photo_consent_at':'';
@@ -176,7 +187,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    (SELECT COUNT(*) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_judges,
    (SELECT ROUND(AVG(technique+interpretation),2) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_mean,
    (SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_judges,
-   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}${noticeFields}
+   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}${noticeFields}${rejectionFields}
    FROM e2e_applications p${entrantLocationJoin(locations)}${supplementJoin(supplements)}${frontlineJoin(frontline,source)}
    ${contacts?'LEFT JOIN e2e_muse_audition_details m ON m.application_id=p.id':''}
    ${profiles?'LEFT JOIN e2e_application_profiles ep ON ep.application_id=p.id':''}

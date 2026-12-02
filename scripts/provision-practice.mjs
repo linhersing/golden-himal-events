@@ -32,7 +32,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
    '1017_staff_auth_limits_STAGING_ONLY.sql',
    '1018_admin_registration_audit_STAGING_ONLY.sql',
    '1019_frontline_age_registration_STAGING_ONLY.sql',
-   '1020_member_review_mail_STAGING_ONLY.sql'
+   '1020_member_review_mail_STAGING_ONLY.sql',
+   '1021_test_rejection_mail_STAGING_ONLY.sql'
   ])run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/'+file,'--yes','--json']);
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
@@ -58,6 +59,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   if(Number(evidence.frontline_age.age_table)!==1||Number(evidence.frontline_age.region_view)!==1||Number(evidence.frontline_age.region_guards)!==2)throw Error('frontline_age_schema_readback_mismatch');
   evidence.member_mail=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('e2e_member_mailboxes','e2e_member_review_mail')) AS tables,(SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('e2e_approved_member_mail','e2e_supplement_member_mail','e2e_clear_retired_member_mailbox')) AS triggers");
   if(Number(evidence.member_mail.tables)!==2||Number(evidence.member_mail.triggers)!==3)throw Error('member_mail_schema_readback_mismatch');
+  evidence.rejection_mail=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name='e2e_test_rejection_mail'");
+  if(Number(evidence.rejection_mail.tables)!==1)throw Error('rejection_mail_schema_readback_mismatch');
   evidence.five_demo_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name IN ('e2e_demo_2027_videos','e2e_demo_2027_scores')");
   if(Number(evidence.five_demo_schema.tables)!==2)throw Error('five_demo_schema_readback_mismatch');
   evidence.january_roster_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name='e2e_january_demo_test_rosters'");
