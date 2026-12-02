@@ -449,6 +449,39 @@ Object.assign(texts.ne,{
  ageNewsProof:'आयोजकले नागरिकता वा राष्ट्रिय परिचयपत्र, जन्मदर्ता प्रमाणपत्र, विद्यार्थी परिचयपत्र वा कर्मचारी परिचयपत्रमध्ये कुनै एकबाट पहिचान जाँच गर्न सक्छन्। परीक्षण वेबसाइटमा वास्तविक कागजात वा सार्वजनिक लिङ्क नराख्नुहोस्।',
  agePrepareBody:'नाम, सम्पर्क विवरण, जन्म मिति, क्षेत्र A वा B र डेमोको जानकारी तयार राख्नुहोस्। प्रत्येक ६०–९० सेकेन्डका बढीमा पाँच भिडियो पठाउन सकिन्छ।'
 });
+Object.assign(texts.zh,{
+ "emailIntro": "請填寫你現在能收信的 Email。我們會寄一封含六位數驗證碼的信，確認這是你的信箱。",
+ "sendCode": "寄送驗證碼到我的 Email",
+ "signupCodeRequested": "已受理寄送驗證信，請查看你的信箱。",
+ "sixCode": "信中的六位數驗證碼",
+ "memberCodeMailboxLabel": "你填寫的 Email",
+ "memberCodeInstructions": "請打開信箱，找到 Golden Himal Voice 寄來的信。找到信中的六位數驗證碼，再回到這一頁輸入。驗證碼 10 分鐘內有效。",
+ "memberCodeDeliveryHelp": "沒收到信？請稍等一下，並查看垃圾郵件。還是找不到時，按下方按鈕檢查 Email 地址，再重新寄送。若收到多封，請用最新一封的驗證碼。",
+ "memberContinueWithCode": "驗證並繼續報名",
+ "memberCheckEmail": "檢查 Email 地址或重新寄送"
+});
+Object.assign(texts.en,{
+ "emailIntro": "Enter an email address you can check now. We will email you a six-digit code to confirm this email address is yours.",
+ "sendCode": "Email me a code",
+ "signupCodeRequested": "We received your request. Check your email for the code.",
+ "sixCode": "Six-digit code from your email",
+ "memberCodeMailboxLabel": "Email address entered",
+ "memberCodeInstructions": "Open your inbox and look for the email from Golden Himal Voice. Find the six-digit code, then return to this page and enter it below. The code is valid for 10 minutes.",
+ "memberCodeDeliveryHelp": "No email yet? Wait a moment and check Spam or Junk. To check your email address or request a new code, use the button below. If more than one arrives, use the latest code.",
+ "memberContinueWithCode": "Verify and continue",
+ "memberCheckEmail": "Check email address or resend"
+});
+Object.assign(texts.ne,{
+ "emailIntro": "अहिले हेर्न सक्ने इमेल ठेगाना लेख्नुहोस्। इमेल ठेगाना तपाईंको हो भनेर पुष्टि गर्न हामी ६ अङ्कको कोड पठाउँछौँ।",
+ "sendCode": "मेरो इमेलमा कोड पठाउनुहोस्",
+ "signupCodeRequested": "कोड पठाउने अनुरोध प्राप्त भयो। कृपया आफ्नो इमेल हेर्नुहोस्।",
+ "sixCode": "इमेलमा आएको ६ अङ्कको कोड",
+ "memberCodeMailboxLabel": "तपाईंले लेखेको इमेल ठेगाना",
+ "memberCodeInstructions": "आफ्नो इनबक्स खोल्नुहोस् र Golden Himal Voice बाट आएको इमेल खोज्नुहोस्। इमेलमा भएको ६ अङ्कको कोड हेरेर यही पृष्ठमा फर्कनुहोस् र तल लेख्नुहोस्। कोड १० मिनेटसम्म मान्य हुन्छ।",
+ "memberCodeDeliveryHelp": "इमेल अझै आएन? केहीबेर पर्खनुहोस् र स्प्याम वा जङ्क फोल्डर हेर्नुहोस्। इमेल ठेगाना जाँच्न वा नयाँ कोड माग्न तलको बटन प्रयोग गर्नुहोस्। एकभन्दा बढी इमेल आएमा सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्।",
+ "memberContinueWithCode": "कोड पुष्टि गरेर अघि बढ्नुहोस्",
+ "memberCheckEmail": "इमेल ठेगाना जाँच्नुहोस् वा फेरि कोड माग्नुहोस्"
+});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});

@@ -263,7 +263,9 @@ test('main member page sends a fresh Turnstile token and verifies the same mailb
  await page.getByRole('button',{name:'Solve test challenge'}).click();
  await expect(page.locator('#member-email-form button[type=submit]')).toBeEnabled();
  await page.locator('#member-email-form button[type=submit]').click();
- await expect(page.locator('#member-status')).toContainText('Check your inbox and spam folder');
+ await expect(page.locator('#member-status')).toContainText('We received your request');
+ await expect(page.locator('#member-code-mailbox')).toHaveText('singer@example.invalid');
+ await expect(page.locator('#member-code-delivery-help')).toContainText('Spam or Junk');
  await page.locator('#member-code-form [name=code]').fill('123456');
  await page.locator('#member-code-form button[type=submit]').click();
  await expect(page.locator('#start-application')).toBeVisible();
