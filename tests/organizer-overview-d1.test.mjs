@@ -25,7 +25,7 @@ test('organizer overview counts records beyond the roster limit and routes to th
   assert.equal(response.status,200);
   const first=await response.json();
   assert.equal(first.applications.length,500);
-  assert.deepEqual(first.overview,{total:504,scores:0,status:{pending:501,supplement:1,expired:1,approved:1,unverified:0},regions:{A:1,B:2,other:501}});
+  assert.deepEqual(first.overview,{total:504,scores:0,status:{pending:501,supplement:1,expired:1,approved:1,rejected:0,unverified:0},regions:{A:1,B:2,other:501}});
   assert.deepEqual((await (await get('&status=expired')).json()).applications.map(row=>row.id),[f.ids[501]]);
   assert.deepEqual((await (await get('&status=pending&offset=500')).json()).applications.map(row=>row.id),[f.ids[503]]);
   f.sqlite.prepare("INSERT INTO e2e_registration_controls VALUES(?,'deleted','submitted',1,'audit-fixture')").run(f.ids[501]);
@@ -37,5 +37,10 @@ test('organizer overview counts records beyond the roster limit and routes to th
   assert.equal((await get('&status=unknown')).status,422);
   assert.equal((await get('', 'reviewer')).status,403);
   assert.equal((await get('', 'member')).status,403);
+  f.sqlite.prepare("UPDATE e2e_applications SET status='rejected' WHERE id=?").run(f.ids[503]);
+  const rejected=await (await get('&status=rejected')).json();
+  assert.deepEqual(rejected.applications.map(row=>row.id),[f.ids[503]]);
+  assert.equal(rejected.overview.status.rejected,1);
+  assert.equal(rejected.overview.status.pending,500);
  }finally{f.close()}
 });

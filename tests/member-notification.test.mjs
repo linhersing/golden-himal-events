@@ -7,6 +7,60 @@ import {drainReviewMail,rememberVerifiedMailbox,reviewNoticeState} from '../back
 
 const address='fictional@example.invalid';
 
+test('organizer can record a TEST rejection and send exactly one localized email only to the verified mailbox',async t=>{
+ const {handleE2E}=await import('../backend/staging-e2e.js');
+ const {sign}=await import('../backend/member-mail.js');
+ const f=bulkFixture(5);t.after(()=>f.close());
+ const {env,sqlite,ids}=f;
+ for(const file of ['1020_member_review_mail_STAGING_ONLY.sql','1021_test_rejection_mail_STAGING_ONLY.sql'])
+  sqlite.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ Object.assign(env,{STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
+  STAGING_RESEND_API_KEY:'re_'+'x'.repeat(30),STAGING_RESEND_VERIFIED_DOMAIN:'example.invalid',STAGING_FROM_EMAIL:'mail@example.invalid'});
+ const cookies=Object.fromEntries(await Promise.all(['organizer','reviewer','member'].map(async role=>[role,'__Host-ghv-e2e='+await sign(env,role)])));
+ const host='https://example.invalid';
+ const post=(path,id,role='organizer',revision=1)=>handleE2E(new Request(host+'/api/e2e/'+path,{
+  method:'POST',headers:{Cookie:cookies[role],Origin:host,'Content-Type':'application/json'},
+  body:JSON.stringify({application_id:id,...(path==='reject-test-application'?{expected_updated_at:revision}:{})})
+ }),env);
+ for(const [locale,phrase] of [['zh','未通過'],['en','not approved'],['ne','स्वीकृत भएन']])
+  assert.ok(reviewMail({locale,kind:'rejected',applicationId:'TEST-ID'}).subject.includes(phrase));
+ const id=ids[2];
+ await rememberVerifiedMailbox(env,'entrant-3',address,'ne');
+ assert.equal((await post('reject-test-application',id,'reviewer')).status,403);
+ assert.equal((await post('reject-test-application',id,'member')).status,403);
+ assert.equal((await post('reject-test-application',id,'organizer',0)).status,409);
+ assert.equal((await post('reject-test-application',ids[0])).status,409,'scored entry is protected');
+ assert.equal((await post('request-video-supplement',ids[3])).status,200);
+ assert.equal((await post('reject-test-application',ids[3])).status,409,'active correction is protected');
+ assert.equal((await post('approve-test-application',ids[4])).status,200);
+ assert.equal((await post('reject-test-application',ids[4])).status,409,'approval cannot be reversed here');
+ f.setFail(true);
+ assert.notEqual((await post('reject-test-application',id)).status,200);
+ assert.equal(sqlite.prepare('SELECT status FROM e2e_applications WHERE id=?').get(id).status,'submitted');
+ assert.equal(await reviewNoticeState(env,id,'rejected'),'unavailable');
+ f.setFail(false);
+ const rejected=await post('reject-test-application',id);
+ assert.equal(rejected.status,200,await rejected.clone().text());
+ assert.equal((await rejected.json()).email_notification,'queued');
+ assert.equal((await post('reject-test-application',id)).status,409);
+ assert.equal((await post('approve-test-application',id)).status,409);
+ assert.equal((await post('request-video-supplement',id)).status,409);
+ assert.equal(sqlite.prepare('SELECT status FROM e2e_applications WHERE id=?').get(id).status,'rejected');
+ assert.equal(sqlite.prepare("SELECT count(*) n FROM e2e_staff_audit WHERE target_id=? AND json_extract(diff,'$.status.to')='rejected'").get(id).n,1);
+ const sent=[];
+ t.mock.method(globalThis,'fetch',async (_url,opts)=>{
+  sent.push({key:new Headers(opts.headers).get('Idempotency-Key'),payload:JSON.parse(opts.body)});
+  return Response.json({id:'fictional-rejection'});
+ });
+ await drainReviewMail(env);
+ await drainReviewMail(env);
+ assert.equal(await reviewNoticeState(env,id,'rejected'),'accepted');
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].key,'ghv-review/'+id+'/rejected');
+ assert.deepEqual(sent[0].payload.to,[address]);
+ assert.match(sent[0].payload.subject,/स्वीकृत भएन/);
+});
+
 test('verification and application email use the selected language, with the original six digits',()=>{
  for(const [locale,otp,approved,supplement] of [
   ['zh','驗證碼','已核准','48 小時'],['en','verification code','approved','48 hours'],['ne','प्रमाणीकरण कोड','स्वीकृत','४८ घण्टा']

@@ -41,6 +41,7 @@ db.close();`;
   assert.deepEqual(evidence.competition_after,evidence.competition_before);
   assert.deepEqual(evidence.frontline_age,{age_table:1,region_view:1,region_guards:2});
   assert.deepEqual(evidence.member_mail,{tables:2,triggers:3});
+  assert.deepEqual(evidence.rejection_mail,{tables:1});
   const retry=invoke();
   assert.equal(retry.status,0,retry.stderr);
   const retried=JSON.parse(readFileSync(join(root,'dist/practice-build.json'),'utf8'));
