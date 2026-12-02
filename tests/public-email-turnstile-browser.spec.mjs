@@ -94,4 +94,23 @@ test('synthetic successful challenge enables Email code request and sends token'
  expect(sends[0].email).toBe('fictional-singer@example.invalid');
  expect(sends[0].turnstile_token).toBe('synthetic-one-time-turnstile-token');
  await expect(send).toBeDisabled();
+ await page.setViewportSize({width:375,height:812});
+ for(const [language,heading,button] of [
+  ['zh','步驟二：打開 Gmail','確認驗證碼並繼續'],
+  ['en','Step 2: Open Gmail','Verify and continue'],
+  ['ne','चरण २: Gmail','कोड पुष्टि गरी अगाडि बढ्नुहोस्']
+ ]){
+  await page.locator('[data-lang='+language+']').click();
+  await expect(page.locator('#member-email-guide')).toContainText(heading);
+  await expect(page.locator('#member-code-form [type=submit]')).toHaveText(button);
+  await expect(page.locator('#member-code-form [data-l=memberEmailGuideMissing]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+ }
+ // Returning to the email step does not send anything or bypass a fresh human check.
+ await page.locator('#change-mail').click();
+ await expect(page.locator('#member-email-form')).toBeVisible();
+ await expect(page.locator('#member-code-form')).toBeHidden();
+ await expect(page.locator('#member-email-form [name=email]')).toHaveValue('fictional-singer@example.invalid');
+ await expect(send).toBeDisabled();
+ expect(sends).toHaveLength(1);
 });
