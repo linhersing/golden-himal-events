@@ -7,6 +7,62 @@ import {drainReviewMail,rememberVerifiedMailbox,reviewNoticeState} from '../back
 
 const address='fictional@example.invalid';
 
+test('a completed correction receives the next-audition invitation only for a confirmed, unexpired and available entry',async t=>{
+ const f=bulkFixture(7);t.after(()=>f.close());
+ const {env,sqlite,ids}=f;
+ const now=Date.UTC(2027,0,27)/1000;
+ for(const file of ['1020_member_review_mail_STAGING_ONLY.sql','1021_test_rejection_mail_STAGING_ONLY.sql'])
+  sqlite.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ Object.assign(env,{STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
+  STAGING_RESEND_API_KEY:'re_'+'x'.repeat(30),STAGING_RESEND_VERIFIED_DOMAIN:'example.invalid',STAGING_FROM_EMAIL:'mail@example.invalid'});
+ const sent=new Map();
+ t.mock.method(globalThis,'fetch',async (_url,opts)=>{
+  const body=JSON.parse(opts.body);
+  sent.set(body.to[0],body.text);
+  return Response.json({id:'fake-accepted-'+sent.size});
+ });
+ const queue=async(index,{corrected=true,lastRound=false,alreadyEntered=false}={})=>{
+  const id=ids[index],account='entrant-'+(index+1),email=account+'@example.invalid';
+  await rememberVerifiedMailbox(env,account,email,'zh');
+  if(corrected)sqlite.prepare('INSERT INTO e2e_test_video_supplements VALUES(?,?,?,?)').run(id,'organizer',now-3600,now-2600);
+  if(lastRound)sqlite.prepare("UPDATE e2e_applications SET round_code='2027-04' WHERE id=?").run(id);
+  if(alreadyEntered)sqlite.prepare(`INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,
+   song_title,original_artist,song_language,song_key,created_at,updated_at)
+   SELECT 'april-existing',account_id,'2027-04',category,province,location_basis,affiliation,stage_name,
+   song_title,original_artist,song_language,song_key,created_at,updated_at FROM e2e_applications WHERE id=?`).run(id);
+  sqlite.prepare("UPDATE e2e_applications SET status='rejected' WHERE id=?").run(id);
+  sqlite.prepare("INSERT INTO e2e_test_rejection_mail(application_id,locale,queued_at,next_attempt_at) VALUES(?,'zh',?,?)").run(id,now,now);
+  return email;
+ };
+ const noNext=await queue(2);
+ await drainReviewMail(env,now);
+ assert.match(sent.get(noNext),/謝謝你報名參加 Golden Himal Voice。你的報名未通過本梯次審核/);
+ assert.doesNotMatch(sent.get(noNext),/下一梯次/);
+ env.STAGING_SECOND_AUDITION_ENABLED='true';
+ const unconfirmed=await queue(3);
+ await drainReviewMail(env,now);
+ assert.doesNotMatch(sent.get(unconfirmed),/下一梯次/);
+ const closing='2027-05-01T00:00:00+05:45';
+ env.STAGING_SECOND_AUDITION_CLOSES_AT=closing;
+ const eligible=await queue(4);
+ const final=await queue(5,{lastRound:true});
+ const duplicate=await queue(6,{alreadyEntered:true});
+ const uncorrected=await queue(0,{corrected:false});
+ await drainReviewMail(env,now);
+ assert.match(sent.get(eligible),/準備好後再報名參加下一梯次/);
+ for(const email of [final,duplicate,uncorrected])assert.doesNotMatch(sent.get(email),/下一梯次/);
+ const expired=await queue(1);
+ env.STAGING_SECOND_AUDITION_CLOSES_AT=new Date(now*1000).toISOString();
+ await drainReviewMail(env,now);
+ assert.doesNotMatch(sent.get(expired),/下一梯次/);
+ for(const [locale,thanks,invitation] of [['zh','謝謝','下一梯次'],['en','Thank you','next audition round'],['ne','धन्यवाद','अर्को चरण']]){
+  const args={locale,kind:'rejected',applicationId:'TEST-ID'};
+  assert.ok(reviewMail(args).text.includes(thanks));
+  assert.ok(reviewMail({...args,inviteNextAudition:true}).text.includes(invitation));
+  assert.ok(!reviewMail(args).text.includes(invitation));
+ }
+});
+
 test('organizer can record a TEST rejection and send exactly one localized email only to the verified mailbox',async t=>{
  const {handleE2E}=await import('../backend/staging-e2e.js');
  const {sign}=await import('../backend/member-mail.js');
