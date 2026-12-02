@@ -115,7 +115,7 @@ async function drainQueue(env,now,rejections){
    address=await recipient(env,id,kind);
    if(address){
     const inviteNextAudition=kind==='rejected'&&await canInviteNextAudition(env,id,now);
-    providerId=await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:address,
+    providerId=await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:address,replyTo:env.STAGING_APPLICATION_REPLY_TO,
      ...reviewMail({locale:event.locale,kind,applicationId:id,deadline:event.deadline,inviteNextAudition})},'ghv-review/'+id+'/'+kind);
    }
   }catch{

@@ -72,6 +72,7 @@ test('organizer can record a TEST rejection and send exactly one localized email
   sqlite.exec(readFileSync(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
  Object.assign(env,{STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
   STAGING_RESEND_API_KEY:'re_'+'x'.repeat(30),STAGING_RESEND_VERIFIED_DOMAIN:'example.invalid',STAGING_FROM_EMAIL:'mail@example.invalid'});
+ env.STAGING_APPLICATION_REPLY_TO='organizer@example.invalid';
  const cookies=Object.fromEntries(await Promise.all(['organizer','reviewer','member'].map(async role=>[role,'__Host-ghv-e2e='+await sign(env,role)])));
  const host='https://example.invalid';
  const post=(path,id,role='organizer',revision=1)=>handleE2E(new Request(host+'/api/e2e/'+path,{
@@ -114,6 +115,8 @@ test('organizer can record a TEST rejection and send exactly one localized email
  assert.equal(sent.length,1);
  assert.equal(sent[0].key,'ghv-review/'+id+'/rejected');
  assert.deepEqual(sent[0].payload.to,[address]);
+ assert.equal(sent[0].payload.from,'mail@example.invalid');
+ assert.equal(sent[0].payload.reply_to,'organizer@example.invalid');
  assert.match(sent[0].payload.subject,/स्वीकृत भएन/);
 });
 
@@ -188,6 +191,7 @@ test('the member OTP endpoint localizes the actual email and review sends only t
  sqlite.exec(readFileSync(new URL('../backend/migrations/1020_member_review_mail_STAGING_ONLY.sql',import.meta.url),'utf8'));
  const inbox=[];
  Object.assign(env,{STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_FROM_EMAIL:'mail@example.invalid',EMAIL:{send:async message=>inbox.push(message)}});
+ env.STAGING_APPLICATION_REPLY_TO='organizer@example.invalid';
  const origin='https://example.invalid';
  const post=(path,body,cookie)=>handleE2E(new Request(origin+'/api/e2e/'+path,{method:'POST',body:JSON.stringify(body),
   headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})}}),env);
@@ -199,6 +203,7 @@ test('the member OTP endpoint localizes the actual email and review sends only t
   const message=inbox.at(-1);
   assert.ok(message.subject.includes(phrase));
   assert.equal(message.to,'member@example.invalid');
+  assert.equal(message.replyTo,undefined);
   const code=message.text.match(/\b\d{6}\b/)[0];
   const verified=await post('verify-code',{challenge_id,code,locale});
   assert.equal(verified.status,200,await verified.clone().text());
@@ -232,6 +237,8 @@ test('the member OTP endpoint localizes the actual email and review sends only t
  await drainReviewMail(env);
  assert.equal((await (await post('approve-test-application',{application_id:id},organizer)).json()).email_notification,'accepted');
  assert.deepEqual(delivery.map(mail=>mail.to),[['member@example.invalid'],['member@example.invalid']]);
+ assert.deepEqual(delivery.map(mail=>mail.from),['mail@example.invalid','mail@example.invalid']);
+ assert.deepEqual(delivery.map(mail=>mail.reply_to),['organizer@example.invalid','organizer@example.invalid']);
  assert.match(delivery[0].subject,/४८/);assert.match(delivery[1].subject,/स्वीकृत/);
  sqlite.prepare('UPDATE e2e_accounts SET verified_at=NULL WHERE id=?').run('member');
  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM e2e_member_mailboxes').get().n,0);
