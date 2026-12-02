@@ -51,6 +51,7 @@
     "STAGING_ADMIN_MANAGEMENT_ENABLED": "true",
     "STAGING_SECURITY_MONITOR_ENABLED": "true",
     "STAGING_APPLICATION_EMAIL_ENABLED": "true",
+    "STAGING_APPLICATION_REPLY_TO": "goldenhimalpalace@gmail.com",
     "GHV_REGISTRATION_WINDOW_MODE": "testing"
   },
   "triggers": {"crons": ["*/5 * * * *"]},

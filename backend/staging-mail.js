@@ -50,7 +50,8 @@ export async function sendTestEmail(env,message,idempotencyKey){
      'User-Agent':'golden-himal-voice/1.0',
      ...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})
     },
-    body:JSON.stringify({from:message.from,to:[message.to],subject:message.subject,text:message.text,html:message.html}),
+    body:JSON.stringify({from:message.from,to:[message.to],subject:message.subject,text:message.text,html:message.html,
+     ...(emailAddress(message.replyTo)?{reply_to:message.replyTo}:{})}),
     signal:AbortSignal.timeout(10000)
    });
    if(!response.ok){
