@@ -1,5 +1,6 @@
 import {emailAddress,mailProviderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 import {mailLocale,reviewMail} from './member-mail-copy.js';
+import {registrationWindow} from './registration-window.js';
 
 export const rejectionMailTable='e2e_test_rejection_mail';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
@@ -53,6 +54,18 @@ async function recipient(env,id,kind){
  }
  return null;
 }
+async function canInviteNextAudition(env,id,now){
+ const closing=env.STAGING_SECOND_AUDITION_CLOSES_AT;
+ // The legacy April switch alone does not establish an announced second audition.
+ if(env.STAGING_SECOND_AUDITION_ENABLED!=='true'||typeof closing!=='string'||
+  !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+05:45)$/.test(closing)||
+  !(Date.parse(closing)>now*1000)||!registrationWindow(env,now*1000).testSubmissionsAllowed)return false;
+ return Boolean(await env.DB.prepare(`SELECT 1 FROM e2e_applications p
+  JOIN e2e_test_video_supplements s ON s.application_id=p.id AND s.submitted_at IS NOT NULL
+  WHERE p.id=? AND p.round_code='2027-01' AND NOT EXISTS(
+   SELECT 1 FROM e2e_applications other WHERE other.account_id=p.account_id
+   AND (other.round_code='2027-04' OR other.phase='final'))`).bind(id).first());
+}
 export async function reviewMailReady(env){
  if(!enabled(env))return false;
  return Boolean(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_member_review_mail'").first());
@@ -100,8 +113,11 @@ async function drainQueue(env,now,rejections){
   let address,providerId;
   try{
    address=await recipient(env,id,kind);
-   if(address)providerId=await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:address,
-    ...reviewMail({locale:event.locale,kind,applicationId:id,deadline:event.deadline})},'ghv-review/'+id+'/'+kind);
+   if(address){
+    const inviteNextAudition=kind==='rejected'&&await canInviteNextAudition(env,id,now);
+    providerId=await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:address,
+     ...reviewMail({locale:event.locale,kind,applicationId:id,deadline:event.deadline,inviteNextAudition})},'ghv-review/'+id+'/'+kind);
+   }
   }catch{
    const backoff=[60,300,900,1800][event.attempts-1];
    await finish(backoff?'queued':'failed',null,now+(backoff||0));
