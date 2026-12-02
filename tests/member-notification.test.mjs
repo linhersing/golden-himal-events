@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {bulkFixture} from './fixtures/registration-bulk.mjs';
+import {verificationMail,reviewMail} from '../backend/member-mail-copy.js';
+import {drainReviewMail,rememberVerifiedMailbox,reviewNoticeState} from '../backend/member-mail.js';
+
+const address='fictional@example.invalid';
+
+test('verification and application email use the selected language, with the original six digits',()=>{
+ for(const [locale,otp,approved,supplement] of [
+  ['zh','驗證碼','已核准','48 小時'],['en','verification code','approved','48 hours'],['ne','प्रमाणीकरण कोड','स्वीकृत','४८ घण्टा']
+ ]){
+  const code=verificationMail({locale,code:'012345',ref:'abcd1234',role:'member'});
+  assert.ok(code.subject.includes(otp));assert.ok(code.text.includes('012345'));assert.ok(code.html.includes('012345'));
+  assert.ok(reviewMail({locale,kind:'approved',applicationId:'TEST-ID'}).subject.includes(approved));
+  const correction=reviewMail({locale,kind:'supplement',applicationId:'TEST-ID',deadline:Date.UTC(2026,11,2,12,15)/1000});
+  assert.ok(correction.text.includes(supplement));
+  assert.match(correction.text,/https:\/\/goldenhimalpalace\.com\/member\.html/);
+  assert.ok(correction.text.includes(locale==='ne'?'१८:००':'18:00'));
+ }
+ assert.match(verificationMail({locale:'invalid',code:'012345',ref:'abcd1234',role:'member'}).subject,/verification code/);
+});
+
+test('review transitions queue one message per kind, safely retry, and keep the verified address encrypted',async t=>{
+ const f=bulkFixture(3);t.after(()=>f.close());
+ const {env,sqlite}=f;
+ const now=Math.trunc(Date.now()/1000);
+ sqlite.prepare('INSERT INTO e2e_test_application_approvals VALUES(?,?,?)').run(f.ids[1],'organizer',now);
+ sqlite.exec(readFileSync(new URL('../backend/migrations/1020_member_review_mail_STAGING_ONLY.sql',import.meta.url),'utf8'));
+ assert.equal(sqlite.prepare('SELECT count(*) n FROM e2e_member_review_mail').get().n,0,'no historical fan-out');
+ Object.assign(env,{
+  STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',STAGING_RESEND_API_KEY:'re_'+'x'.repeat(30),
+  STAGING_RESEND_VERIFIED_DOMAIN:'mail.example.invalid',STAGING_FROM_EMAIL:'verify@mail.example.invalid'
+ });
+ const id=f.ids[2];
+ await rememberVerifiedMailbox(env,'entrant-3',address,'ne');
+ const saved=sqlite.prepare('SELECT * FROM e2e_member_mailboxes WHERE account_id=?').get('entrant-3');
+ assert.equal(saved.locale,'ne');assert.ok(!saved.address_ciphertext.includes(address));
+ sqlite.prepare('INSERT INTO e2e_test_video_supplements(application_id,requested_by,requested_at) VALUES(?,?,?)').run(id,'organizer',now);
+ assert.equal(await reviewNoticeState(env,id,'supplement'),'queued');
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async (_url,opts)=>{
+  requests.push({key:new Headers(opts.headers).get('Idempotency-Key'),payload:opts.body});
+  return requests.length===1?new Response(null,{status:503}):Response.json({id:'fictional-accepted'});
+ });
+ await drainReviewMail(env,now);
+ assert.equal(await reviewNoticeState(env,id,'supplement'),'queued');
+ const retryAt=sqlite.prepare("SELECT next_attempt_at FROM e2e_member_review_mail WHERE kind='supplement'").get().next_attempt_at;
+ await Promise.all([drainReviewMail(env,retryAt),drainReviewMail(env,retryAt)]);
+ assert.equal(await reviewNoticeState(env,id,'supplement'),'accepted');
+ assert.deepEqual(requests[0],requests[1]);assert.equal(requests.length,2);
+ assert.deepEqual(JSON.parse(requests[1].payload).to,[address]);
+ assert.match(JSON.parse(requests[1].payload).subject,/४८/);
+ sqlite.prepare('INSERT INTO e2e_test_application_approvals VALUES(?,?,?)').run(id,'organizer',retryAt);
+ await drainReviewMail(env,retryAt);
+ assert.equal(await reviewNoticeState(env,id,'approved'),'accepted');
+ assert.match(JSON.parse(requests[2].payload).subject,/स्वीकृत/);
+ sqlite.prepare('INSERT INTO e2e_test_video_supplements(application_id,requested_by,requested_at) VALUES(?,?,?)').run(f.ids[0],'organizer',now-172800);
+ await drainReviewMail(env,now);
+ assert.equal(await reviewNoticeState(env,f.ids[0],'supplement'),'expired');
+ assert.equal(requests.length,3);
+ const legacy=f.add(4);
+ sqlite.exec('CREATE TABLE e2e_muse_audition_details(application_id TEXT,contact_email TEXT)');
+ sqlite.prepare('INSERT INTO e2e_muse_audition_details VALUES(?,?)').run(legacy,'unverified-victim@example.invalid');
+ sqlite.prepare('INSERT INTO e2e_test_application_approvals VALUES(?,?,?)').run(legacy,'organizer',retryAt);
+ await drainReviewMail(env,retryAt);
+ assert.equal(await reviewNoticeState(env,legacy,'approved'),'unavailable');
+ assert.equal(requests.length,3);
+});
+
+
+test('the member OTP endpoint localizes the actual email and review sends only to the verified mailbox',async t=>{
+ const {handleE2E}=await import('../backend/staging-e2e.js');
+ const {sign}=await import('../backend/member-mail.js');
+ const f=bulkFixture(3);t.after(()=>f.close());
+ const {env,sqlite}=f;
+ sqlite.exec(readFileSync(new URL('../backend/migrations/1020_member_review_mail_STAGING_ONLY.sql',import.meta.url),'utf8'));
+ const inbox=[];
+ Object.assign(env,{STAGING_APPLICATION_EMAIL_ENABLED:'true',STAGING_FROM_EMAIL:'mail@example.invalid',EMAIL:{send:async message=>inbox.push(message)}});
+ const origin='https://example.invalid';
+ const post=(path,body,cookie)=>handleE2E(new Request(origin+'/api/e2e/'+path,{method:'POST',body:JSON.stringify(body),
+  headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})}}),env);
+ let memberCookie;
+ for(const [locale,phrase] of [['zh','驗證碼'],['en','verification code'],['ne','प्रमाणीकरण कोड']]){
+  const result=await post('request-code',{email:'member@example.invalid',role:'member',locale});
+  assert.equal(result.status,200,await result.clone().text());
+  const {challenge_id}=await result.json();
+  const message=inbox.at(-1);
+  assert.ok(message.subject.includes(phrase));
+  assert.equal(message.to,'member@example.invalid');
+  const code=message.text.match(/\b\d{6}\b/)[0];
+  const verified=await post('verify-code',{challenge_id,code,locale});
+  assert.equal(verified.status,200,await verified.clone().text());
+  memberCookie=verified.headers.get('set-cookie').split(';')[0];
+ }
+ assert.equal(sqlite.prepare('SELECT locale FROM e2e_member_mailboxes WHERE account_id=?').get('member').locale,'ne');
+ const id=f.ids[2];
+ sqlite.prepare('UPDATE e2e_applications SET account_id=? WHERE id=?').run('member',id);
+ sqlite.exec("CREATE TABLE e2e_muse_audition_details(application_id TEXT,contact_email TEXT);");
+ sqlite.prepare('INSERT INTO e2e_muse_audition_details VALUES(?,?)').run(id,'unverified-alternate@example.invalid');
+ const organizer='__Host-ghv-e2e='+await sign(env,'organizer');
+ const reviewer='__Host-ghv-e2e='+await sign(env,'reviewer');
+ assert.equal((await post('request-video-supplement',{application_id:id},reviewer)).status,403);
+ const request=await post('request-video-supplement',{application_id:id},organizer);
+ assert.equal(request.status,200,await request.clone().text());
+ assert.equal((await request.json()).email_notification,'queued');
+ assert.equal((await post('request-video-supplement',{application_id:id},organizer)).status,409);
+ assert.equal((await post('approve-test-application',{application_id:id},organizer)).status,409);
+ const delivery=[];
+ Object.assign(env,{STAGING_EMAIL_PROVIDER:'resend',STAGING_RESEND_API_KEY:'re_'+'z'.repeat(30),STAGING_RESEND_VERIFIED_DOMAIN:'example.invalid'});
+ t.mock.method(globalThis,'fetch',async (_url,opts)=>{
+  delivery.push(JSON.parse(opts.body));
+  return Response.json({id:'fictional-accepted-'+delivery.length});
+ });
+ await drainReviewMail(env);
+ const correction=await post('submit-video-supplement',{application_id:id,demo_url:'https://youtu.be/TEST_CHANGE'},memberCookie);
+ assert.equal(correction.status,200,await correction.clone().text());
+ const approval=await post('approve-test-application',{application_id:id},organizer);
+ assert.equal(approval.status,200,await approval.clone().text());
+ assert.equal((await approval.json()).email_notification,'queued');
+ await drainReviewMail(env);
+ assert.equal((await (await post('approve-test-application',{application_id:id},organizer)).json()).email_notification,'accepted');
+ assert.deepEqual(delivery.map(mail=>mail.to),[['member@example.invalid'],['member@example.invalid']]);
+ assert.match(delivery[0].subject,/४८/);assert.match(delivery[1].subject,/स्वीकृत/);
+ sqlite.prepare('UPDATE e2e_accounts SET verified_at=NULL WHERE id=?').run('member');
+ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM e2e_member_mailboxes').get().n,0);
+});

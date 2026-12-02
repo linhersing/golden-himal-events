@@ -29,7 +29,7 @@ export function mailSenderReady(env){
  }
  return true;
 }
-export async function sendTestEmail(env,message){
+export async function sendTestEmail(env,message,idempotencyKey){
  if(!mailProviderReady(env)||!mailSenderReady(env)||message.from!==env.STAGING_FROM_EMAIL){
   console.error(JSON.stringify({event:'staging_email_send_failed',category:'configuration_not_ready'}));
   throw Error('test_email_service_unavailable');
@@ -47,7 +47,8 @@ export async function sendTestEmail(env,message){
     headers:{
      'Authorization':'Bearer '+env.STAGING_RESEND_API_KEY,
      'Content-Type':'application/json',
-     'User-Agent':'golden-himal-voice/1.0'
+     'User-Agent':'golden-himal-voice/1.0',
+     ...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})
     },
     body:JSON.stringify({from:message.from,to:[message.to],subject:message.subject,text:message.text,html:message.html}),
     signal:AbortSignal.timeout(10000)
@@ -60,7 +61,7 @@ export async function sendTestEmail(env,message){
    if(typeof result.id!=='string'||!result.id)throw Error('missing_queue_ack');
    console.info(JSON.stringify({event:'staging_email_accepted',provider:'resend'}));
    // Resend accepted the send request; actual inbox delivery requires separate confirmation.
-   return;
+   return result.id;
   }
   if(env.STAGING_EMAIL_PROVIDER!=='mailgun'){await env.EMAIL.send(message);return}
   const host=env.STAGING_MAILGUN_REGION==='eu'?'api.eu.mailgun.net':'api.mailgun.net';

@@ -44,7 +44,8 @@ test('organizer can inspect the audition link and open a notified 48-hour correc
   if(key==='organizer-queue')result={ok:true,applications:[entry]};
   if(key==='request-video-supplement'){
    requests.push(route.request().postDataJSON());
-   Object.assign(entry,{video_supplement_available:0,video_supplement_state:'pending',video_supplement_deadline:1820000000});
+   Object.assign(entry,{video_supplement_available:0,video_supplement_state:'pending',video_supplement_deadline:1820000000,supplement_email_state:'queued'});
+   result={ok:true,email_notification:'queued'};
   }
   await route.fulfill({status:200,json:result});
  });
@@ -59,16 +60,18 @@ test('organizer can inspect the audition link and open a notified 48-hour correc
  await detail.locator('#organizer-entry-back').click();
  await detail.getByRole('button',{name:/報名審核與補件/}).click();
  page.once('dialog',async dialog=>{
-  expect(dialog.message()).toContain('通知選手');
+  expect(dialog.message()).toContain('期限從確認時起算 48 小時');
   await dialog.accept();
  });
  await detail.getByRole('button',{name:'開放 48 小時補件'}).click();
  await expect(page.locator('#back-status')).toContainText(/補正|補件/);
+ await expect(page.locator('#back-status')).toContainText('通知信已排入寄送');
  if(await detail.isHidden()){
   await entryCard.locator('.organizer-record-open').click();
   await detail.getByRole('button',{name:/報名審核與補件/}).click();
  }
  await expect(detail).toContainText(/待補件|等待選手補正資料/);
+ await expect(detail).toContainText('通知信已排入寄送');
  await expect(detail.getByRole('button',{name:'核准測試報名'})).toHaveCount(0);
  expect(requests).toEqual([{application_id:entry.id}]);
 });

@@ -2,6 +2,8 @@ import {humanSignupSource,publicSignupReady,publicSignupChecklist,reservePublicS
 import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from './staging-staff-security.js';
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
 import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail} from './staging-mail.js';
+import {sign,rememberVerifiedMailbox} from './member-mail.js';
+import {verificationMail} from './member-mail-copy.js';
 import {validPerformanceLink} from '../public/performance-link.js';
 import {parseFiveDemos,fiveDemoReady,insertFiveDemos,replaceFiveDemos,attachFiveDemos,fiveDemoRehearsal} from './demo-five-2027.js';
 import {validSongLanguage} from './song-language.js';
@@ -30,10 +32,6 @@ const deny=(code,status=400)=>json({ok:false,error:code},status);
 const uuid=()=>crypto.randomUUID();
 const encode=u=>Array.from(u,b=>b.toString(16).padStart(2,'0')).join('');
 const random=()=>crypto.getRandomValues(new Uint8Array(32));
-async function sign(env,message){
- const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.STAGING_IDENTITY_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- return encode(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(message))));
-}
 const norm=s=>String(s||'').trim().toLowerCase();
 function emails(env,name){return String(env[name]||'').split(',').map(norm).filter(Boolean)}
 function hint(email){const [name,domain]=email.split('@');return (name.slice(0,2)||'*')+'***@'+domain}
@@ -166,11 +164,7 @@ async function requestCode(request,env){
  otpTrace('challenge_saved');
  try{
   await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:email,
-   subject:'Golden Himal Voice TEST ['+role+'] — request '+id.slice(0,8),
-   text:'Golden Himal Voice STAGING ONLY. Your one-time verification code is '+code+
-        '. It expires in 10 minutes. Request reference: '+id.slice(0,8)+'. Role: '+role+'. If you did not request it, ignore this message. No payments are being collected.',
-   html:'<p><strong>Golden Himal Voice — TEST ONLY</strong></p><p>Your one-time verification code is <strong>'+code+
-        '</strong>. Valid for 10 minutes.</p><p>Request reference: '+id.slice(0,8)+' · Role: '+role+'</p><p>No real payment or official registration is enabled.</p>'});
+   ...verificationMail({locale:role==='member'?b.locale:'en',code,ref:id.slice(0,8),role})});
   otpTrace('provider_accepted');
  }catch{
   otpTrace('send_failed');
@@ -211,6 +205,10 @@ async function verifyCode(request,env){
  if(!invitedEmail){
   await env.DB.prepare('INSERT OR IGNORE INTO e2e_public_signup_accounts(account_id,mailbox_fingerprint) VALUES(?,?)')
    .bind(a.id,challenge.email_fingerprint).run();
+ }
+ if(a.role==='member'){
+  try{await rememberVerifiedMailbox(env,a.id,email,b.locale)}
+  catch{otpTrace('review_mailbox_storage_unavailable')}
  }
  const token=await newSession(env,a);
  return json({ok:true,role:a.role,account_id:a.id,available_roles:publicAccount({...a,email:invitedEmail},env).available_roles},200, {'Set-Cookie':cookie(token)});

@@ -804,7 +804,8 @@ mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
   return;
  }
  const {email}=formValues(mailForm);
- const payload={email,role:staff?'staff':role};
+ const locale=window.GHVLocale?.lang||'en';
+ const payload={email,role:staff?'staff':role,...(staff?{}:{locale})};
  if(humanToken)payload.turnstile_token=humanToken;
  try{
   const v=await api('request-code',payload);
@@ -838,7 +839,8 @@ mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
 codeForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  if(staff&&otpValidUntil&&Date.now()>=otpValidUntil){tickOtpReminder();return;}
  const code=String(formValues(codeForm).code||'').trim();
- try{await api('verify-code',{challenge_id:challenge,code,email:challengeEmail});}
+ const locale=window.GHVLocale?.lang||'en';
+ try{await api('verify-code',{challenge_id:challenge,code,email:challengeEmail,...(staff?{}:{locale})});}
  catch(error){
   if(!staff||error.message!=='expired_or_invalid_code')throw error;
   localizedStatus('staffCodeFailed',true);
@@ -1801,7 +1803,9 @@ async function renderOrganizer(){
   if(step==='review'){
    const supplement=entry.video_supplement_state;
    const reviewState=organizerState(entry);
-   fields(panel,[['報名狀態',sw(reviewState)]]);
+   const mailCopy={queued:'通知信已排入寄送，稍後會處理。',accepted:'寄信服務已受理通知信。',unavailable:'無法以 Email 通知，請另外聯絡選手。',failed:'寄信失敗，請另外聯絡選手。',expired:'補件期限已過，未寄送通知信。'};
+   const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
+   fields(panel,[['報名狀態',sw(reviewState)],...mailStatus]);
    if(['pending','expired'].includes(supplement)){
     if(Number(entry.video_supplement_deadline)>0)fields(panel,[['補件截止時間',supplementDeadline(entry)]]);
     panel.append(node('p',sw(supplement==='expired'?'48 小時補件期限已過，系統禁止直接核准。請由主辦確認逾期處理方式。':'已開放 48 小時補件，選手送出補件後才可核准。'),'notice'));
@@ -1809,7 +1813,7 @@ async function renderOrganizer(){
    else if(entry.approval_state==='pending')panel.append(node('p',sw('資料無誤可直接核准；如需修正，再開放 48 小時補件。'),'minor'));
    else if(entry.approval_state!=='approved')panel.append(node('p',sw('目前未取得核准狀態，請重新整理或聯絡管理員確認。'),'notice'));
    const actions=node('div',undefined,'organizer-roster-actions');
-   async function refresh(message){
+   async function refresh(message,notice){
     const fullRoster=overview?.total>batchSize;
     const fresh=await api(queuePath('',0)+(fullRoster?'&id='+encodeURIComponent(entry.id):''));
     const current=fresh.applications?.find(item=>item.id===entry.id);
@@ -1821,12 +1825,15 @@ async function renderOrganizer(){
     else{overview=fresh.overview;Object.assign(entry,current)}
     paint();
     if(nav.state()?.id===entry.id)nav.display({focus:false});
-    status(sw(message));
+    status([sw(message),mailCopy[notice]?sw(mailCopy[notice]):''].filter(Boolean).join(' '));
    }
    if(entry.approval_state==='pending'&&entry.video_supplement_available){
     actions.append(staffButton(sw('開放 48 小時補件'),'btn btn-soft',()=>{
-     if(!confirm(sw('確認通知選手後開始計算 48 小時？')))return;
-     run(async()=>{await api('request-video-supplement',{application_id:entry.id});await refresh('已開放補正。')});
+     if(!confirm(sw('要開放補件嗎？期限從確認時起算 48 小時。')))return;
+     run(async()=>{
+      const result=await api('request-video-supplement',{application_id:entry.id});
+      await refresh('已開放補正。',result.email_notification);
+     });
     }));
    }
    if(entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
@@ -1835,7 +1842,7 @@ async function renderOrganizer(){
      run(async()=>{
       const result=await api('approve-test-application',{application_id:entry.id});
       if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
-      await refresh('已核准測試報名。');
+      await refresh('已核准測試報名。',result.email_notification);
      });
     }));
    }
