@@ -38,6 +38,9 @@
  function session(){
   const now=Date.now(),key='ghv_site_visit_v1';let saved;
   try{saved=JSON.parse(localStorage.getItem(key)||'null')||memorySession}catch{saved=memorySession}
+  // A failed write can leave an expired record readable forever. Prefer the
+  // newer in-memory heartbeat rather than recreating an ID on every tick.
+  if(memorySession&&(!saved||!Number.isFinite(saved.seen)||memorySession.seen>saved.seen))saved=memorySession;
   if(!saved||! /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(saved.id)||!Number.isFinite(saved.seen)||now-saved.seen>=1800000||now<saved.seen)saved={id:crypto.randomUUID()};
   saved.seen=now;memorySession=saved;try{localStorage.setItem(key,JSON.stringify(saved))}catch{}
   return saved.id;

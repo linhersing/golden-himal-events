@@ -308,8 +308,8 @@ test('failed optional metrics do not show invented zeros or break the homepage',
  await expect(page.locator('#main')).toBeVisible();
 });
 
-test('storage write failure retains the in-memory visitor ID across heartbeats',async({page})=>{
- await page.addInitScript(()=>{Storage.prototype.getItem=()=>null;Storage.prototype.setItem=()=>{throw Error('Quota exceeded')}});
+for(const stale of [false,true])test('storage write failure retains the in-memory visitor ID across heartbeats: stale='+stale,async({page})=>{
+ await page.addInitScript(stale=>{const old=JSON.stringify({id:'10000000-0000-4000-8000-000000000001',seen:Date.now()-7200000});Storage.prototype.getItem=()=>stale?old:null;Storage.prototype.setItem=()=>{throw Error('Quota exceeded')}},stale);
  const sessions=await serve(page);await page.clock.install();await page.goto('/');
  await expect(page.locator('#site-traffic')).toBeVisible();
  await page.clock.fastForward(120001);await expect.poll(()=>sessions.length).toBeGreaterThanOrEqual(2);
