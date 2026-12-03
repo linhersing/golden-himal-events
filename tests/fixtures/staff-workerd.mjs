@@ -34,7 +34,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
  const identity=randomBytes(32).toString('hex'),tokens=Object.fromEntries([...fixtureRole,...publicMembers].map(role=>[role,randomBytes(32).toString('hex')]));
  const hmac=value=>createHmac('sha256',identity).update(value).digest('hex');
  const dist=resolve(assets);
- const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',resourcePersistencePath:state,enableDevRegistry:false,workers:[{
+ const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',...(options.port?{port:options.port}:{}),resourcePersistencePath:state,enableDevRegistry:false,workers:[{
   modules:true,script,compatibilityDate:'2026-10-28',d1Databases:{E2E_DB:'staff-workspace-fictional-only'},
   ...(options.privateEvidence?{r2Buckets:{STAGING_MEDIA:'staff-private-fictional-only'}}:{}),
   bindings:{STAGING_ONLINE_JUDGING_MODE:options.judgingMode||'final_only',STAGING_IDENTITY_SECRET:identity,STAGING_E2E_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',
@@ -43,6 +43,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
    STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:mail('organizer'),
    STAGING_REVIEWER_EMAILS:[mail('reviewer'),mail('reviewer-two')].join(','),
+   ...(options.traffic?{SITE_TRAFFIC_ENABLED:'true',SITE_TRAFFIC_CACHE_SECONDS:'0',SITE_TRAFFIC_ORIGIN:'http://127.0.0.1:'+options.port}:{}),
    ...(options.age?{STAGING_FRONTLINE_2027_AGE_ENABLED:'true'}:{}),
    ...(options.privateEvidence?{STAGING_ELIGIBILITY_UPLOAD_ENABLED:'true'}:{}),
    ...(publicMembers.length?{STAGING_PUBLIC_SIGNUP_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
@@ -62,6 +63,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   const db=await mf.getD1Database('E2E_DB');
   const migrations=join(repo,'backend','migrations');
   const names=(await readdir(migrations)).filter(name=>/^10(?:00|03|04|05|07|09|10|11|12|13|14|15|16|17|18|19)_.*\.sql$/.test(name)).sort();
+  if(options.traffic)names.push('1022_site_traffic.sql');
   for(const name of names){
    const statements=unstable_splitSqlQuery(await readFile(join(migrations,name),'utf8'));
    await db.batch(statements.map(sql=>db.prepare(sql)));

@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:net';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {chromium,expect} from '@playwright/test';
+import {isolatedStaffRuntime} from '../tests/fixtures/staff-workerd.mjs';
+
+const [dependencies,evidence]=process.argv.slice(2);
+if(!dependencies||!evidence)throw Error('Expected dependency root and evidence directory');
+const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const port=server.address().port;await new Promise(resolve=>server.close(resolve));
+const runtime=await isolatedStaffRuntime(process.cwd(),dependencies,undefined,{traffic:true,port});
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const stats=async()=> (await fetch(runtime.origin+'/api/staging/site-traffic')).json();
+try{
+ await mkdir(evidence,{recursive:true});
+ const before=(await runtime.db.prepare('SELECT COUNT(*) n FROM e2e_applications').first()).n;
+ const publicContext=await runtime.injectContext(browser,'guest',{viewport:{width:390,height:844}});
+ const page=await publicContext.newPage();await page.goto(runtime.origin+'/');
+ await expect(page.locator('#site-traffic')).toContainText(/1/);
+ await page.reload();await expect(page.locator('#site-traffic')).toBeVisible();
+ const tab=await publicContext.newPage();await tab.goto(runtime.origin+'/member.html');
+ await expect(tab.locator('#site-traffic')).toBeVisible();
+ assert.equal((await stats()).total,1);
+ await page.locator('#site-traffic').scrollIntoViewIfNeeded();
+ await page.screenshot({path:join(evidence,'traffic-footer-mobile.png')});
+ const adminContext=await runtime.injectContext(browser,'organizer',{viewport:{width:1280,height:900}});
+ const admin=await adminContext.newPage();await admin.goto(runtime.origin+'/backoffice.html');
+ const details=admin.locator('#organizer-site-traffic');await expect(details).toBeVisible();
+ await details.locator('summary').click();await expect(details).toContainText('統計起算');
+ assert.equal((await stats()).total,2);assert.equal((await stats()).online,2);
+ await details.scrollIntoViewIfNeeded();await admin.screenshot({path:join(evidence,'traffic-organizer-desktop.png')});
+ await admin.setViewportSize({width:390,height:844});await details.scrollIntoViewIfNeeded();
+ assert((await admin.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=1);
+ await admin.screenshot({path:join(evidence,'traffic-organizer-mobile.png')});
+ assert.equal((await runtime.fetchFor('reviewer','/api/e2e/organizer-traffic')).status,403);
+ assert.equal((await runtime.fetchFor('guest','/api/e2e/organizer-traffic')).status,401);
+ const persisted=(await runtime.db.prepare('SELECT total FROM ghv_site_traffic_totals').first()).total;
+ assert.equal(persisted,2);
+ const after=(await runtime.db.prepare('SELECT COUNT(*) n FROM e2e_applications').first()).n;assert.equal(before,after);
+ const result={result:'PASS',environment:'Disposable local D1/workerd; not official-domain acceptance',visits:persisted,online:2,refreshAndTabsDeduplicated:true,organizerHistory:true,reviewerDenied:403,anonymousDenied:401,applicationsBefore:before,applicationsAfter:after};
+ await writeFile(join(evidence,'isolated-d1-traffic.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+}finally{await browser.close();await runtime.close()}
