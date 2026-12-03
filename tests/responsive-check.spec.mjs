@@ -5,7 +5,7 @@ function expectOnlyAnonymousTraffic(writes){
   const url=new URL(request.url());
   expect(url.pathname).toBe('/api/staging/site-traffic');
   expect(url.search).toBe('');expect(request.method()).toBe('POST');
-  expect(request.headers().origin).toBe(url.origin);
+  expect(new URL(request.frame().url()).origin).toBe(url.origin);
   const body=request.postDataJSON();expect(Object.keys(body)).toEqual(['session_id']);
   expect(body.session_id).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i);
  }
