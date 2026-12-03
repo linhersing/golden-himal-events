@@ -2,6 +2,7 @@ import {humanSignupSource,publicSignupReady,publicSignupChecklist,reservePublicS
 import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from './staging-staff-security.js';
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
 import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail} from './staging-mail.js';
+import {siteTrafficStats,trafficOrigin} from './site-traffic.js';
 import {sign,rememberVerifiedMailbox} from './member-mail.js';
 import {verificationMail} from './member-mail-copy.js';
 import {validPerformanceLink} from '../public/performance-link.js';
@@ -693,6 +694,12 @@ export async function handleE2E(request,env){
   if(pathname==='/api/e2e/verify-code'&&isPost)return await verifyCode(request,env);
   const a=await account(request,env);
   if(!a)return deny('login_required',401);
+  if(pathname==='/api/e2e/organizer-traffic'){
+   if(a.role!=='organizer')return deny('organizer_only',403);
+   if(isPost)return deny('method_not_allowed',405);
+   if(!trafficOrigin(request,env))return deny('not_found',404);
+   try{return json(await siteTrafficStats(env,true))}catch{return deny('traffic_unavailable',503)}
+  }
   if(pathname==='/api/e2e/organizer-signup-readiness'&&!isPost){
    if(a.role!=='organizer')return deny('organizer_only',403);
    const report=await publicSignupChecklist(env);

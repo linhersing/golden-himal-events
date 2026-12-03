@@ -8,6 +8,7 @@ import {handleE2E} from './staging-e2e.js';
 import {registrationWindow} from './registration-window.js';
 import {drainReviewMail} from './member-mail.js';
 import {monitorSecurity} from './security-monitor.js';
+import {handleSiteTraffic,pruneSiteTraffic} from './site-traffic.js';
 /*
  * Golden Himal Voice — SAFE STAGING SMOKE TEST ONLY.
  *
@@ -229,11 +230,12 @@ async function handleE2EReadiness(request,env){
 export default {
   async scheduled(controller,env,ctx){
     await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
-      monitorSecurity(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
+      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     const {pathname}=url;
+    if(pathname==='/api/staging/site-traffic')return handleSiteTraffic(request,env);
     const brand=['goldenhimalpalace.com','www.goldenhimalpalace.com'].includes(url.hostname);
     const alias=pathname.replace(/^\/+|\/+$/g,'').replace(/\.html$/,'');
     if(brand&&['member-login','member-portal','e2e-stage','payment-lab','test-lab','practice','admin-center'].includes(alias))

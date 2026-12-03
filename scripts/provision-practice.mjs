@@ -33,7 +33,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
    '1018_admin_registration_audit_STAGING_ONLY.sql',
    '1019_frontline_age_registration_STAGING_ONLY.sql',
    '1020_member_review_mail_STAGING_ONLY.sql',
-   '1021_test_rejection_mail_STAGING_ONLY.sql'
+   '1021_test_rejection_mail_STAGING_ONLY.sql',
+   '1022_site_traffic.sql'
   ])run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/'+file,'--yes','--json']);
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
@@ -61,6 +62,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   if(Number(evidence.member_mail.tables)!==2||Number(evidence.member_mail.triggers)!==3)throw Error('member_mail_schema_readback_mismatch');
   evidence.rejection_mail=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name='e2e_test_rejection_mail'");
   if(Number(evidence.rejection_mail.tables)!==1)throw Error('rejection_mail_schema_readback_mismatch');
+  evidence.site_traffic_schema=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('ghv_site_traffic_totals','ghv_site_traffic_daily','ghv_site_traffic_sessions')) AS tables,(SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('ghv_site_traffic_new','ghv_site_traffic_return')) AS triggers");
+  if(Number(evidence.site_traffic_schema.tables)!==3||Number(evidence.site_traffic_schema.triggers)!==2)throw Error('site_traffic_schema_readback_mismatch');
   evidence.five_demo_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name IN ('e2e_demo_2027_videos','e2e_demo_2027_scores')");
   if(Number(evidence.five_demo_schema.tables)!==2)throw Error('five_demo_schema_readback_mismatch');
   evidence.january_roster_schema=query("SELECT COUNT(*) AS tables FROM sqlite_master WHERE type='table' AND name='e2e_january_demo_test_rosters'");

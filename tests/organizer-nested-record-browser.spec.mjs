@@ -259,3 +259,60 @@ test('approved mobile hierarchy keeps exactly four top-level cards, never stacks
  await expect(filter).not.toHaveAttribute('open');
  await expect(roster.locator('.organizer-record-row')).toHaveCount(12);
 });
+
+
+
+const statistics={ok:true,total:42,online:2,today:3,since:1796270400,days:[{day:'2026-12-03',visits:3}],time_zone:'Asia/Kathmandu'};
+async function serve(page,role='organizer'){
+ const sessions=[];
+ await page.route('**/api/staging/site-traffic',route=>{
+  if(route.request().method()==='POST')sessions.push(route.request().postDataJSON().session_id);
+  return route.fulfill({json:statistics});
+ });
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').at(-1);
+  return route.fulfill({json:path==='me'?{ok:true,account:{id:'TEST',role,available_roles:[role]}}:path==='organizer-traffic'?statistics:{ok:true,applications:[],queue:[]}});
+ });
+ return sessions;
+}
+test('quiet footer survives refresh and navigation with one anonymous session, in three languages',async({page})=>{
+ const sessions=await serve(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await expect(page.locator('#site-traffic')).toContainText('42');
+ const original=sessions[0];expect(original).toMatch(/^[a-f0-9-]{36}$/);
+ await page.reload();await expect(page.locator('#site-traffic')).toContainText('42');
+ await page.goto('/member.html');await expect(page.locator('#site-traffic')).toContainText('42');
+ expect(sessions.every(id=>id===original)).toBe(true);
+ for(const [lang,label] of [['en','Visits'],['ne','भ्रमण'],['zh','累計造訪']]){
+  await page.locator('[data-lang="'+lang+'"]').click();
+  await expect(page.locator('#site-traffic')).toContainText(label);
+ }
+ for(const [device,width,height] of [['mobile',390,844],['desktop',1280,850]]){
+  await page.setViewportSize({width,height});
+  expect(await page.locator('#site-traffic').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('#site-traffic').screenshot({path:'test-results/site-traffic-'+device+'.png'});
+ }
+});
+test('organizer can open daily totals, while a reviewer has no private metrics panel',async({page})=>{
+ await serve(page);await page.goto('/backoffice.html');
+ const details=page.locator('#organizer-site-traffic');await expect(details).toBeVisible();
+ await details.locator('summary').click();await expect(details).toContainText('42');await expect(details).toContainText('2026年12月3日');
+ await page.locator('[data-lang=en]').click();await expect(details).toContainText('Today');
+ const another=await page.context().newPage();await serve(another,'reviewer');await another.goto('/backoffice.html');
+ await expect(another.locator('#organizer-site-traffic')).toBeHidden();
+});
+test('failed optional metrics do not show invented zeros or break the homepage',async({page})=>{
+ await page.route('**/api/staging/site-traffic',route=>route.fulfill({status:503,json:{ok:false}}));
+ await page.goto('/');await expect(page.locator('#site-traffic')).toBeHidden();
+ await expect(page.locator('#main')).toBeVisible();
+});
+
+test('storage write failure retains the in-memory visitor ID across heartbeats',async({page})=>{
+ await page.addInitScript(()=>{Storage.prototype.getItem=()=>null;Storage.prototype.setItem=()=>{throw Error('Quota exceeded')}});
+ const sessions=await serve(page);await page.clock.install();await page.goto('/');
+ await expect(page.locator('#site-traffic')).toBeVisible();
+ await page.clock.fastForward(120001);await expect.poll(()=>sessions.length).toBeGreaterThanOrEqual(2);
+ await page.clock.fastForward(120001);await expect.poll(()=>sessions.length).toBeGreaterThanOrEqual(3);
+ expect(new Set(sessions).size).toBe(1);
+});
