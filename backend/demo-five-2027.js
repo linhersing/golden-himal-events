@@ -59,13 +59,21 @@ export function replaceFiveDemos(db,id,owner,rows,now,guard=''){
  const where=updateOwnerGate(guard);
  const statements=[
   db.prepare(`DELETE FROM e2e_demo_2027_videos
-   WHERE application_id=? AND EXISTS(${where})`).bind(id,id,owner)
+   WHERE application_id=? AND position>? AND EXISTS(${where})`).bind(id,rows.length,id,owner)
  ];
  for(let i=0;i<rows.length;i++){
   const r=rows[i];
   statements.push(db.prepare(`INSERT INTO e2e_demo_2027_videos
    (application_id,position,song_title,original_artist,song_language,demo_url,updated_at)
-   SELECT ?,?,?,?,?,?,? WHERE EXISTS(${where})`)
+   SELECT ?,?,?,?,?,?,? WHERE EXISTS(${where})
+   ON CONFLICT(application_id,position) DO UPDATE SET
+    song_title=excluded.song_title,original_artist=excluded.original_artist,
+    song_language=excluded.song_language,demo_url=excluded.demo_url,
+    updated_at=MAX(e2e_demo_2027_videos.updated_at+1,excluded.updated_at)
+   WHERE e2e_demo_2027_videos.song_title<>excluded.song_title
+    OR e2e_demo_2027_videos.original_artist<>excluded.original_artist
+    OR e2e_demo_2027_videos.song_language<>excluded.song_language
+    OR e2e_demo_2027_videos.demo_url<>excluded.demo_url`)
     .bind(id,i+1,r.song_title,r.original_artist,r.song_language,r.demo_url,now,id,owner));
  }
  return statements;

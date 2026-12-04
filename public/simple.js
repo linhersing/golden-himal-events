@@ -979,6 +979,7 @@ function drawEntry(a,withdrawalEnabled=false){
   });};actions.append(withdraw);
  }
  box.append(actions);
+ window.GHVDemoMedia?.mountMember(box,a.id);
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
  return box;
 }
@@ -1305,7 +1306,7 @@ function staffField(label,value){
  row.append(node('dt',sw(label)),node('dd',value===null||value===undefined||value===''?sw('尚未提供'):String(value)));
  return row;
 }
-function staffSong(container,work,index,length){
+function staffSong(container,work,index,length,applicationId){
  const fields=node('dl',undefined,'organizer-record-fields');
  fields.append(staffField('歌曲',work.song_title),staffField('原唱',work.original_artist),staffField('歌曲語言',work.song_language));
  container.append(node('p',index+' / '+length,'minor'),fields);
@@ -1314,6 +1315,7 @@ function staffSong(container,work,index,length){
   const link=node('a',sw('觀看影片 ↗'),'btn btn-soft organizer-record-watch');
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';container.append(link);
  }
+ if(applicationId)window.GHVDemoMedia?.mountStaff(container,applicationId,work.position||index);
 }
 let staffScope=0,staffRoute=null;
 const staffListPages={organizer:1,reviewer:1};
@@ -1774,7 +1776,7 @@ async function renderOrganizer(){
   }
   if(step==='song'){
    const work=works[route.detail];
-   if(work)staffSong(panel,work,route.detail+1,works.length);
+   if(work)staffSong(panel,work,route.detail+1,works.length,entry.id);
    return;
   }
   if(step==='profile'){
@@ -2058,7 +2060,7 @@ async function renderJudge(){
   const position=route.detail,index=works.findIndex((work,i)=>(work.position||i+1)===position);
   if(index<0)return;
   const work=works[index];
-  staffSong(content,work,index+1,works.length);
+  staffSong(content,work,index+1,works.length,entry.id);
   if(demo&&works.length>1&&!entry.per_video_scoring){
    content.append(node('p',sw('目前僅能觀看作品。'),'notice'));return;
   }

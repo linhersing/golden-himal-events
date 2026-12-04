@@ -1,0 +1,123 @@
+/* Private TEST uploads. Inert outside loopback; the authenticated server flag is authoritative. */
+(()=>{'use strict';
+const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const base='/api/e2e/demo-media/',states=new Set();
+const words={
+ en:{title:'Local TEST · private Demo video',policy:'MP4 / MOV · up to 100 MB · 60–90 seconds. Existing video links remain available. Files stay in this local TEST environment.',locked:'Locked · this application cannot accept uploads.',choose:'Choose video',start:'Upload / resume',pause:'Pause',cancel:'Cancel upload',ready:'Choose a video for this song.',reselect:'Unfinished upload: reselect the same file to resume.',same:'Please reselect the same file used for this upload.',paused:'Paused. Select Upload / resume to continue.',offline:'Offline. Upload paused; resume when your connection returns.',uploading:'Uploading',validating:'Uploaded. Validating the actual video; please wait…',done:'Video validated and saved privately.',cancelled:'Cancelled. Uploaded temporary parts were removed.',failed:'Upload could not continue. Resume to check saved chunks and try again.',invalid:'Choose an MP4 or MOV file no larger than 100 MB.',unavailable:'This upload is locked or unavailable. Refresh your application.',expired:'This upload has expired. Cancel it, then select the file again.',play:'Private TEST video',retry:'Connection interrupted. Retrying…'},
+ zh:{title:'本機 TEST · 私人 Demo 影片',policy:'MP4 / MOV · 最大 100 MB · 60–90 秒。保留原影片連結。檔案只儲存在本機測試環境。',locked:'已鎖定 · 此報名目前無法上傳。',choose:'選擇影片',start:'上傳／續傳',pause:'暫停',cancel:'取消上傳',ready:'請為這首歌曲選擇影片。',reselect:'有未完成的上傳：請重新選擇相同檔案以續傳。',same:'請重新選擇這次上傳原本使用的相同檔案。',paused:'已暫停，按「上傳／續傳」繼續。',offline:'網路已中斷，上傳暫停；恢復連線後可續傳。',uploading:'上傳中',validating:'已傳送，正在驗證實際影片，請稍候…',done:'影片已驗證並私人儲存。',cancelled:'已取消，暫存片段已移除。',failed:'上傳暫時無法繼續，按續傳可檢查已儲存片段並重試。',invalid:'請選擇不超過 100 MB 的 MP4 或 MOV 影片。',unavailable:'此上傳已鎖定或無法使用，請重新整理報名資料。',expired:'此次上傳已過期，請先取消，再重新選擇影片。',play:'私人 TEST 影片',retry:'連線中斷，正在重試…'},
+ ne:{title:'स्थानीय TEST · निजी Demo भिडियो',policy:'MP4 / MOV · अधिकतम 100 MB · ६०–९० सेकेन्ड। पुरानो भिडियो लिङ्क कायम रहन्छ। फाइल यही स्थानीय परीक्षणमा मात्र रहन्छ।',locked:'बन्द · यस आवेदनमा अपलोड गर्न मिल्दैन।',choose:'भिडियो छान्नुहोस्',start:'अपलोड / जारी राख्नुहोस्',pause:'रोक्नुहोस्',cancel:'अपलोड रद्द गर्नुहोस्',ready:'यस गीतको भिडियो छान्नुहोस्।',reselect:'अधुरो अपलोड: जारी राख्न उही फाइल फेरि छान्नुहोस्।',same:'यस अपलोडको उही फाइल फेरि छान्नुहोस्।',paused:'रोकिएको छ। जारी राख्न अपलोड बटन थिच्नुहोस्।',offline:'इन्टरनेट छैन। जडान आएपछि जारी राख्नुहोस्।',uploading:'अपलोड हुँदैछ',validating:'अपलोड भयो। वास्तविक भिडियो जाँच हुँदैछ…',done:'भिडियो जाँच गरी निजी रूपमा सुरक्षित गरियो।',cancelled:'रद्द गरियो। अस्थायी भाग हटाइयो।',failed:'अपलोड जारी हुन सकेन। सुरक्षित भाग जाँच गर्न फेरि प्रयास गर्नुहोस्।',invalid:'१०० MB भन्दा सानो MP4 वा MOV छान्नुहोस्।',unavailable:'यो अपलोड बन्द छ वा उपलब्ध छैन। आवेदन रिफ्रेस गर्नुहोस्।',expired:'समय सकियो। रद्द गरी फाइल फेरि छान्नुहोस्।',play:'निजी TEST भिडियो',retry:'जडान टुट्यो। फेरि प्रयास हुँदैछ…'}
+};
+Object.assign(words.en,{rejected:'Video validation failed. Cancel this upload, then choose another MP4 or MOV (60–90 seconds).',checking:'Video validation is still running. Use Upload / resume in a moment to check again.'});
+Object.assign(words.zh,{rejected:'影片驗證未通過。請取消此次上傳，再選擇另一部 60–90 秒的 MP4 或 MOV 影片。',checking:'影片仍在驗證中。請稍候，再按「上傳／續傳」查看結果。'});
+Object.assign(words.ne,{rejected:'भिडियो जाँच असफल भयो। यो अपलोड रद्द गरी अर्को ६०–९० सेकेन्डको MP4 वा MOV छान्नुहोस्।',checking:'भिडियो जाँच अझै हुँदैछ। केही समयपछि अपलोड / जारी राख्नुहोस् थिचेर फेरि जाँच्नुहोस्।'});
+words.en.policy+=' Local TEST accepts H.264 / AAC; HEVC and ProRes need conversion first.';
+words.zh.policy+=' 本機 TEST 限 H.264／AAC；HEVC、ProRes 須先轉換。';
+words.ne.policy+=' स्थानीय TEST मा H.264 / AAC मात्र; HEVC र ProRes पहिले रूपान्तरण गर्नुपर्छ।';
+function t(key){const lang=document.documentElement.lang;return words[lang.startsWith('zh')?'zh':lang.startsWith('ne')?'ne':'en'][key];}
+function el(tag,text,cls){const item=document.createElement(tag);if(text)item.textContent=text;if(cls)item.className=cls;return item;}
+function error(code,status){const issue=new Error(code);issue.status=status;return issue;}
+async function api(path,data,signal){
+ const response=await fetch(base+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',signal,headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+ const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw error(result.error||'request_failed',response.status);return result;
+}
+function receiptRead(key){try{const data=JSON.parse(localStorage.getItem(key));return typeof data?.id==='string'&&/^[a-f0-9]{64}$/.test(data.fingerprint)?{id:data.id,fingerprint:data.fingerprint}:null;}catch{return null;}}
+function receiptSave(key,value){try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);}catch{/* Upload still works when storage is unavailable. */}}
+async function hash(buffer){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');}
+async function fingerprint(file){const digest=await hash(await file.arrayBuffer());return hash(new TextEncoder().encode(JSON.stringify([file.name,file.size,file.type,file.lastModified,digest])));}
+function slots(data){return Array.isArray(data.slots)?data.slots.filter((slot,index,all)=>Number.isInteger(slot.position)&&slot.position>=1&&slot.position<=5&&all.findIndex(other=>other.position===slot.position)===index):[];}
+function player(container,url){
+ if(!url)return;let safe;try{safe=new URL(url,location.origin);}catch{return;}
+ if(safe.origin!==location.origin||safe.pathname!==base+'play')return;
+ container.querySelector('video')?.remove();const video=el('video');video.controls=true;video.preload='none';video.playsInline=true;video.setAttribute('aria-label',t('play'));video.setAttribute('src',safe.pathname+safe.search);container.append(video);
+}
+function acknowledged(state){return [...state.received].reduce((total,index)=>total+Math.min(state.chunkBytes,state.file.size-index*state.chunkBytes),0);}
+function progress(state,current=0){state.progress.max=state.file?.size||1;state.progress.value=state.file?Math.min(state.file.size,acknowledged(state)+current):0;}
+function controls(state){state.input.disabled=!state.editable||state.busy;state.start.disabled=!state.editable||state.busy||!state.file;state.pause.disabled=!state.busy;state.cancel.disabled=state.cancelling||(!state.receipt&&!state.busy);}
+function pause(state,message='paused'){state.operation=(state.operation||0)+1;state.paused=true;state.controller?.abort();state.xhr?.abort();state.busy=false;progress(state);state.status.textContent=t(message);controls(state);}
+function chunk(state,index){return new Promise((resolve,reject)=>{
+ const xhr=new XMLHttpRequest();state.xhr=xhr;xhr.open('POST',base+'chunk?'+new URLSearchParams({id:state.receipt.id,index}));xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.timeout=60000;
+ xhr.upload.onprogress=event=>{if(!state.paused)progress(state,event.loaded);};
+ xhr.onload=()=>{state.xhr=null;let data;try{data=JSON.parse(xhr.responseText);}catch{}if(xhr.status>=200&&xhr.status<300&&data?.ok===true)resolve();else reject(error(data?.error||'chunk_failed',xhr.status));};
+ xhr.onerror=xhr.ontimeout=()=>{state.xhr=null;reject(error('network_failed',0));};xhr.onabort=()=>{state.xhr=null;reject(error('aborted',0));};
+ const start=index*state.chunkBytes;xhr.send(state.file.slice(start,Math.min(start+state.chunkBytes,state.file.size)));
+ });}
+async function sendChunk(state,index){
+ const signal=state.controller.signal;
+ for(let attempt=0;;attempt++){
+  if(signal.aborted||state.paused||!state.root.isConnected)throw error('aborted');
+  try{return await chunk(state,index);}catch(issue){
+   if(signal.aborted||state.paused||navigator.onLine===false||attempt>=2||(issue.status&&issue.status<500))throw issue;
+   state.status.textContent=t('retry');
+   await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,500*(attempt+1));signal.addEventListener('abort',()=>{clearTimeout(timer);reject(error('aborted'));},{once:true});});
+  }
+ }
+}
+async function upload(state){
+ if(state.busy||!state.file||!state.editable)return;state.busy=true;state.paused=false;state.controller=new AbortController();controls(state);
+ const operation=state.operation=(state.operation||0)+1,signal=state.controller.signal;
+ try{
+  if(!/\.(mp4|mov)$/i.test(state.file.name)||state.file.size<=0||state.file.size>state.maxBytes)throw error('invalid');
+  const selected=await fingerprint(state.file);if(signal.aborted)return;
+  if(state.receipt&&selected!==state.receipt.fingerprint)throw error('same');
+  const listing=await api('list?'+new URLSearchParams({application_id:state.application}),undefined,state.controller.signal);
+  if(listing.enabled!==true||listing.editable!==true||!slots(listing).some(slot=>slot.position===state.position))throw error('unavailable',409);
+  let intent;
+  if(state.receipt)intent=await api('status?'+new URLSearchParams({id:state.receipt.id}),undefined,state.controller.signal);
+  else{
+   intent=await api('intents',{application_id:state.application,slot:state.position,expectedVersion:listing.version,bytes:state.file.size,contentType:state.file.type||(/\.mov$/i.test(state.file.name)?'video/quicktime':'video/mp4')},state.controller.signal);
+   state.receipt={id:intent.id,fingerprint:selected};receiptSave(state.key,state.receipt);controls(state);
+  }
+  const expires=typeof intent.expires_at==='number'?intent.expires_at:Date.parse(intent.expires_at);
+  if(intent.status==='rejected')throw error('rejected');
+  if(['expired','cancelled'].includes(intent.status)||(!Number.isFinite(expires)||expires<Date.now())&&intent.status!=='ready')throw error('expired');
+  if(intent.bytes!==state.file.size||!Number.isInteger(intent.chunkBytes)||intent.chunkBytes<1||intent.chunkBytes>1048576)throw error('unavailable');
+  state.chunkBytes=intent.chunkBytes;const count=Math.ceil(state.file.size/state.chunkBytes);
+  state.received=new Set((intent.received||[]).filter(index=>Number.isInteger(index)&&index>=0&&index<count));progress(state);
+  for(let index=0;index<count;index++){
+   if(state.received.has(index))continue;state.status.textContent=t('uploading');await sendChunk(state,index);if(signal.aborted)return;state.received.add(index);progress(state);
+  }
+  if(signal.aborted)return;state.status.textContent=t('validating');
+  const complete=await api('complete',{id:state.receipt.id},state.controller.signal);
+  receiptSave(state.key,null);state.receipt=null;state.status.textContent=t('done');player(state.root,complete.play_url);
+ }catch(issue){
+  if(operation===state.operation&&!state.paused){
+   const locked=[401,403].includes(issue.status)||['entry_locked','version_conflict','unavailable'].includes(issue.message);
+   if(locked)for(const item of states)if(item.application===state.application){item.editable=false;controls(item);}
+   state.status.textContent=t(['invalid','same','expired','rejected'].includes(issue.message)?issue.message:issue.status===410?'expired':issue.status===422?'rejected':issue.message==='inspection_in_progress'?'checking':locked||issue.status===404?'unavailable':navigator.onLine===false?'offline':'failed');progress(state);
+  }
+ }finally{if(operation===state.operation){state.busy=false;controls(state);}}
+}
+async function cancel(state){
+ if(state.cancelling)return;pause(state);state.cancelling=true;controls(state);
+ try{if(state.receipt)await api('cancel',{id:state.receipt.id});receiptSave(state.key,null);state.receipt=null;state.file=null;state.input.value='';state.received.clear();progress(state);state.status.textContent=t('cancelled');}
+ catch{state.status.textContent=t('failed');}finally{state.cancelling=false;controls(state);}
+}
+async function mountMember(container,application){
+ if(!local||!container||container.querySelector('.demo-media'))return;
+ let data;try{data=await api('list?'+new URLSearchParams({application_id:application}));}catch{return;}
+ if(data.enabled!==true||!container.isConnected)return;
+ const panel=el('section',null,'demo-media');panel.append(el('h3',t('title')),el('p',t('policy'),'minor'));
+ if(!data.editable)panel.append(el('p',t('locked'),'notice'));
+ for(const slot of slots(data)){
+  const key='ghv_demo_media_v1_'+(await hash(new TextEncoder().encode(application+':'+slot.position))).slice(0,24);
+  const root=el('section',null,'demo-media-slot');root.dataset.songPosition=slot.position;root.append(el('h4',slot.position+' · '+slot.song_title));player(root,slot.play_url);
+  const label=el('label',t('choose'));const input=el('input');input.type='file';input.accept='.mp4,.mov,video/mp4,video/quicktime';label.append(input);root.append(label);
+  const bar=el('progress',null,'demo-media-progress');bar.max=1;bar.value=0;bar.setAttribute('aria-label',t('uploading'));root.append(bar);
+  const actions=el('div',null,'demo-media-actions');
+  const buttons=['start','pause','cancel'].map(name=>{const button=el('button',t(name),'btn btn-soft demo-media-'+name);button.type='button';actions.append(button);return button;});root.append(actions);
+  const status=el('p',null,'demo-media-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);panel.append(root);
+  const state={root,application,position:slot.position,key,input,progress:bar,start:buttons[0],pause:buttons[1],cancel:buttons[2],status,editable:data.editable===true,maxBytes:Math.min(data.maxBytes||100000000,100000000),chunkBytes:data.chunkBytes||1048576,received:new Set(),receipt:receiptRead(key),busy:false,file:null};
+  status.textContent=t(state.receipt?'reselect':'ready');input.onchange=()=>{state.file=input.files[0]||null;controls(state);};buttons[0].onclick=()=>upload(state);buttons[1].onclick=()=>pause(state);buttons[2].onclick=()=>cancel(state);states.add(state);controls(state);
+ }
+ if(container.isConnected)container.append(panel);
+}
+async function mountStaff(container,application,position){
+ if(!local||!container)return;const anchor=document.createComment('local media view');container.append(anchor);
+ let data;try{data=await api('list?'+new URLSearchParams({application_id:application}));}catch{anchor.remove();return;}
+ const current=anchor.isConnected;anchor.remove();
+ if(data.enabled!==true||!current)return;const slot=slots(data).find(item=>item.position===Number(position));if(!slot?.has_upload)return;
+ const panel=el('section',null,'demo-media');panel.append(el('h3',t('play')));player(panel,slot.play_url);if(panel.querySelector('video'))container.append(panel);
+}
+window.GHVDemoMedia=Object.freeze({mountMember,mountStaff});
+if(local){window.addEventListener('offline',()=>{for(const state of states)if(state.busy)pause(state,'offline');});new MutationObserver(()=>{for(const state of states)if(!state.root.isConnected){if(state.busy)pause(state);states.delete(state);}}).observe(document.documentElement,{childList:true,subtree:true});}
+})();
