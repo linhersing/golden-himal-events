@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validPerformanceLink} from '../public/performance-link.js';
+import {readFileSync} from 'node:fs';
+test('frontline platform URL examples pass existing syntax guard; playback is separate',()=>{
+ for(const link of ['https://www.youtube.com/watch?v=example','https://www.tiktok.com/@example/video/123','https://vm.tiktok.com/example/','https://www.facebook.com/reel/123','https://fb.watch/example/','https://drive.google.com/file/d/example/view']) assert.equal(validPerformanceLink(link),true,link);
+});
+test('existing guard rejects dangerous or internal link formats',()=>{
+ for(const link of ['javascript:alert(1)','http://facebook.com/reel/123','https://user:pass@tiktok.com/video/123','https://127.0.0.1/a','https://host.internal/a','https://www.facebook.com:8443/a']) assert.equal(validPerformanceLink(link),false,link);
+});
+test('member guidance exposes the alternatives without claiming file upload is live',()=>{
+ const html=readFileSync(new URL('../public/member.html',import.meta.url),'utf8');
+ const locale=readFileSync(new URL('../public/page-locale.js',import.meta.url),'utf8');
+ for(const name of ['YouTube','TikTok','Facebook','Google Drive']){assert.ok(html.includes(name));assert.ok(locale.includes(name));}
+ assert.ok(locale.includes('Direct file upload is not available yet.'));
+});
