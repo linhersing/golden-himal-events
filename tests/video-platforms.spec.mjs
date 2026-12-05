@@ -1,0 +1,42 @@
+import {test,expect} from '@playwright/test';
+async function form(page){
+ await page.route('**/video-link-harness',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/video-platforms.css"></head><body><form id="application-form"><label>Video link<input name="demo_url" type="url" required></label><fieldset data-demo-slot="2"><label>Demo 2<input name="demo_2_url" type="url"></label></fieldset></form><script type="module" src="/video-platforms.js"></script></body></html>'}));
+ await page.goto('/video-link-harness');
+}
+test('each work offers the four sources without adding registration payload fields',async({page})=>{
+ await form(page);await expect(page.locator('.video-platform-source')).toHaveCount(2);
+ const source=page.locator('.video-platform-source').first();
+ await expect(source.locator('option')).toHaveCount(6);
+ for(const name of ['YouTube','TikTok','Facebook','Google Drive'])await expect(source).toContainText(name);
+ await source.selectOption('drive');await expect(page.locator('.video-platform-help').first()).toContainText('Anyone with the link');
+ await page.locator('[name=demo_url]').fill('https://vm.tiktok.com/ABC/');await expect(source).toHaveValue('tiktok');
+ const saved=await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));assertPayload(saved);
+});
+function assertPayload(value){expect(Object.keys(value).sort()).toEqual(['demo_2_url','demo_url']);expect(value.demo_url).toBe('https://vm.tiktok.com/ABC/');}
+test('open link is enabled only for safe HTTPS; recognition is not a playback certificate',async({page})=>{
+ await form(page);const input=page.locator('[name=demo_url]'),open=page.locator('.video-platform-open').first();
+ await input.fill('javascript:alert(1)');await expect(open).not.toHaveAttribute('href');
+ await input.fill('https://www.facebook.com/reel/123');await expect(open).toHaveAttribute('href','https://www.facebook.com/reel/123');
+ await expect(open).toHaveAttribute('rel','noopener noreferrer');await expect(open).toHaveAttribute('target','_blank');
+ await expect(page.locator('.video-platform-status').first()).toContainText('not checked');
+ await expect(page.locator('.video-platform-help').first()).toContainText('sign-in');
+});
+test('new edit slots, language changes and mobile width remain usable',async({page})=>{
+ await page.setViewportSize({width:320,height:800});await form(page);
+ await page.evaluate(()=>{const label=document.createElement('label');label.innerHTML='Extra<input type="url" name="demo_3_url">';document.querySelector('form').append(label);const panel=document.createElement('div');panel.id='member-edit-panel';panel.innerHTML='<label>Edit song<input type="url" name="demo_edit_2_demo_url"></label>';document.body.append(panel)});
+ await expect(page.locator('.video-platform-source')).toHaveCount(4);
+ for(const [lang,word] of [['zh-Hant','影片平台'],['ne','भिडियो प्लेटफर्म'],['en','Video platform']]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang;window.dispatchEvent(new Event('ghv:languagechange'))},lang);
+  await expect(page.locator('.video-platform-label').first()).toContainText(word);
+ }
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
+test('disabled extra slots and reset never retain a stale open link or observer loop',async({page})=>{
+ await form(page);const field=page.locator('fieldset'),input=field.locator('input'),source=field.locator('select');
+ await input.fill('https://drive.google.com/file/d/TEST/view');
+ await field.evaluate(el=>el.disabled=true);await expect(source).toBeDisabled();
+ await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');
+ await field.evaluate(el=>el.disabled=false);await expect(source).toBeEnabled();
+ await expect(field.locator('.video-platform-open')).toHaveAttribute('href','https://drive.google.com/file/d/TEST/view');
+ await page.locator('form').evaluate(el=>el.reset());await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');
+});
