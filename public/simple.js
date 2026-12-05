@@ -312,7 +312,7 @@ function friendlyError(e){
  frontline_transaction_unavailable:mt('submitStorageUnavailable'),
  frontline_database_error:mt('submitStorageFailed'),
  temporary_service_error:mt('submitStorageFailed'),
- media_not_verified:window.GHVDemoMedia?.draftRetry()||mt('submitStorageFailed'),
+ media_not_verified:globalThis.GHVDemoMedia?.draftRetry()||mt('submitStorageFailed'),
  already_finalist:mt('submitFinalist'),
  invalid_json:mt('submitInvalidRequest'),
  origin_not_allowed:mt('submitReload'),
