@@ -89,6 +89,9 @@ export async function attachFiveDemos(env,rows,includePosition=false){
   ).bind(...ids).all();
   for(const {application_id,position,...demo} of links.results||[]){
    const row=byId.get(application_id);
+   if(/^\/api\/e2e\/demo-media\/play\?id=[A-Za-z0-9_-]{1,128}$/.test(demo.demo_url)){
+    demo.demo_url=null;demo.has_direct_upload=true;
+   }
    (row.demo_entries??=[]).push(includePosition?{position,...demo}:demo);
   }
  }

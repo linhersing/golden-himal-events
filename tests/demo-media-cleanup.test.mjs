@@ -6,7 +6,7 @@ import { handleLocalDemoMedia, discardLocalDemoMedia } from '../backend/demo-med
 
 // Run the real route SQL against SQLite; only the D1 transport and private R2
 // transport are adapted here. No browser server or shared local port is used.
-function fixture(t) {
+function fixture(t, beforeDraftMigration) {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   sqlite.exec(`
@@ -21,7 +21,10 @@ function fixture(t) {
     INSERT INTO e2e_admin_registrations VALUES('app','active',0);
     INSERT INTO e2e_demo_2027_videos VALUES('app',1,'TEST Song','TEST Artist','English','https://example.invalid/video',1);
   `);
-  sqlite.exec(readFileSync(new URL('../backend/migrations/1023_demo_media_LOCAL_ONLY.sql', import.meta.url), 'utf8'));
+  for (const migration of ['1023_demo_media_LOCAL_ONLY.sql', '1024_demo_media_drafts_LOCAL_ONLY.sql']) {
+    if (migration.startsWith('1024')) beforeDraftMigration?.(sqlite);
+    sqlite.exec(readFileSync(new URL('../backend/migrations/' + migration, import.meta.url), 'utf8'));
+  }
   const DB = {
     prepare(sql) {
       let parameters = [];
@@ -88,6 +91,25 @@ function fixture(t) {
   }
   return { sqlite, env, objects, bucket, inspector, call, intent, chunk };
 }
+
+test('local draft migration retains existing media attachments, links and scores', t => {
+  const { sqlite } = fixture(t, db => {
+    db.exec(`
+      INSERT INTO e2e_demo_media_intents VALUES('old-intent','owner','app',1,1,1,'private/old',3,'video/mp4',9999,'ready',NULL,NULL,0,1);
+      INSERT INTO e2e_demo_media_chunks VALUES('old-intent',0,3,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','private/chunk');
+      INSERT INTO e2e_demo_media_attachments VALUES('app',1,'old-intent',1,75,1);
+      CREATE TABLE e2e_demo_2027_scores(application_id TEXT, position INTEGER, points INTEGER,
+        FOREIGN KEY(application_id,position) REFERENCES e2e_demo_2027_videos(application_id,position));
+      INSERT INTO e2e_demo_2027_scores VALUES('app',1,93);
+    `);
+  });
+  assert.equal(sqlite.prepare('SELECT object_key FROM e2e_demo_media_intents').get().object_key, 'private/old');
+  assert.equal(sqlite.prepare('SELECT object_key FROM e2e_demo_media_chunks').get().object_key, 'private/chunk');
+  assert.equal(sqlite.prepare('SELECT intent_id FROM e2e_demo_media_attachments').get().intent_id, 'old-intent');
+  assert.equal(sqlite.prepare('SELECT demo_url FROM e2e_demo_2027_videos').get().demo_url, 'https://example.invalid/video');
+  assert.equal(sqlite.prepare('SELECT points FROM e2e_demo_2027_scores').get().points, 93);
+  assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(), []);
+});
 
 function streamShim(t) {
   const original = globalThis.FixedLengthStream;

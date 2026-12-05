@@ -106,9 +106,10 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   }));
   if(options.demoMedia){
    await options.beforeDemoMediaMigration?.(db);
-   const mediaMigration='1023_demo_media_LOCAL_ONLY.sql';
-   await db.batch(unstable_splitSqlQuery(await readFile(join(migrations,mediaMigration),'utf8')).map(sql=>db.prepare(sql)));
-   names.push(mediaMigration);
+   for(const mediaMigration of ['1023_demo_media_LOCAL_ONLY.sql','1024_demo_media_drafts_LOCAL_ONLY.sql']){
+    await db.batch(unstable_splitSqlQuery(await readFile(join(migrations,mediaMigration),'utf8')).map(sql=>db.prepare(sql)));
+    names.push(mediaMigration);
+   }
   }
   const origin=(await mf.ready).origin;
   async function requestFor(role,path,body,contentType='application/json',extraHeaders={}){

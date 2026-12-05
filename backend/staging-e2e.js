@@ -19,7 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
-import {handleLocalDemoMedia} from './demo-media-local.js';
+import {draftSubmission,handleLocalDemoMedia,insertDraftAttachments} from './demo-media-local.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -318,9 +318,12 @@ async function submitApplication(request,env,a){
  // not a credential; the verified member session determines ownership.
  if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);
  if(!validSongLanguage(values[4]))return deny('invalid_song_language',422);
+ const draft=Object.hasOwn(b,'draft_id')||Object.hasOwn(b,'demo_media_intents')?await draftSubmission(request,env,a,b,validPerformanceLink):null;
+ if(draft?.error)return deny(draft.error,draft.status);
+ if(draft?.saved)return json({ok:true,application_id:draft.id,testOnly:true},200);
  const url=String(b.demo_url||'').trim();
- if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
- const five=parseFiveDemos(b,validPerformanceLink);
+ if((env.STAGING_SUBMISSION_MODE==='links'&&!url&&!draft)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
+ const five=parseFiveDemos(draft?.body||b,value=>draft?.urls.has(value)||validPerformanceLink(value));
  if(five.error)return deny(five.error,422);
  if(five.entries&&fiveDemoRehearsal(env)&&b.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
  if(five.entries&&!await fiveDemoReady(env))return deny('five_demo_not_enabled',503);
@@ -337,7 +340,7 @@ async function submitApplication(request,env,a){
  if(prior&&prior.category!==category)return deny('annual_category_locked',409);
  const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
- const id=uuid(),now=NOW();
+ const id=draft?.id||uuid(),now=NOW();
  try{
   const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
@@ -350,13 +353,19 @@ async function submitApplication(request,env,a){
    if(frontline.entry)statements.push(insertFrontline2027(env.DB,id,frontline.entry,now));
    if(muse.profile)statements.push(insertMuseAudition(env.DB,id,muse.profile,now));
    if(five.entries)statements.push(...insertFiveDemos(env.DB,id,five.entries,now));
+   if(draft)statements.push(...insertDraftAttachments(env.DB,a,draft,now));
    await env.DB.batch(statements);
   }else await createApp.run();
  }catch{
   // The unique application key still decides simultaneous requests. A fresh
   // read distinguishes a duplicate from a failed transaction or unavailable D1.
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=?').bind(a.id,b.round_code).first();
+  if(draft&&existing?.id===draft.id)return json({ok:true,application_id:draft.id,testOnly:true},200);
   if(existing)return deny('duplicate_round',409);
+  if(draft){
+   const latest=await draftSubmission(request,env,a,b,validPerformanceLink);
+   if(latest.error)return deny(latest.error,latest.status);
+  }
   return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
  }
  return json({ok:true,application_id:id,phase:'demo',status:'submitted',source:'cloudflare-d1-staging',testOnly:true,

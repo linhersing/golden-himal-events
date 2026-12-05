@@ -312,6 +312,7 @@ function friendlyError(e){
  frontline_transaction_unavailable:mt('submitStorageUnavailable'),
  frontline_database_error:mt('submitStorageFailed'),
  temporary_service_error:mt('submitStorageFailed'),
+ media_not_verified:window.GHVDemoMedia?.draftRetry()||mt('submitStorageFailed'),
  already_finalist:mt('submitFinalist'),
  invalid_json:mt('submitInvalidRequest'),
  origin_not_allowed:mt('submitReload'),
@@ -425,6 +426,10 @@ function authUI(signedIn){
  else{
   $('member-panel').hidden=!signedIn;
   if(!signedIn){
+   const form=$('application-form');
+   if(window.GHVDemoMedia?.clearDraft(form)){
+    form.reset();demoSlots().forEach(removeDemoSlot);
+   }
    const heading=document.querySelector('.page-heading');
    if(heading){heading.dataset.l='memberTitle';heading.textContent=mt('memberTitle');}
    const intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
@@ -465,14 +470,14 @@ function updateDemoCount(){
  if(counter)counter.textContent=count+' / 5';
  if(add){add.disabled=count>=5;add.setAttribute('aria-disabled',String(count>=5));}
 }
-function addDemoSlot(){
+function addDemoSlot(focus=true){
  const card=demoSlots().find(c=>c.hidden);
  if(!card){status(mt('demoLimit'),true);return;}
  card.hidden=false;card.disabled=false;
- for(const el of card.querySelectorAll('input,select'))el.required=true;
+ for(const el of card.querySelectorAll('input:not([type=file]),select'))el.required=!el.disabled;
  card.querySelectorAll('select[name$="_language"]').forEach(select=>select._syncOtherLanguage?.());
  updateDemoCount();
- card.querySelector('input')?.focus({preventScroll:true});
+ if(focus!==false)card.querySelector('input')?.focus({preventScroll:true});
 }
 function removeDemoSlot(card){
  // Maintain contiguous demo positions. Removing Demo 3 also removes any Demo 4–5
@@ -483,6 +488,7 @@ function removeDemoSlot(card){
    input.value='';input.required=false;
   }
   item.hidden=true;item.disabled=true;
+  window.GHVDemoMedia?.removeDraftSlot(item.closest('form'),Number(item.dataset.demoSlot));
  }
  updateDemoCount();
 }
@@ -983,11 +989,11 @@ function drawEntry(a,withdrawalEnabled=false){
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
  return box;
 }
-async function renderMember(){
+async function renderMember(readback){
  const holder=$('entries'),editSlot=$('member-edit-panel');
  holder.replaceChildren();
  if(editSlot){editSlot.replaceChildren();editSlot.hidden=true;}
- const v=await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
+ const v=readback||await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
  const hasEntries=rows.length>0,first=rows[0];
  const proofBox=$('eligibility-private-upload'),proofBtn=$('eligibility-upload-submit');
  if(proofBox){
@@ -1021,6 +1027,9 @@ async function renderMember(){
   $('second-audition-help').hidden=!secondAudition;
  }
  if(form)form.hidden=hasEntries&&!secondAudition;
+ if(!hasEntries&&fiveDemoEnabled)void window.GHVDemoMedia?.mountDraft($('application-form'),position=>{
+  while(1+activeExtraDemoSlots().length<position)addDemoSlot(false);
+ });
  const fields=$('application-form')?.elements;
  if(fields){
   for(const option of fields.round_code.options){
@@ -2268,10 +2277,24 @@ const application=$('application-form'),details=$('application-details'),start=$
  const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
+ const draft=multiAllowed?window.GHVDemoMedia?.draftForSubmit(application,selectedDemos.length):null;
+ if(draft?.wait){status(draft.wait,true);return;}
  if(multiAllowed)data.demo_entries=selectedDemos;
- const saved=await api('applications',data);application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
+ if(draft)Object.assign(data,draft,{demo_url:selectedDemos[0].demo_url});
+ const saved=await api('applications',data);
+ let readback;
+ if(draft){
+  readback=await api('applications');
+  const entry=(readback.applications||[]).find(row=>row.id===saved.application_id);
+  if(!entry||saved.application_id!==draft.draft_id||entry.stage_name!==data.stage_name.trim()||entry.demo_entries?.length!==selectedDemos.length||
+   entry.demo_entries.some((song,i)=>['song_title','original_artist','song_language'].some(key=>song[key]!==selectedDemos[i][key])||
+    (draft.demo_media_intents[i]?song.has_direct_upload!==true:song.demo_url!==selectedDemos[i].demo_url)))
+   throw Error('readback_mismatch');
+ }
+ window.GHVDemoMedia?.clearDraft(application,true);
+ application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
- status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
+ status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember(readback)})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
  $('category').addEventListener('change',toggle);toggle();
  // The #register deep link is handled by the same always-visible registration section.

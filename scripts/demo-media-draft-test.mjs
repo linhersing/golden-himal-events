@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium,expect} from '@playwright/test';
+import {isolatedStaffRuntime} from '../tests/fixtures/staff-workerd.mjs';
+import {createLocalMediaInspector} from './local-media-inspector.mjs';
+
+const deps=resolve(process.argv[2]);
+const inspector=process.env.GHV_MEDIA_MP4&&createLocalMediaInspector({ffmpegPath:process.env.GHV_FFMPEG,ffprobePath:process.env.GHV_FFPROBE});
+const test=await isolatedStaffRuntime(resolve('.'),deps,undefined,{demoMedia:true,publicMemberCount:3,age:true,
+ mediaInspector:inspector||(()=>new Response(null,{status:503}))});
+const media='/api/e2e/demo-media/',first='public-member',second='public-member-1',third='public-member-2';
+const api=(role,route,body)=>test.fetchFor(role,media+route,body);
+const submit=(role,body)=>test.fetchFor(role,'/api/e2e/applications',body);
+const read=async(result,status)=>{assert.equal(result.status,status,JSON.stringify(result.data));return result.data};
+try{
+ const draft=await read(await api(first,'draft',{}),201);
+ assert.equal((await api(first,'draft',{})).data.application_id,draft.application_id);
+ assert.equal((await api('organizer','list?application_id='+draft.application_id)).status,404);
+ assert.equal((await api(second,'list?application_id='+draft.application_id)).status,404);
+ assert.equal((await test.db.prepare('SELECT count(*) n FROM e2e_applications WHERE id=?').bind(draft.application_id).first()).n,0);
+ if(!inspector)throw Error('Set GHV_MEDIA_MP4 / GHV_FFMPEG / GHV_FFPROBE to verified local fixtures');
+ const bytes=await readFile(process.env.GHV_MEDIA_MP4);
+ const start=(role,item,slot)=>api(role,'intents',{application_id:item.application_id,slot,expectedVersion:item.version,bytes:bytes.length,contentType:'video/mp4'});
+ const chunk=(role,intent,index)=>test.requestFor(role,media+'chunk?id='+intent.id+'&index='+index,bytes.subarray(index*intent.chunkBytes,(index+1)*intent.chunkBytes),'application/octet-stream');
+ const song=(n,upload)=>({song_title:'TEST song '+n,original_artist:'TEST artist',song_language:'Nepali',demo_url:upload?'':'https://youtu.be/TEST_LINK0'+n});
+ const payload=(draft,rows,intents)=>({draft_id:draft.application_id,demo_media_intents:intents,demo_entries:rows,round_code:'2027-01',
+  stage_name:'TEST New Singer',song_key:'Unknown',...rows[0],birth_date:'2000-01-01',competition_region:'A',province:'bagmati',
+  location_detail:'TEST Municipality',location_basis:'work',full_name:'TEST New Singer',contact_phone:'+977 9800000000',
+  contact_email:'new-singer@example.invalid',contact_handle:'TEST messenger',city:'TEST City',street_address:'TEST Tol',
+  educational_background:'TEST education',short_description:'TEST description',musical_training:'TEST experience',
+  no_exclusive_contract:true,video_confirmed:true,nonreligious_song_ack:true});
+ assert.equal((await start(first,draft,6)).status,409);
+ assert.equal((await start(second,draft,1)).status,404);
+ const upload=await read(await start(first,draft,1),201);
+ const input=payload(draft,[song(1,true)],[upload.id]);
+ assert.equal((await submit(first,input)).status,409);
+ assert.equal((await submit(second,input)).status,404);
+ assert.equal((await api(second,'status?id='+upload.id)).status,404);
+ assert.equal((await chunk(first,upload,0)).status,200);
+ assert.equal((await chunk(first,upload,0)).status,200);
+ assert.deepEqual((await api(first,'status?id='+upload.id)).data.received,[0]);
+ assert.equal((await chunk(second,upload,0)).status,404);
+ for(let n=1;n<Math.ceil(bytes.length/upload.chunkBytes);n++)assert.equal((await chunk(first,upload,n)).status,200);
+ const ready=await read(await api(first,'complete',{id:upload.id}),200);
+ assert.equal(ready.status,'ready');assert.equal(ready.play_url,undefined);
+ assert.equal((await api('organizer','play?id='+upload.id)).status,404);
+ assert.equal((await api(first,'play?id='+upload.id)).status,404);
+ const attempts=await Promise.all([submit(first,input),submit(first,input)]);
+ assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
+ for(const result of attempts)assert.equal(result.data.application_id,draft.application_id);
+ const listed=await read(await api('organizer','list?application_id='+draft.application_id),200);
+ assert.equal(listed.slots.length,1);assert.equal(listed.slots[0].has_upload,true);
+ const range=await test.requestFor('organizer',listed.slots[0].play_url,undefined,undefined,{Range:'bytes=0-127'});
+ assert.equal(range.status,206);assert.deepEqual(Buffer.from(await range.arrayBuffer()),bytes.subarray(0,128));
+ assert.equal((await test.requestFor('reviewer',listed.slots[0].play_url)).status,404);
+ assert.equal((await test.requestFor(second,listed.slots[0].play_url)).status,404);
+ assert.equal((await api(first,'draft',{})).status,409);
+ const owned=await read(await submit(first),200);
+ assert.equal(owned.applications[0].demo_entries[0].demo_url,null);
+ assert.equal((await test.fetchFor('organizer','/api/e2e/approve-test-application',{application_id:draft.application_id})).status,200);
+ assert.equal((await start(first,{...draft,version:listed.version},1)).status,409);
+
+ const mixed=await read(await api(second,'draft',{}),201);
+ const other=await read(await start(second,mixed,2),201);
+ for(let n=0;n<Math.ceil(bytes.length/other.chunkBytes);n++)assert.equal((await chunk(second,other,n)).status,200);
+ await read(await api(second,'complete',{id:other.id}),200);
+ const removed=await read(await start(second,mixed,3),201);
+ assert.equal((await api(second,'status?id='+other.id)).data.status,'ready');
+ assert.equal((await api(second,'cancel',{id:removed.id})).status,200);
+ const rows=Array.from({length:5},(_,i)=>song(i+1,i===1));
+ assert.equal((await submit(second,payload(mixed,[...rows,song(6,false)],[null,other.id,null,null,null,null]))).status,422);
+ assert.equal((await submit(second,payload(mixed,rows,[null,removed.id,null,null,null]))).status,409);
+ await read(await submit(second,payload(mixed,rows,[null,other.id,null,null,null])),201);
+ const works=(await read(await submit(second),200)).applications[0].demo_entries;
+ assert.deepEqual(works.map(x=>x.demo_url),rows.map(x=>x.demo_url||null));
+ assert.equal((await read(await api('organizer','list?application_id='+mixed.application_id),200)).slots[1].has_upload,true);
+ const expired=await read(await api(third,'draft',{}),201);
+ await test.db.prepare('UPDATE e2e_demo_media_drafts SET expires_at=0 WHERE id=?').bind(expired.application_id).run();
+ assert.equal((await start(third,expired,1)).status,404);
+ console.log('PASS new-member upload, independent draft, idempotent submit, mixed five demos, ownership, playback, lock and expiry');
+
+ const browser=await chromium.launch({channel:'msedge',headless:true});
+ try{
+  const member=await test.injectContext(browser,third,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await member.addInitScript(()=>localStorage.setItem('ghv_ui_language_v1','en'));
+  const page=await member.newPage();
+  await page.goto(test.origin+'/member.html#register');
+  const form=page.locator('#application-form'),source=form.locator('.demo-draft-source').first();
+  await expect(source).toBeVisible();
+  for(const [locale,label] of [['中文','直接上傳影片'],['नेपाली','भिडियो अपलोड गर्नुहोस्'],['EN','Upload a video']]){
+   await page.getByRole('button',{name:locale,exact:true}).click();
+   await expect(source.getByRole('button',{name:label,exact:true})).toBeVisible();
+  }
+  await source.getByRole('button',{name:'Upload a video',exact:true}).click();
+  await expect(form.locator('[name=demo_url]')).toBeHidden();
+  await expect(form.locator('[name=demo_url]')).toBeDisabled();
+  const person={stage_name:'TEST Mobile Direct',full_name:'TEST Mobile Singer',contact_phone:'+977 9800000000',
+   contact_email:'public-member-2@example.invalid',contact_handle:'TEST Contact',city:'TEST City',street_address:'TEST Tol',
+   educational_background:'TEST education',short_description:'TEST description',musical_training:'TEST experience',
+   location_detail:'TEST Municipality',birth_date:'2000-01-01',song_title:'TEST Mobile Song',original_artist:'TEST Artist'};
+  for(const [key,value] of Object.entries(person))await form.locator('[name='+key+']').fill(value);
+  await form.locator('[name=song_language]').selectOption('Nepali');
+  await form.locator('[name=song_key]').selectOption('Unknown');
+  for(const key of ['video_confirmed','no_exclusive_contract','nonreligious_song_ack'])await form.locator('[name='+key+']').check();
+  const button=form.locator('button[type=submit]');
+  await button.click();
+  await expect(page.locator('#member-status')).toContainText('Finish uploading');
+  const body=page.locator('body');
+  assert.equal(await body.evaluate(el=>el.scrollWidth<=innerWidth+1),true);
+
+  let disconnected=false;
+  await page.route('**/api/e2e/demo-media/chunk?**',async route=>{
+   if(!disconnected){disconnected=true;await route.abort();return}
+   await route.continue();
+  });
+  await source.locator('input[type=file]').setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
+  await source.locator('.demo-media-start').click();
+  await expect(source.locator('.demo-media-status')).toContainText('Video checked',{timeout:60000});
+  assert(disconnected);
+  const before=await read(await submit(third),200);assert.equal(before.applications.length,0);
+
+  let savedPost=false,blockedReadback=false;
+  const appPattern='**/api/e2e/applications';
+  const interruptReadback=async route=>{
+   if(route.request().method()==='POST'){savedPost=true;await route.continue();return}
+   if(savedPost&&!blockedReadback){blockedReadback=true;await route.abort();return}
+   await route.continue();
+  };
+  await page.route(appPattern,interruptReadback);
+  const post=()=>page.waitForResponse(r=>r.url().endsWith('/api/e2e/applications')&&r.request().method()==='POST');
+  let response=post();await button.click();
+  const initial=await response;
+  assert.equal(initial.status(),201,await initial.text());
+  const application=(await initial.json()).application_id;
+  await expect(page.locator('#member-status')).toHaveClass(/error/);
+  await expect(form.locator('[name=stage_name]')).toHaveValue(person.stage_name);
+  assert(blockedReadback);
+  await page.unroute(appPattern,interruptReadback);
+  response=post();await button.click();assert.equal((await response).status(),200);
+  await expect(page.locator('#member-status')).toContainText(application);
+  await expect(page.locator('#entries')).toContainText(person.stage_name);
+  assert.equal((await read(await submit(third),200)).applications.length,1);
+  const staff=await test.injectContext(browser,'organizer',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const work=await staff.newPage();
+  await work.goto(test.origin+'/backoffice.html');
+  await expect(work.locator('#organizer-count')).toHaveText(/\d/);
+  if(!await work.locator('#organizer-search').isVisible())await work.locator('#organizer-roster-open').click();
+  await work.locator('#organizer-search').fill(application);
+  await work.locator('#admin-apps [data-application-id="'+application+'"]').click();
+  const detail=work.locator('#organizer-entry-dialog');
+  await detail.locator('.organizer-step-button').first().click();
+  await detail.locator('[data-song-position="1"]').click();
+  const video=detail.locator('.demo-media video');
+  await expect(video).toHaveCount(1);
+  await video.evaluate(async element=>{element.muted=true;await element.play();});
+  await expect.poll(()=>video.evaluate(element=>element.currentTime),{timeout:15000}).toBeGreaterThan(.2);
+  console.log('PASS Edge 390px touch viewport: three-language mode, upload retry, lost readback without false success, one registration, organizer playback');
+ }finally{await browser.close()}
+}finally{await test.close()}
