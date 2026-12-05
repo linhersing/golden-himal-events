@@ -99,7 +99,10 @@ for (const [file, type] of [['valid-75.mp4', 'video/mp4'], ['valid-75.mov', 'vid
     const response = await inspect(request(bytes, { 'Content-Type': type, 'X-Expected-Bytes': String(bytes.length), 'X-File-Path': 'C:/Windows/win.ini', 'X-Duration': '1' }));
     assert.equal(response.status, 200);
     const result = await response.json();
-    assert.deepEqual({ ...result, durationSeconds: 75 }, { ok: true, bytes: bytes.length, contentType: type, durationSeconds: 75, playable: true, scanPassed: true });
+    assert.deepEqual({ ...result, durationSeconds: 75 }, {
+      ok: true, bytes: bytes.length, contentType: type, durationSeconds: 75, playable: true, scanPassed: true,
+      width: 320, height: 180, frameRate: 10, audioTracks: 1,
+    });
     assert.ok(Math.abs(result.durationSeconds - 75) < 0.2);
     assert.deepEqual(await readdir(tempRoot), []);
   });

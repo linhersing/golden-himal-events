@@ -5,6 +5,10 @@ import {registrationWindow} from './registration-window.js';
 import {fiveDemoReady} from './demo-five-2027.js';
 
 export const DEMO_CHUNK_BYTES=1048576;
+const compressedDraftLimit=20_000_000;
+const compressedDraftAccountLimit=5*compressedDraftLimit;
+const compressedDraftPoolLimit=10_000_000_000;
+const compressionEnabled=env=>env.LOCAL_DEMO_COMPRESSION_ENABLED==='true';
 const prefix='/api/e2e/demo-media/';
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'};
@@ -52,6 +56,7 @@ async function draftState(env,draft){
  const ready=(await env.DB.prepare(`SELECT i.id,i.slot FROM e2e_demo_media_intents i WHERE application_id=? AND status='ready' AND draft_duration_seconds IS NOT NULL ORDER BY created_at,id`).bind(draft.id).all()).results||[];
  const bySlot=new Map(ready.map(i=>[i.slot,i.id]));
  return {ok:true,enabled:true,application_id:draft.id,version:0,editable:true,chunkBytes:DEMO_CHUNK_BYTES,maxBytes:DEMO_MEDIA_MAX_BYTES,
+  ...(compressionEnabled(env)?{maxUploadBytes:compressedDraftLimit}:{}),
   slots:Array.from({length:5},(_,index)=>({position:index+1,ready_id:bySlot.get(index+1)??null}))};
 }
 async function beginDraft(env,actor){
@@ -192,6 +197,8 @@ async function list(env,actor,id){
 }
 async function createIntent(env,actor,b){
  const app=validId(b.application_id)?await mediaTarget(env,actor,b.application_id):null;
+ const compressedDraft=app?.is_draft&&compressionEnabled(env);
+ if(compressedDraft&&b.bytes>compressedDraftLimit)return no('media_size_limit',422);
  const id=crypto.randomUUID(),now=Date.now();
  const prepared=prepareDemoMediaIntent({enabled:true,actor,application:policyApplication(app),slot:b.slot,expectedVersion:b.expectedVersion,intentId:id,bytes:b.bytes,contentType:b.contentType,now});
  if(!prepared.ok)return no(prepared.error,prepared.error==='not_found'?404:409);
@@ -208,8 +215,13 @@ async function createIntent(env,actor,b){
  (id,account_id,application_id,slot,expected_version,song_version,object_key,bytes,content_type,expires_at,status,created_at)
  SELECT ?,?,?,?,?,?,?,?,?,?,'pending',? FROM ${target}
  AND (SELECT COUNT(*) FROM e2e_demo_media_intents WHERE account_id=? AND status IN ('pending','checking') AND expires_at>?)<5
- AND (SELECT COALESCE(SUM(bytes),0) FROM e2e_demo_media_intents WHERE account_id=? AND storage_cleared=0)+?<=600000000`)
- .bind(i.id,i.account_id,i.application_id,i.slot,i.expected_version,v.updated_at,i.object_key,i.bytes,i.content_type,i.expires_at,now,app.id,actor.id,i.expected_version,...(app.is_draft?[now]:[]),actor.id,now,actor.id,i.bytes).run();
+ AND (SELECT COALESCE(SUM(bytes),0) FROM e2e_demo_media_intents WHERE account_id=? AND storage_cleared=0)+?<=?
+ ${compressedDraft?`AND (SELECT COUNT(*) FROM e2e_demo_media_intents WHERE application_id=? AND
+  (status='ready' OR (status IN ('pending','checking') AND expires_at>?)))<5
+  AND (SELECT COALESCE(SUM(bytes),0) FROM e2e_demo_media_intents WHERE storage_cleared=0)+?<=?`:''}`)
+ .bind(i.id,i.account_id,i.application_id,i.slot,i.expected_version,v.updated_at,i.object_key,i.bytes,i.content_type,i.expires_at,now,
+  app.id,actor.id,i.expected_version,...(app.is_draft?[now]:[]),actor.id,now,actor.id,i.bytes,compressedDraft?compressedDraftAccountLimit:600000000,
+  ...(compressedDraft?[app.id,now,i.bytes,compressedDraftPoolLimit]:[])).run();
  if(created.meta.changes!==1)return no('quota_or_version_conflict',409);
  await audit(env,actor,app.id,id,'intent','success');
  return json(await status(env,i),201);
@@ -274,7 +286,11 @@ async function complete(env,actor,id){
   if(checked.status>=500||[408,429].includes(checked.status))throw Error('inspection_unavailable');
   const probe=checked.ok?await checked.json():{ok:false,bytes:object.size,contentType:i.content_type,scanPassed:false,playable:false};
   const app=await mediaTarget(env,actor,i.application_id);
-  const verified=verifyDemoMediaIntent({enabled:true,actor,application:policyApplication(app),intent:{...i,status:'pending'},probe:probe?{...probe,key:i.object_key}:null,now:Date.now()});
+  const withinCompressedPolicy=!app?.is_draft||!compressionEnabled(env)||(i.bytes<=compressedDraftLimit&&
+   probe?.audioTracks===1&&Math.max(probe.width,probe.height)<=1280&&Math.min(probe.width,probe.height)<=720&&
+   Number.isFinite(probe.frameRate)&&probe.frameRate>0&&probe.frameRate<=30.05);
+  const verified=verifyDemoMediaIntent({enabled:true,actor,application:policyApplication(app),intent:{...i,status:'pending'},
+   probe:probe?{...probe,scanPassed:probe.scanPassed===true&&withinCompressedPolicy,key:i.object_key}:null,now:Date.now()});
   if(!verified.ok){
    await env.DB.prepare("UPDATE e2e_demo_media_intents SET status='rejected' WHERE id=? AND lease_token=? AND status='checking'").bind(id,token).run();
    await audit(env,actor,i.application_id,id,'complete',verified.error);

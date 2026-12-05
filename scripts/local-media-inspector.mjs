@@ -149,7 +149,11 @@ export function createLocalMediaInspector({ ffmpegPath, ffprobePath, tempRoot = 
       const decodedSeconds = Math.max(0, ...times);
       if (!decoded.stdout.includes('progress=end') || decodedSeconds < durationSeconds - 1 || decodedSeconds > durationSeconds + 1 || !frames.length || Math.max(...frames) < 1) fail('media_decode_incomplete');
       if (/^\d+$/.test(String(video.nb_frames)) && Math.max(...frames) !== Number(video.nb_frames)) fail('media_decode_incomplete');
-      return json({ ok: true, bytes, contentType, durationSeconds, playable: true, scanPassed: true });
+      const [frameRateNumerator, frameRateDenominator] = String(video.avg_frame_rate).split('/').map(Number);
+      const frameRate = frameRateNumerator / frameRateDenominator;
+      const audioTracks = metadata.streams.filter(stream => stream.codec_type === 'audio').length;
+      return json({ ok: true, bytes, contentType, durationSeconds, playable: true, scanPassed: true,
+        width: video.width, height: video.height, frameRate, audioTracks });
     } catch (error) {
       const known = error instanceof InspectionError;
       return json({ ok: false, bytes, playable: false, scanPassed: false, error: known ? error.message : 'media_inspection_failed' }, known ? error.status : 422);

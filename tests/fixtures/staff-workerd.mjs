@@ -42,6 +42,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
    ...(options.demoMedia?{LOCAL_DEMO_MEDIA_ENABLED:'true'}:{}),
+   ...(options.demoCompression?{LOCAL_DEMO_COMPRESSION_ENABLED:'true'}:{}),
    STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:mail('organizer'),
    STAGING_REVIEWER_EMAILS:[mail('reviewer'),mail('reviewer-two')].join(','),
    ...(options.traffic?{SITE_TRAFFIC_ENABLED:'true',SITE_TRAFFIC_CACHE_SECONDS:'0',SITE_TRAFFIC_ORIGIN:'http://127.0.0.1:'+options.port}:{}),

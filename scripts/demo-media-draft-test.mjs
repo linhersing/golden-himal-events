@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {resolve} from 'node:path';
 import {chromium,expect} from '@playwright/test';
 import {isolatedStaffRuntime} from '../tests/fixtures/staff-workerd.mjs';
 import {createLocalMediaInspector} from './local-media-inspector.mjs';
 
 const deps=resolve(process.argv[2]);
+const largeSample=process.env.GHV_MEDIA_OVERSIZE;
+const evidence=process.env.GHV_MEDIA_EVIDENCE?resolve(process.env.GHV_MEDIA_EVIDENCE):null;
+const execute=promisify(execFile);
+if(evidence)await mkdir(evidence,{recursive:true});
 const inspector=process.env.GHV_MEDIA_MP4&&createLocalMediaInspector({ffmpegPath:process.env.GHV_FFMPEG,ffprobePath:process.env.GHV_FFPROBE});
-const test=await isolatedStaffRuntime(resolve('.'),deps,undefined,{demoMedia:true,publicMemberCount:3,age:true,
+const test=await isolatedStaffRuntime(resolve('.'),deps,undefined,{demoMedia:true,demoCompression:!!largeSample,publicMemberCount:3,age:true,
  mediaInspector:inspector||(()=>new Response(null,{status:503}))});
 const media='/api/e2e/demo-media/',first='public-member',second='public-member-1',third='public-member-2';
 const api=(role,route,body)=>test.fetchFor(role,media+route,body);
@@ -30,6 +36,10 @@ try{
   contact_email:'new-singer@example.invalid',contact_handle:'TEST messenger',city:'TEST City',street_address:'TEST Tol',
   educational_background:'TEST education',short_description:'TEST description',musical_training:'TEST experience',
   no_exclusive_contract:true,video_confirmed:true,nonreligious_song_ack:true});
+ if(largeSample){
+  assert.equal(draft.maxUploadBytes,20_000_000);
+  assert.equal((await api(first,'intents',{application_id:draft.application_id,slot:1,expectedVersion:draft.version,bytes:20_000_001,contentType:'video/mp4'})).status,422);
+ }
  assert.equal((await start(first,draft,6)).status,409);
  assert.equal((await start(second,draft,1)).status,404);
  const upload=await read(await start(first,draft,1),201);
@@ -76,6 +86,15 @@ try{
  assert.deepEqual(works.map(x=>x.demo_url),rows.map(x=>x.demo_url||null));
  assert.equal((await read(await api('organizer','list?application_id='+mixed.application_id),200)).slots[1].has_upload,true);
  const expired=await read(await api(third,'draft',{}),201);
+ if(largeSample){
+  const reserve=slot=>api(third,'intents',{application_id:expired.application_id,slot,expectedVersion:0,bytes:20_000_000,contentType:'video/mp4'});
+  const reservations=await Promise.all([1,2,3,4,5].map(reserve));
+  assert(reservations.every(result=>result.status===201),JSON.stringify(reservations));
+  assert.equal((await reserve(5)).status,409);
+  for(const item of reservations)await read(await api(third,'cancel',{id:item.data.id}),200);
+  const released=await read(await reserve(5),201);
+  await read(await api(third,'cancel',{id:released.id}),200);
+ }
  await test.db.prepare('UPDATE e2e_demo_media_drafts SET expires_at=0 WHERE id=?').bind(expired.application_id).run();
  assert.equal((await start(third,expired,1)).status,404);
  console.log('PASS new-member upload, independent draft, idempotent submit, mixed five demos, ownership, playback, lock and expiry');
@@ -114,7 +133,24 @@ try{
    if(!disconnected){disconnected=true;await route.abort();return}
    await route.continue();
   });
-  await source.locator('input[type=file]').setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
+  const picker=source.locator('input[type=file]');
+  if(largeSample){
+   const sizes=source.locator('.demo-media-sizes'),preview=source.locator('.demo-media-preview video');
+   await picker.setInputFiles(process.env.GHV_MEDIA_MP4);
+   await expect(sizes).toContainText('Original file kept',{timeout:30000});
+   await picker.setInputFiles(largeSample);
+   await expect(sizes).toContainText('Compressed',{timeout:180000});
+   await expect(preview).toBeVisible();
+   await preview.evaluate(async video=>{video.muted=true;await video.play();});
+   await expect.poll(()=>preview.evaluate(video=>video.currentTime),{timeout:10000}).toBeGreaterThan(.2);
+   await preview.evaluate(video=>video.pause());
+   if(evidence){
+    await page.getByRole('button',{name:'中文',exact:true}).click();
+    await expect(sizes).toContainText('壓縮後');
+    await source.screenshot({path:resolve(evidence,'01-mobile-compression.png')});
+    await page.getByRole('button',{name:'EN',exact:true}).click();
+   }
+  }else await picker.setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
   await source.locator('.demo-media-start').click();
   await expect(source.locator('.demo-media-status')).toContainText('Video checked',{timeout:60000});
   assert(disconnected);
@@ -141,7 +177,13 @@ try{
   await expect(page.locator('#member-status')).toContainText(application);
   await expect(page.locator('#entries')).toContainText(person.stage_name);
   assert.equal((await read(await submit(third),200)).applications.length,1);
-  const staff=await test.injectContext(browser,'organizer',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  if(evidence){
+   await page.getByRole('button',{name:'中文',exact:true}).click();
+   await expect(page.locator('#entries')).toContainText(person.stage_name);
+   await page.locator('#entries').screenshot({path:resolve(evidence,'02-registration-confirmed.png')});
+  }
+  const staff= await test.injectContext(browser,'organizer',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await staff.addInitScript(()=>localStorage.setItem('ghv_ui_language_v1','zh'));
   const work=await staff.newPage();
   await work.goto(test.origin+'/backoffice.html');
   await expect(work.locator('#organizer-count')).toHaveText(/\d/);
@@ -155,6 +197,25 @@ try{
   await expect(video).toHaveCount(1);
   await video.evaluate(async element=>{element.muted=true;await element.play();});
   await expect.poll(()=>video.evaluate(element=>element.currentTime),{timeout:15000}).toBeGreaterThan(.2);
+  if(evidence)await detail.screenshot({path:resolve(evidence,'03-organizer-private-playback.png')});
+  if(largeSample){
+   assert(evidence,'Set GHV_MEDIA_EVIDENCE to an isolated output directory');
+   const stored=(await read(await api('organizer','list?application_id='+application),200)).slots[0];
+   const download=await test.requestFor('organizer',stored.play_url);
+   assert.equal(download.status,200);
+   const bytes=Buffer.from(await download.arrayBuffer()),original=await readFile(largeSample);
+   assert(bytes.length<original.length&&bytes.length<=20_000_000);
+   const output=resolve(evidence,'synthetic-mobile-readback.mp4');
+   await writeFile(output,bytes);
+   const audioChecksum=async file=>(await execute(process.env.GHV_FFMPEG,['-v','error','-i',file,'-map','0:a:0','-c:a','copy','-f','hash','-hash','sha256','-'],{windowsHide:true})).stdout.trim();
+   assert.equal(await audioChecksum(output),await audioChecksum(largeSample));
+   const probe=async file=>JSON.parse((await execute(process.env.GHV_FFPROBE,['-v','error','-show_entries','format=duration:stream=codec_name,width,height,avg_frame_rate','-of','json',file],{windowsHide:true})).stdout);
+   const sourceProbe=await probe(largeSample),resultProbe=await probe(output);
+   const duration=Number(resultProbe.format.duration),videoTrack=resultProbe.streams.find(track=>track.codec_name==='h264');
+   assert(Math.abs(duration-Number(sourceProbe.format.duration))<.1);
+   assert(videoTrack.width<=1280&&videoTrack.height<=720);
+   console.log(JSON.stringify({originalBytes:original.length,uploadedBytes:bytes.length,duration,width:videoTrack.width,height:videoTrack.height,fps:videoTrack.avg_frame_rate,originalAacPreserved:true}));
+  }
   console.log('PASS Edge 390px touch viewport: three-language mode, upload retry, lost readback without false success, one registration, organizer playback');
  }finally{await browser.close()}
 }finally{await test.close()}

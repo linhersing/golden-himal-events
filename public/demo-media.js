@@ -16,6 +16,12 @@ words.ne.policy+=' स्थानीय TEST मा H.264 / AAC मात्र
 Object.assign(words.en,{link:'Use a video link',file:'Upload a video',draftDone:'Video checked. Submit the registration to send it to the organizer.',draftWait:'Finish uploading and checking the selected video before submitting.',draftRetry:'A selected video could not be confirmed. Check its upload and try again.',chooseSource:'For each song, enter the title, original artist and language, then choose a link or a video file.'});
 Object.assign(words.zh,{link:'使用影片連結',file:'直接上傳影片',draftDone:'影片已驗證。送出報名後，主辦方才能查看。',draftWait:'請先等選取的影片上傳並通過驗證，再送出報名。',draftRetry:'有影片尚無法確認。請檢查上傳狀態再試一次。',chooseSource:'每首請填寫歌曲名稱、原唱和語言，再選擇使用影片連結或直接上傳。'});
 Object.assign(words.ne,{link:'भिडियोको लिङ्क राख्नुहोस्',file:'भिडियो अपलोड गर्नुहोस्',draftDone:'भिडियो जाँच भयो। आयोजकलाई पठाउन आवेदन बुझाउनुहोस्।',draftWait:'आवेदन बुझाउनुअघि छानेको भिडियो अपलोड र जाँच पूरा गर्नुहोस्।',draftRetry:'छानेको भिडियो पुष्टि हुन सकेन। अपलोड जाँच गरी फेरि प्रयास गर्नुहोस्।',chooseSource:'हरेक गीतको शीर्षक, मूल गायक र भाषा भर्नुहोस्। त्यसपछि लिङ्क राख्नुहोस् वा भिडियो अपलोड गर्नुहोस्।'});
+const compressionWords={
+ en:{preparing:'Preparing video on this device',compressed:'Compressed',original:'Original',unchanged:'Original file kept',duration:'Choose a video between 60 and 90 seconds.',missingTracks:'Choose a video with one picture track and one audio track.',compressUnavailable:'This device could not prepare the video. Try again, compress it in your photo app, record it again, or use a video link.',compressOversize:'The prepared file exceeds 20 MB. Try a smaller recording or use a video link.',prepared:'Video is ready to upload. You can preview it first.',draftPolicy:'MP4 / MOV · 60–90 seconds. Select up to 100 MB. If needed, your device prepares a 720p, up to 30 fps video (20 MB maximum).',preview:'Preview before upload'},
+ zh:{preparing:'正在這部裝置準備影片',compressed:'壓縮後',original:'原始檔',unchanged:'已保留原始檔',duration:'請選擇 60–90 秒的影片。',missingTracks:'請選擇含一個影像軌和一個音軌的影片。',compressUnavailable:'這部裝置無法準備影片。可再試一次、先用相簿壓縮、重新錄製，或改用影片連結。',compressOversize:'準備後仍超過 20 MB。請試用較小的影片，或改用影片連結。',prepared:'影片已準備好，可以先預覽再上傳。',draftPolicy:'MP4／MOV，60–90 秒。原始檔可選到 100 MB。需要時會在裝置壓縮至 720p、最高 30 fps，送出檔案上限 20 MB。',preview:'上傳前預覽'},
+ ne:{preparing:'यही उपकरणमा भिडियो तयार हुँदैछ',compressed:'कम्प्रेस गरेपछि',original:'मूल फाइल',unchanged:'मूल फाइल जस्ताको तस्तै राखियो',duration:'६० देखि ९० सेकेन्डको भिडियो छान्नुहोस्।',missingTracks:'एउटा भिडियो ट्र्याक र एउटा अडियो ट्र्याक भएको फाइल छान्नुहोस्।',compressUnavailable:'यो उपकरणमा भिडियो तयार गर्न सकिएन। फेरि प्रयास गर्नुहोस्, फोटो एपमा कम्प्रेस गर्नुहोस्, पुनः रेकर्ड गर्नुहोस् वा भिडियोको लिङ्क राख्नुहोस्।',compressOversize:'तयार फाइल २० MB भन्दा ठूलो छ। सानो भिडियो छान्नुहोस् वा लिङ्क राख्नुहोस्।',prepared:'भिडियो अपलोड गर्न तयार छ। पहिले हेर्न सक्नुहुन्छ।',draftPolicy:'MP4 / MOV, ६०–९० सेकेन्ड। १०० MB सम्मको मूल फाइल छान्नुहोस्। आवश्यक परे यही उपकरणमा 720p र बढीमा 30 fps मा तयार गरिन्छ। अपलोडको सीमा २० MB हो।',preview:'अपलोडअघि पूर्वावलोकन'}
+};
+for(const language of Object.keys(words))Object.assign(words[language],compressionWords[language]);
 function t(key){const lang=document.documentElement.lang;return words[lang.startsWith('zh')?'zh':lang.startsWith('ne')?'ne':'en'][key];}
 function el(tag,text,cls){const item=document.createElement(tag);if(text)item.textContent=text;if(cls)item.className=cls;return item;}
 function error(code,status){const issue=new Error(code);issue.status=status;return issue;}
@@ -35,7 +41,50 @@ function player(container,url){
 }
 function acknowledged(state){return [...state.received].reduce((total,index)=>total+Math.min(state.chunkBytes,state.file.size-index*state.chunkBytes),0);}
 function progress(state,current=0){state.progress.max=state.file?.size||1;state.progress.value=state.file?Math.min(state.file.size,acknowledged(state)+current):0;}
-function controls(state){state.input.disabled=!state.editable||state.busy||state.cancelling||!!state.readyId;state.start.disabled=!state.editable||state.busy||state.cancelling||!state.file||!!state.readyId;state.pause.disabled=!state.busy;state.cancel.disabled=state.cancelling||(!state.receipt&&!state.busy&&!state.readyId);}
+function controls(state){
+ const unavailable=!state.editable||state.busy||state.cancelling||!!state.readyId;
+ state.input.disabled=unavailable||!!state.worker;
+ state.start.disabled=unavailable||!!state.worker||(!state.file&&!state.sourceFile);
+ state.pause.disabled=!state.busy;
+ state.cancel.disabled=state.cancelling||(!state.receipt&&!state.busy&&!state.readyId&&!state.worker&&!state.sourceFile);
+}
+function clearPreview(state){
+ if(!state.previewUrl)return;
+ state.previewVideo.removeAttribute('src');state.previewVideo.load();state.preview.hidden=true;
+ URL.revokeObjectURL(state.previewUrl);state.previewUrl=null;
+}
+function stopPreparation(state){
+ state.worker?.terminate();state.worker=null;
+}
+function showPreparedSize(state){
+ if(!state.file||!state.sourceFile)return;
+ const size=bytes=>new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:2}).format(bytes/1e6)+' MB';
+ state.sizes.textContent=state.file.size===state.sourceFile.size?t('unchanged')+' · '+size(state.file.size):
+  t('original')+' '+size(state.sourceFile.size)+' → '+t('compressed')+' '+size(state.file.size);
+}
+function prepareSelectedVideo(state){
+ if(state.worker||!state.sourceFile)return;
+ state.file=null;clearPreview(state);state.sizes.textContent='';
+ const file=state.sourceFile;
+ if(!/\.(mp4|mov)$/i.test(file.name)||file.size<=0||file.size>state.maxBytes){uploadStatus(state,'invalid');controls(state);return;}
+ let worker;
+ try{worker=new Worker(new URL('demo-media-compression-worker.js',document.baseURI),{type:'module'});}
+ catch{uploadStatus(state,'compressUnavailable');controls(state);return;}
+ state.worker=worker;
+ const failed=key=>{if(state.worker!==worker)return;stopPreparation(state);progress(state);uploadStatus(state,key);controls(state);};
+ worker.onerror=()=>failed('compressUnavailable');
+ worker.onmessage=({data})=>{
+  if(state.worker!==worker)return;
+  if(typeof data.progress==='number'){state.progress.value=Math.max(0,Math.min(1,data.progress));return;}
+  if(data.error){failed(data.error);return;}
+  if(!(data.file instanceof File)||data.file.size>state.maxUploadBytes){failed('compressOversize');return;}
+  stopPreparation(state);state.file=data.file;state.previewUrl=URL.createObjectURL(data.file);
+  state.previewVideo.src=state.previewUrl;state.preview.hidden=false;showPreparedSize(state);
+  progress(state);uploadStatus(state,state.receipt?'reselect':'prepared');controls(state);
+ };
+ state.progress.max=1;state.progress.value=0;uploadStatus(state,'preparing');controls(state);
+ worker.postMessage({file,maxBytes:state.maxUploadBytes});
+}
 function uploadStatus(state,key){state.status.dataset.uploadMessage=key;state.status.textContent=t(key);}
 function pause(state,message='paused'){state.operation=(state.operation||0)+1;state.paused=true;state.controller?.abort();state.xhr?.abort();state.busy=false;progress(state);uploadStatus(state,message);controls(state);}
 function chunk(state,index){return new Promise((resolve,reject)=>{
@@ -68,7 +117,8 @@ async function upload(state){
   let intent;
   if(state.receipt)intent=await api('status?'+new URLSearchParams({id:state.receipt.id}),undefined,state.controller.signal);
   else{
-   intent=await api('intents',{application_id:state.application,slot:state.position,expectedVersion:listing.version,bytes:state.file.size,contentType:state.file.type||(/\.mov$/i.test(state.file.name)?'video/quicktime':'video/mp4')},state.controller.signal);
+   const contentType=['video/mp4','video/quicktime'].includes(state.file.type)?state.file.type:/\.mov$/i.test(state.file.name)?'video/quicktime':'video/mp4';
+   intent=await api('intents',{application_id:state.application,slot:state.position,expectedVersion:listing.version,bytes:state.file.size,contentType},state.controller.signal);
    state.receipt={id:intent.id,fingerprint:selected};receiptSave(state.key,state.receipt);controls(state);
   }
   const expires=typeof intent.expires_at==='number'?intent.expires_at:Date.parse(intent.expires_at);
@@ -94,11 +144,11 @@ async function upload(state){
  }finally{if(operation===state.operation){state.busy=false;controls(state);}}
 }
 async function cancel(state){
- if(state.cancelling)return;pause(state);state.cancelling=true;controls(state);
+ if(state.cancelling)return;stopPreparation(state);pause(state);state.cancelling=true;controls(state);
  try{
   const id=state.readyId||state.receipt?.id;
   if(id)await api('cancel',{id});
-  receiptSave(state.key,null);state.receipt=null;state.readyId=null;state.file=null;state.input.value='';state.received.clear();progress(state);uploadStatus(state,'cancelled');
+  receiptSave(state.key,null);state.receipt=null;state.readyId=null;state.file=null;state.sourceFile=null;clearPreview(state);if(state.sizes)state.sizes.textContent='';state.input.value='';state.received.clear();progress(state);uploadStatus(state,'cancelled');
  }
  catch{uploadStatus(state,'failed');}finally{state.cancelling=false;controls(state);}
 }
@@ -115,7 +165,8 @@ async function buildSlot(data,slot,draft=false){
   const application=data.application_id;
   const key='ghv_demo_media_v1_'+(await hash(new TextEncoder().encode(application+':'+slot.position))).slice(0,24);
   const root=el('section',null,'demo-media-slot');root.dataset.songPosition=slot.position;
-  const policy=el('p',t('policy'),'minor');
+  const compress=draft&&Number.isSafeInteger(data.maxUploadBytes);
+  const policy=el('p',t(compress?'draftPolicy':'policy'),'minor');
   if(draft)root.append(policy);
   else{root.append(el('h4',slot.position+' · '+slot.song_title));player(root,slot.play_url);}
 
@@ -124,16 +175,27 @@ async function buildSlot(data,slot,draft=false){
   const actions=el('div',null,'demo-media-actions');
   const buttons=['start','pause','cancel'].map(name=>{const button=el('button',t(name),'btn btn-soft demo-media-'+name);button.type='button';actions.append(button);return button;});root.append(actions);
   const status=el('p',null,'demo-media-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);
-  const state={root,application,draft,position:slot.position,key,input,progress:bar,start:buttons[0],pause:buttons[1],cancel:buttons[2],status,editable:data.editable===true,maxBytes:Math.min(data.maxBytes||100000000,100000000),chunkBytes:data.chunkBytes||1048576,received:new Set(),receipt:slot.ready_id?null:receiptRead(key),readyId:slot.ready_id,busy:false,file:null};
+  const state={root,application,draft,maxUploadBytes:compress?data.maxUploadBytes:null,position:slot.position,key,input,progress:bar,start:buttons[0],pause:buttons[1],cancel:buttons[2],status,editable:data.editable===true,maxBytes:Math.min(data.maxBytes||100000000,100000000),chunkBytes:data.chunkBytes||1048576,received:new Set(),receipt:slot.ready_id?null:receiptRead(key),readyId:slot.ready_id,busy:false,file:null};
   if(slot.ready_id)receiptSave(key,null);
+  if(compress){
+   state.sizes=el('p',null,'demo-media-sizes');state.sizes.setAttribute('role','status');
+   state.preview=el('section',null,'demo-media-preview');state.preview.hidden=true;
+   state.previewTitle=el('h4',t('preview'));state.previewVideo=el('video');
+   state.previewVideo.controls=true;state.previewVideo.playsInline=true;state.previewVideo.preload='metadata';state.previewVideo.disablePictureInPicture=true;
+   state.preview.append(state.previewTitle,state.previewVideo);input.closest('label').after(state.sizes,state.preview);
+  }
   uploadStatus(state,state.readyId?'draftDone':state.receipt?'reselect':'ready');
   state.relocalize=()=>{
-   policy.textContent=t('policy');label.firstChild.textContent=t('choose');bar.setAttribute('aria-label',t('uploading'));
+   policy.textContent=t(compress?'draftPolicy':'policy');label.firstChild.textContent=t('choose');
+   if(compress){state.previewTitle.textContent=t('preview');showPreparedSize(state);}bar.setAttribute('aria-label',t('uploading'));
    ['start','pause','cancel'].forEach((name,index)=>{buttons[index].textContent=t(name);});
    uploadStatus(state,status.dataset.uploadMessage);
   };
-  input.onchange=()=>{state.file=input.files[0]||null;controls(state);};
-  buttons[0].onclick=()=>upload(state);buttons[1].onclick=()=>pause(state);buttons[2].onclick=()=>cancel(state);states.add(state);controls(state);
+  input.onchange=()=>{
+   if(compress){state.sourceFile=input.files[0]||null;prepareSelectedVideo(state);}
+   else{state.file=input.files[0]||null;controls(state);}
+  };
+  buttons[0].onclick=()=>state.file?upload(state):prepareSelectedVideo(state);buttons[1].onclick=()=>pause(state);buttons[2].onclick=()=>cancel(state);states.add(state);controls(state);
   return state;
 }
 async function mountDraft(form,reveal){
@@ -151,7 +213,7 @@ async function mountDraft(form,reveal){
   const panel=el('section',null,'demo-media demo-draft-source full');
   const actions=el('div',null,'demo-media-actions'),link=el('button',t('link'),'btn btn-soft'),file=el('button',t('file'),'btn btn-soft');
   for(const button of [link,file])button.type='button';
-  actions.append(link,file);panel.append(actions,state.root);label.before(panel);
+  actions.append(...(state.maxUploadBytes?[file,link]:[link,file]));panel.append(actions,state.root);label.before(panel);
   const relocalize=state.relocalize;
   state.relocalize=()=>{
    relocalize();link.textContent=t('link');file.textContent=t('file');
@@ -160,6 +222,7 @@ async function mountDraft(form,reveal){
   if(state.position===1)panel.prepend(el('p',t('chooseSource'),'minor demo-draft-help'));
   state.setMode=useFile=>{
    if(!useFile&&state.busy)pause(state);
+   if(!useFile&&state.worker){stopPreparation(state);uploadStatus(state,'paused');controls(state);}
    state.useFile=useFile;
    const inactive=label.closest('fieldset[hidden]')!==null;
    url.disabled=useFile;url.required=!useFile&&!inactive;label.hidden=useFile;state.root.hidden=!useFile;
@@ -167,7 +230,7 @@ async function mountDraft(form,reveal){
   };
   link.onclick=()=>state.setMode(false);file.onclick=()=>state.setMode(true);
   if(state.readyId||state.receipt)reveal(state.position);
-  state.setMode(!!(state.readyId||state.receipt));
+  state.setMode(!!(state.readyId||state.receipt||state.maxUploadBytes));
  }
  draftForms.set(form,fields);
 }
@@ -181,14 +244,14 @@ function removeDraftSlot(form,position){
  const state=(draftForms.get(form)||[]).find(item=>item.position===position);
  if(!state)return;
  state.setMode(false);
- if(state.readyId||state.receipt||state.busy)void cancel(state);
+ if(state.readyId||state.receipt||state.busy||state.sourceFile)void cancel(state);
 }
 function clearDraft(form,submitted=false){
  const fields=draftForms.get(form);
  if(!fields)return false;
  draftForms.delete(form);
  for(const state of fields){
-  state.setMode(false);
+  state.setMode(false);stopPreparation(state);clearPreview(state);
   state.root.closest('.demo-draft-source')?.remove();
   if(submitted)receiptSave(state.key,null);
  }
@@ -202,5 +265,5 @@ async function mountStaff(container,application,position){
  const panel=el('section',null,'demo-media');panel.append(el('h3',t('play')));player(panel,slot.play_url);if(panel.querySelector('video'))container.append(panel);
 }
 window.GHVDemoMedia=Object.freeze({mountMember,mountStaff,mountDraft,draftForSubmit,removeDraftSlot,clearDraft,draftRetry:()=>t('draftRetry')});
-if(local){window.addEventListener('ghv:languagechange',()=>{for(const state of states)if(state.draft)state.relocalize();});window.addEventListener('offline',()=>{for(const state of states)if(state.busy)pause(state,'offline');});new MutationObserver(()=>{for(const state of states)if(!state.root.isConnected){if(state.busy)pause(state);states.delete(state);}}).observe(document.documentElement,{childList:true,subtree:true});}
+if(local){window.addEventListener('ghv:languagechange',()=>{for(const state of states)if(state.draft)state.relocalize();});window.addEventListener('offline',()=>{for(const state of states)if(state.busy)pause(state,'offline');});new MutationObserver(()=>{for(const state of states)if(!state.root.isConnected){if(state.busy)pause(state);stopPreparation(state);clearPreview(state);states.delete(state);}}).observe(document.documentElement,{childList:true,subtree:true});}
 })();

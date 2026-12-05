@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "mediabunny": "1.66.5",
     "vite": "^8.3.2"
   },
   "dependencies": {

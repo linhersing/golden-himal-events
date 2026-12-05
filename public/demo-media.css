@@ -3,6 +3,8 @@
 .demo-draft-source [hidden]{display:none!important}
 .demo-draft-source button[aria-pressed=true]{outline:2px solid #8b681d;outline-offset:-3px}
 .demo-draft-source .demo-media-slot{margin-block-start:.75rem}
+.demo-media-sizes:empty{display:none}
+.demo-media-preview video{max-height:260px;border-radius:.5rem}
 .demo-media h3,.demo-media h4{margin-block:.25rem .75rem;overflow-wrap:anywhere}
 .demo-media-slot{padding-block:1rem;border-top:1px solid #dfd8c7;min-width:0}
 .demo-media label{display:block;font-weight:600}
