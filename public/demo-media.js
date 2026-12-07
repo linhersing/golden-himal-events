@@ -17,9 +17,9 @@ Object.assign(words.en,{link:'Use a video link',file:'Upload a video',draftDone:
 Object.assign(words.zh,{link:'使用影片連結',file:'直接上傳影片',draftDone:'影片已驗證。送出報名後，主辦方才能查看。',draftWait:'請先等選取的影片上傳並通過驗證，再送出報名。',draftRetry:'有影片尚無法確認。請檢查上傳狀態再試一次。',chooseSource:'每首請填寫歌曲名稱、原唱和語言。建議優先使用影片連結。若要從手機傳送檔案，請選「直接上傳影片」。'});
 Object.assign(words.ne,{link:'भिडियोको लिङ्क राख्नुहोस्',file:'भिडियो अपलोड गर्नुहोस्',draftDone:'भिडियो जाँच भयो। आयोजकलाई पठाउन आवेदन बुझाउनुहोस्।',draftWait:'आवेदन बुझाउनुअघि छानेको भिडियो अपलोड र जाँच पूरा गर्नुहोस्।',draftRetry:'छानेको भिडियो पुष्टि हुन सकेन। अपलोड जाँच गरी फेरि प्रयास गर्नुहोस्।',chooseSource:'हरेक गीतको शीर्षक, मूल गायक र भाषा भर्नुहोस्। भिडियोको लिङ्क राख्न सिफारिस गरिन्छ। फोनबाट फाइल पठाउन भिडियो अपलोड गर्ने विकल्प छान्नुहोस्।'});
 const compressionWords={
- en:{preparing:'Preparing video on this device',compressed:'Compressed',original:'Original',unchanged:'Original file kept',duration:'Choose a video between 60 and 90 seconds.',missingTracks:'Choose a video with one picture track and one audio track.',compressUnavailable:'This device could not prepare the video. Try again, compress it in your photo app, record it again, or use a video link.',compressOversize:'The prepared file exceeds 20 MB. Try a smaller recording or use a video link.',prepared:'Video is ready to upload. You can preview it first.',draftPolicy:'MP4 / MOV · 60–90 seconds. Select up to 100 MB. If needed, your device prepares a 720p, up to 30 fps video (20 MB maximum).',preview:'Preview before upload'},
- zh:{preparing:'正在這部裝置準備影片',compressed:'壓縮後',original:'原始檔',unchanged:'已保留原始檔',duration:'請選擇 60–90 秒的影片。',missingTracks:'請選擇含一個影像軌和一個音軌的影片。',compressUnavailable:'這部裝置無法準備影片。可再試一次、先用相簿壓縮、重新錄製，或改用影片連結。',compressOversize:'準備後仍超過 20 MB。請試用較小的影片，或改用影片連結。',prepared:'影片已準備好，可以先預覽再上傳。',draftPolicy:'MP4／MOV，60–90 秒。原始檔可選到 100 MB。需要時會在裝置壓縮至 720p、最高 30 fps，送出檔案上限 20 MB。',preview:'上傳前預覽'},
- ne:{preparing:'यही उपकरणमा भिडियो तयार हुँदैछ',compressed:'कम्प्रेस गरेपछि',original:'मूल फाइल',unchanged:'मूल फाइल जस्ताको तस्तै राखियो',duration:'६० देखि ९० सेकेन्डको भिडियो छान्नुहोस्।',missingTracks:'एउटा भिडियो ट्र्याक र एउटा अडियो ट्र्याक भएको फाइल छान्नुहोस्।',compressUnavailable:'यो उपकरणमा भिडियो तयार गर्न सकिएन। फेरि प्रयास गर्नुहोस्, फोटो एपमा कम्प्रेस गर्नुहोस्, पुनः रेकर्ड गर्नुहोस् वा भिडियोको लिङ्क राख्नुहोस्।',compressOversize:'तयार फाइल २० MB भन्दा ठूलो छ। सानो भिडियो छान्नुहोस् वा लिङ्क राख्नुहोस्।',prepared:'भिडियो अपलोड गर्न तयार छ। पहिले हेर्न सक्नुहुन्छ।',draftPolicy:'MP4 / MOV, ६०–९० सेकेन्ड। १०० MB सम्मको मूल फाइल छान्नुहोस्। आवश्यक परे यही उपकरणमा 720p र बढीमा 30 fps मा तयार गरिन्छ। अपलोडको सीमा २० MB हो।',preview:'अपलोडअघि पूर्वावलोकन'}
+ en:{preparing:'Preparing video on this device',compressed:'Compressed',original:'Original',unchanged:'Original file kept',duration:'Choose a video at least 60 seconds long.',trimReady:'This preview keeps the first 90 seconds. Upload this clip if you want to use it.',trimUse:'Upload this clip',missingTracks:'Choose a video with one picture track and one audio track.',compressUnavailable:'This device could not prepare the video. Try again, compress it in your photo app, record it again, or use a video link.',compressOversize:'The prepared file exceeds 20 MB. Try a smaller recording or use a video link.',prepared:'Video is ready. Starting upload…',draftPolicy:'MP4 / MOV · 60–90 seconds · original file up to 100 MB. We compress automatically when needed (20 MB upload limit). Longer videos show a preview of the first 90 seconds before upload.',preview:'Preview before upload'},
+ zh:{preparing:'正在這部裝置準備影片',compressed:'壓縮後',original:'原始檔',unchanged:'已保留原始檔',duration:'請選擇至少 60 秒的影片。',trimReady:'這是保留的前 90 秒。確認後，按「上傳這段影片」。',trimUse:'上傳這段影片',missingTracks:'請選擇含一個影像軌和一個音軌的影片。',compressUnavailable:'這部裝置無法準備影片。可再試一次、先用相簿壓縮、重新錄製，或改用影片連結。',compressOversize:'準備後仍超過 20 MB。請試用較小的影片，或改用影片連結。',prepared:'影片已準備好，正在開始上傳…',draftPolicy:'MP4／MOV，60–90 秒，原始檔最多 100 MB。系統會視需要自動壓縮，單支上傳上限 20 MB。超過 90 秒會先預覽前 90 秒。',preview:'上傳前預覽'},
+ ne:{preparing:'यही उपकरणमा भिडियो तयार हुँदैछ',compressed:'कम्प्रेस गरेपछि',original:'मूल फाइल',unchanged:'मूल फाइल जस्ताको तस्तै राखियो',duration:'कम्तीमा ६० सेकेन्डको भिडियो छान्नुहोस्।',trimReady:'पूर्वावलोकनमा सुरुको ९० सेकेन्ड राखिएको छ। यो अंश ठीक भए अपलोड गर्नुहोस्।',trimUse:'यो अंश अपलोड गर्नुहोस्',missingTracks:'एउटा भिडियो ट्र्याक र एउटा अडियो ट्र्याक भएको फाइल छान्नुहोस्।',compressUnavailable:'यो उपकरणमा भिडियो तयार गर्न सकिएन। फेरि प्रयास गर्नुहोस्, फोटो एपमा कम्प्रेस गर्नुहोस्, पुनः रेकर्ड गर्नुहोस् वा भिडियोको लिङ्क राख्नुहोस्।',compressOversize:'तयार फाइल २० MB भन्दा ठूलो छ। सानो भिडियो छान्नुहोस् वा लिङ्क राख्नुहोस्।',prepared:'भिडियो तयार भयो। अपलोड सुरु हुँदैछ…',draftPolicy:'MP4 / MOV, ६०–९० सेकेन्ड। मूल फाइल बढीमा १०० MB हुन सक्छ। आवश्यक परे स्वतः कम्प्रेस हुन्छ र अपलोडको सीमा २० MB हो। लामो भिडियोको सुरुको ९० सेकेन्ड पहिले हेर्न सकिन्छ।',preview:'अपलोडअघि पूर्वावलोकन'}
 };
 for(const language of Object.keys(words))Object.assign(words[language],compressionWords[language]);
 function t(key){const lang=document.documentElement.lang;return words[lang.startsWith('zh')?'zh':lang.startsWith('ne')?'ne':'en'][key];}
@@ -45,6 +45,10 @@ function controls(state){
  const unavailable=!state.editable||state.busy||state.cancelling||!!state.readyId;
  state.input.disabled=unavailable||!!state.worker;
  state.start.disabled=unavailable||!!state.worker||(!state.file&&!state.sourceFile);
+ if(state.maxUploadBytes){
+  state.start.textContent=t(state.trimPending?'trimUse':'start');
+  state.start.hidden=Boolean(state.busy||state.worker||state.readyId||(!state.file&&!state.sourceFile));
+ }
  state.pause.disabled=!state.busy;
  state.cancel.disabled=state.cancelling||(!state.receipt&&!state.busy&&!state.readyId&&!state.worker&&!state.sourceFile);
 }
@@ -64,7 +68,7 @@ function showPreparedSize(state){
 }
 function prepareSelectedVideo(state){
  if(state.worker||!state.sourceFile)return;
- state.file=null;clearPreview(state);state.sizes.textContent='';
+ state.file=null;state.trimPending=false;clearPreview(state);state.sizes.textContent='';
  const file=state.sourceFile;
  if(!/\.(mp4|mov)$/i.test(file.name)||file.size<=0||file.size>state.maxBytes){uploadStatus(state,'invalid');controls(state);return;}
  let worker;
@@ -78,9 +82,14 @@ function prepareSelectedVideo(state){
   if(typeof data.progress==='number'){state.progress.value=Math.max(0,Math.min(1,data.progress));return;}
   if(data.error){failed(data.error);return;}
   if(!(data.file instanceof File)||data.file.size>state.maxUploadBytes){failed('compressOversize');return;}
-  stopPreparation(state);state.file=data.file;state.previewUrl=URL.createObjectURL(data.file);
-  state.previewVideo.src=state.previewUrl;state.preview.hidden=false;showPreparedSize(state);
-  progress(state);uploadStatus(state,state.receipt?'reselect':'prepared');controls(state);
+  stopPreparation(state);state.file=data.file;state.trimPending=data.trimmed===true;
+  if(state.trimPending){
+   state.previewUrl=URL.createObjectURL(data.file);
+   state.previewVideo.src=state.previewUrl;state.preview.hidden=false;
+  }
+  showPreparedSize(state);progress(state);
+  uploadStatus(state,state.trimPending?'trimReady':navigator.onLine===false?'offline':'prepared');controls(state);
+  if(!state.trimPending&&state.useFile&&state.root.isConnected&&navigator.onLine!==false)void upload(state);
  };
  state.progress.max=1;state.progress.value=0;uploadStatus(state,'preparing');controls(state);
  worker.postMessage({file,maxBytes:state.maxUploadBytes});
@@ -106,7 +115,7 @@ async function sendChunk(state,index){
  }
 }
 async function upload(state){
- if(state.busy||!state.file||!state.editable)return;state.busy=true;state.paused=false;state.controller=new AbortController();controls(state);
+ if(state.busy||!state.file||!state.editable)return;state.trimPending=false;state.busy=true;state.paused=false;state.controller=new AbortController();controls(state);
  const operation=state.operation=(state.operation||0)+1,signal=state.controller.signal;
  try{
   if(!/\.(mp4|mov)$/i.test(state.file.name)||state.file.size<=0||state.file.size>state.maxBytes)throw error('invalid');
@@ -134,6 +143,7 @@ async function upload(state){
   const complete=await api('complete',{id:state.receipt.id},state.controller.signal);
   if(state.draft&&complete.status!=='ready')throw error('request_failed');
   if(state.draft)state.readyId=complete.id;
+  clearPreview(state);
   receiptSave(state.key,null);state.receipt=null;uploadStatus(state,state.draft?'draftDone':'done');player(state.root,complete.play_url);
  }catch(issue){
   if(operation===state.operation&&!state.paused){
@@ -148,7 +158,7 @@ async function cancel(state){
  try{
   const id=state.readyId||state.receipt?.id;
   if(id)await api('cancel',{id});
-  receiptSave(state.key,null);state.receipt=null;state.readyId=null;state.file=null;state.sourceFile=null;clearPreview(state);if(state.sizes)state.sizes.textContent='';state.input.value='';state.received.clear();progress(state);uploadStatus(state,'cancelled');
+  receiptSave(state.key,null);state.receipt=null;state.readyId=null;state.file=null;state.sourceFile=null;state.trimPending=false;clearPreview(state);if(state.sizes)state.sizes.textContent='';state.input.value='';state.received.clear();progress(state);uploadStatus(state,'cancelled');
  }
  catch{uploadStatus(state,'failed');}finally{state.cancelling=false;controls(state);}
 }
@@ -188,7 +198,7 @@ async function buildSlot(data,slot,draft=false){
   state.relocalize=()=>{
    policy.textContent=t(compress?'draftPolicy':'policy');label.firstChild.textContent=t('choose');
    if(compress){state.previewTitle.textContent=t('preview');showPreparedSize(state);}bar.setAttribute('aria-label',t('uploading'));
-   ['start','pause','cancel'].forEach((name,index)=>{buttons[index].textContent=t(name);});
+   ['start','pause','cancel'].forEach((name,index)=>{buttons[index].textContent=t(name);});controls(state);
    uploadStatus(state,status.dataset.uploadMessage);
   };
   input.onchange=()=>{

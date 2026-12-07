@@ -126,7 +126,9 @@ export function createLocalMediaInspector({ ffmpegPath, ffprobePath, tempRoot = 
       const contentType = await validateContainer(file, bytes, expectedType);
       await file.close(); file = undefined;
       if (!ffmpegPath || !ffprobePath || !isAbsolute(ffmpegPath) || !isAbsolute(ffprobePath)) fail('inspector_unavailable', 503);
-      const inputArgs = ['-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-use_absolute_path', '0'];
+      // Browser-trimmed MP4 may need a longer probe to identify its video pixel format.
+      const inputArgs = ['-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-use_absolute_path', '0',
+        '-analyzeduration', '15000000', '-probesize', '5000000'];
       const probe = await subprocess(ffprobePath, ['-v', 'error', '-max_alloc', '134217728', ...inputArgs, '-show_format', '-show_streams', '-of', 'json', filename], processTimeout, request.signal);
       if (probe.code !== 0 || probe.stderr.trim()) fail('media_probe_failed');
       let metadata;

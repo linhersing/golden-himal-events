@@ -10,10 +10,17 @@ import {authorize} from './drive-oauth-poc-20261205.mjs';
 
 const deps=resolve(process.argv[2]);
 const largeSample=process.env.GHV_MEDIA_OVERSIZE;
+const focused=process.env.GHV_MEDIA_FOCUSED==='true';
+const expectsTrim=process.env.GHV_MEDIA_EXPECT_TRIM==='true';
 const evidence=process.env.GHV_MEDIA_EVIDENCE?resolve(process.env.GHV_MEDIA_EVIDENCE):null;
 const execute=promisify(execFile);
 if(evidence)await mkdir(evidence,{recursive:true});
-const inspector=process.env.GHV_MEDIA_MP4&&createLocalMediaInspector({ffmpegPath:process.env.GHV_FFMPEG,ffprobePath:process.env.GHV_FFPROBE});
+const probeMedia=process.env.GHV_MEDIA_MP4&&createLocalMediaInspector({ffmpegPath:process.env.GHV_FFMPEG,ffprobePath:process.env.GHV_FFPROBE});
+const inspector=focused&&probeMedia ? async request=>{
+ const result=await probeMedia(request);
+ console.log('TEST media inspection:',result.status,await result.clone().json());
+ return result;
+} : probeMedia;
 const liveDrive=process.env.GHV_ISOLATED_DRIVE_CONFIRM==='SYNTHETIC_BROWSER_ONLY';
 let demoDrive;
 if(liveDrive){
@@ -63,7 +70,7 @@ const api=(role,route,body)=>test.fetchFor(role,media+route,body);
 const submit=(role,body)=>test.fetchFor(role,'/api/e2e/applications',body);
 const read=async(result,status)=>{assert.equal(result.status,status,JSON.stringify(result.data));return result.data};
 try{
- if(!liveDrive){
+ if(!liveDrive&&!focused){
  const draft=await read(await api(first,'draft',{}),201);
  assert.equal((await api(first,'draft',{})).data.application_id,draft.application_id);
  assert.equal((await api('organizer','list?application_id='+draft.application_id)).status,404);
@@ -187,22 +194,44 @@ try{
   const picker=source.locator('input[type=file]');
   if(largeSample){
    const sizes=source.locator('.demo-media-sizes'),preview=source.locator('.demo-media-preview video');
-   await picker.setInputFiles(process.env.GHV_MEDIA_MP4);
-   await expect(sizes).toContainText('Original file kept',{timeout:30000});
+   const uploadStatus=source.locator('.demo-media-status');
+   if(focused){
+    await picker.setInputFiles(process.env.GHV_MEDIA_MP4);
+    await expect(sizes).toContainText('Original file kept',{timeout:30000});
+    await expect(uploadStatus).toContainText('Video checked',{timeout:60000});
+    await expect(preview).toBeHidden();
+    if(evidence)await source.screenshot({path:resolve(evidence,'01-auto-upload.png')});
+    await source.locator('.demo-media-cancel').click();
+    await expect(uploadStatus).toContainText('Cancelled');
+   }
    await picker.setInputFiles(largeSample);
    await expect(sizes).toContainText('Compressed',{timeout:180000});
-   await expect(preview).toBeVisible();
-   await preview.evaluate(async video=>{video.muted=true;await video.play();});
-   await expect.poll(()=>preview.evaluate(video=>video.currentTime),{timeout:10000}).toBeGreaterThan(.2);
-   await preview.evaluate(video=>video.pause());
+   if(expectsTrim){
+    await expect(preview).toBeVisible();
+    await expect.poll(()=>preview.evaluate(video=>video.duration),{timeout:15000}).toBeGreaterThan(89);
+    assert(await preview.evaluate(video=>video.duration)<=90);
+    await expect(uploadStatus).toContainText('first 90 seconds');
+    assert.equal((await test.db.prepare("SELECT count(*) n FROM e2e_demo_media_intents WHERE status IN ('pending','checking','ready')").first()).n,0);
+    await preview.evaluate(async video=>{video.muted=true;await video.play();});
+    await expect.poll(()=>preview.evaluate(video=>video.currentTime),{timeout:10000}).toBeGreaterThan(.2);
+    await preview.evaluate(video=>video.pause());
+   }else await expect(preview).toBeHidden();
    if(evidence){
     await page.getByRole('button',{name:'中文',exact:true}).click();
     await expect(sizes).toContainText('壓縮後');
     await source.screenshot({path:resolve(evidence,'01-mobile-compression.png')});
     await page.getByRole('button',{name:'EN',exact:true}).click();
    }
-  }else await picker.setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
-  await source.locator('.demo-media-start').click();
+   if(expectsTrim){
+    const validation=page.waitForResponse(response=>response.url().endsWith('/api/e2e/demo-media/complete'));
+    await source.getByRole('button',{name:'Upload this clip',exact:true}).click();
+    const result=await validation;
+    assert.equal(result.status(),200,await result.text());
+   }
+  }else{
+   await picker.setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
+   await source.locator('.demo-media-start').click();
+  }
   await expect(source.locator('.demo-media-status')).toContainText('Video checked',{timeout:liveDrive?120000:60000});
   assert(disconnected);
   const before=await read(await submit(third),200);assert.equal(before.applications.length,0);
@@ -258,16 +287,30 @@ try{
    assert(bytes.length<original.length&&bytes.length<=20_000_000);
    const output=resolve(evidence,'synthetic-mobile-readback.mp4');
    await writeFile(output,bytes);
-   const audioChecksum=async file=>(await execute(process.env.GHV_FFMPEG,['-v','error','-i',file,'-map','0:a:0','-c:a','copy','-f','hash','-hash','sha256','-'],{windowsHide:true})).stdout.trim();
-   assert.equal(await audioChecksum(output),await audioChecksum(largeSample));
+   if(expectsTrim){
+    // The clip omits AAC preroll packets, so compare payloads in the retained interval.
+    const packets=async file=>JSON.parse((await execute(process.env.GHV_FFPROBE,[
+     '-v','error','-select_streams','a:0','-read_intervals','%+#128','-show_packets','-show_data_hash','sha256',
+     '-show_entries','packet=data_hash','-of','json',file
+    ],{windowsHide:true})).stdout).packets.map(packet=>packet.data_hash);
+    const [originalPackets,trimmedPackets]=await Promise.all([packets(largeSample),packets(output)]);
+    const first=originalPackets.indexOf(trimmedPackets[0]);
+    assert(first>=0);
+    assert.deepEqual(trimmedPackets.slice(0,64),originalPackets.slice(first,first+64));
+   }else{
+    const audioChecksum=async file=>(await execute(process.env.GHV_FFMPEG,['-v','error','-i',file,'-map','0:a:0','-c:a','copy',
+     '-f','hash','-hash','sha256','-'],{windowsHide:true})).stdout.trim();
+    assert.equal(await audioChecksum(output),await audioChecksum(largeSample));
+   }
    const probe=async file=>JSON.parse((await execute(process.env.GHV_FFPROBE,['-v','error','-show_entries','format=duration:stream=codec_name,width,height,avg_frame_rate','-of','json',file],{windowsHide:true})).stdout);
    const sourceProbe=await probe(largeSample),resultProbe=await probe(output);
    const duration=Number(resultProbe.format.duration),videoTrack=resultProbe.streams.find(track=>track.codec_name==='h264');
-   assert(Math.abs(duration-Number(sourceProbe.format.duration))<.1);
+   if(expectsTrim){assert(Number(sourceProbe.format.duration)>90);assert(duration>89&&duration<=90);}
+   else assert(Math.abs(duration-Number(sourceProbe.format.duration))<.1);
    assert(Math.max(videoTrack.width,videoTrack.height)<=1280&&Math.min(videoTrack.width,videoTrack.height)<=720);
    const originalTrack=sourceProbe.streams.find(track=>track.codec_name==='h264');
    assert.equal(videoTrack.width>videoTrack.height,originalTrack.width>originalTrack.height);
-   console.log(JSON.stringify({originalBytes:original.length,uploadedBytes:bytes.length,duration,width:videoTrack.width,height:videoTrack.height,fps:videoTrack.avg_frame_rate,originalAacPreserved:true}));
+   console.log(JSON.stringify({originalBytes:original.length,uploadedBytes:bytes.length,duration,width:videoTrack.width,height:videoTrack.height,fps:videoTrack.avg_frame_rate,originalAacPreserved:true,trimmed:expectsTrim}));
   }
   if(liveDrive){
    const storage=await test.db.prepare(`SELECT i.id,i.drive_file_id,i.drive_folder_id,i.bytes FROM e2e_demo_media_intents i

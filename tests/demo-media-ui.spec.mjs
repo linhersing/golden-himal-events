@@ -194,3 +194,60 @@ test('new compressed-video drafts recommend links and retain completed uploads',
  await first.getByRole('button').first().click();
  await expect(page.locator('[name="demo_url"]')).toBeVisible();
 });
+
+
+
+test('draft videos upload automatically within the limit and require confirmation after trimming', async ({page}) => {
+ const submitted=[];
+ const data={ok:true,enabled:true,application_id:'APP-TRIM',editable:true,version:0,maxBytes:100_000_000,maxUploadBytes:20_000_000,
+  slots:[{position:1},{position:2},{position:3}]};
+ await page.route('**/demo-media-trim-harness',route=>route.fulfill({contentType:'text/html',body:`
+  <!doctype html><html lang="en"><body><form>
+  <label>Song 1 <input name="demo_url" type="url"></label>
+  <label>Song 2 <input name="demo_2_url" type="url"></label>
+  <label>Song 3 <input name="demo_3_url" type="url"></label>
+  </form><script src="/demo-media.js"></script>
+  <script>window.GHVDemoMedia.mountDraft(document.querySelector('form'),()=>{});</script></body></html>`}));
+ await page.route('**/demo-media-compression-worker.js',route=>route.fulfill({contentType:'text/javascript',body:`
+  self.onmessage=({data:{file}})=>{
+   if(file.name.startsWith('short')){self.postMessage({error:'duration'});return;}
+   const trimmed=file.name.startsWith('long');
+   self.postMessage({file,trimmed});
+  };
+ `}));
+ await page.route('**/api/e2e/demo-media/**',async route=>{
+  const {pathname}=new URL(route.request().url());
+  if (pathname.endsWith('/intents')) {
+   const intent=route.request().postDataJSON();
+   submitted.push(intent.slot);
+   return route.fulfill({json:{ok:true,id:'test-'+intent.slot,bytes:intent.bytes,received:[],chunkBytes,expires_at:Date.now()+120000}});
+  }
+  if (pathname.endsWith('/complete')) return route.fulfill({json:{ok:true,id:route.request().postDataJSON().id,status:'ready'}});
+  return route.fulfill({json:data});
+ });
+ await page.goto('/demo-media-trim-harness');
+ const songs=page.locator('.demo-draft-source');
+ const select=async(position,name)=>{
+  const song=songs.nth(position);
+  await song.getByRole('button',{name:'Upload a video',exact:true}).click();
+  await song.locator('input[type=file]').setInputFiles({name,mimeType:'video/mp4',buffer:Buffer.from([1,2,3])});
+  return song;
+ };
+
+ const short=await select(0,'short.mp4');
+ await expect(short.getByRole('status').last()).toContainText('at least 60 seconds');
+ expect(submitted).toEqual([]);
+
+ const ordinary=await select(1,'ordinary.mp4');
+ await expect(ordinary.getByRole('status').last()).toContainText('Video checked');
+ await expect(ordinary.locator('.demo-media-preview')).toBeHidden();
+ expect(submitted).toEqual([2]);
+
+ const long=await select(2,'long.mp4');
+ await expect(long.locator('.demo-media-preview')).toBeVisible();
+ await expect(long.getByRole('status').last()).toContainText('first 90 seconds');
+ expect(submitted).toEqual([2]);
+ await long.getByRole('button',{name:'Upload this clip',exact:true}).click();
+ await expect(long.getByRole('status').last()).toContainText('Video checked');
+ expect(submitted).toEqual([2,3]);
+});
