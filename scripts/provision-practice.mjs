@@ -2,11 +2,13 @@
 // No runtime DDL; no token or raw CLI error output; no legacy database operations.
 import {spawnSync} from 'node:child_process';
 import {writeFileSync,mkdirSync} from 'node:fs';
+import {readOnlyD1Command} from './read-only-d1-command.mjs';
 if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-site'){
  console.log('Practice provisioning SKIPPED: not the trusted deployment build.');
 }else{
- const evidence={revision:process.env.WORKERS_CI_COMMIT_SHA||null,status:'BLOCKED',database:'E2E_DB'};
- const run=args=>{const r=spawnSync('npx',['--yes','wrangler@4.156.0',...args],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});if(r.status!==0)throw Error('cloudflare_permission_or_command_unavailable');if(args.includes('--file'))return null;try{return JSON.parse(r.stdout)}catch{throw Error('cloudflare_evidence_unreadable')}};
+ const verifyOnly=process.argv.includes('--verify-only');
+ const evidence={revision:process.env.WORKERS_CI_COMMIT_SHA||null,status:'BLOCKED',database:'E2E_DB',...(verifyOnly?{mode:'verify_only'}:{})};
+ const run=args=>{if(verifyOnly&&!readOnlyD1Command(args))throw Error('read_only_release_write_refused');const r=spawnSync('npx',['--yes','wrangler@4.156.0',...args],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});if(r.status!==0)throw Error('cloudflare_permission_or_command_unavailable');if(args.includes('--file'))return null;try{return JSON.parse(r.stdout)}catch{throw Error('cloudflare_evidence_unreadable')}};
  const rows=value=>{if(Array.isArray(value)){for(const x of value){const r=rows(x);if(r)return r}}if(value&&Array.isArray(value.results))return value.results;return null;};
  const bookmark=value=>{if(value&&typeof value==='object'){if(typeof value.bookmark==='string')return value.bookmark;for(const x of Object.values(value)){const b=bookmark(x);if(b)return b}}return null;};
  const query=sql=>{const value=run(['d1','execute','E2E_DB','--remote','--command',sql,'--json']);const result=rows(value);if(!result?.length)throw Error('cloudflare_count_evidence_unavailable');return result[0]};
@@ -17,8 +19,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   if(!evidence.bookmark)throw Error('restore_bookmark_unavailable');
   evidence.phase='before_counts';evidence.before=query(counts);
   evidence.competition_before=query(competition);
-  evidence.phase='additive_migration';
-  for(const file of [
+  evidence.phase=verifyOnly?'schema_verification':'additive_migration';
+  if(!verifyOnly)for(const file of [
    '1002_private_practice_ONLY.sql',
    '1004_self_service_signup_STAGING_ONLY.sql',
    '1007_test_application_approval_STAGING_ONLY.sql',
@@ -41,9 +43,9 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   const contactRows="SELECT COUNT(*) AS n FROM e2e_muse_audition_details";
   const contactColumn="SELECT COUNT(*) AS n FROM pragma_table_info('e2e_muse_audition_details') WHERE name='contact_handle'";
   evidence.contact_before=Number(query(contactTable).n)===1?Number(query(contactRows).n):0;
-  evidence.phase='contact_migration';
-  run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1013_muse_audition_details_STAGING_ONLY.sql','--yes','--json']);
-  if(Number(query(contactColumn).n)!==1)
+  evidence.phase=verifyOnly?'contact_schema_verification':'contact_migration';
+  if(!verifyOnly)run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1013_muse_audition_details_STAGING_ONLY.sql','--yes','--json']);
+  if(!verifyOnly&&Number(query(contactColumn).n)!==1)
    run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1015_muse_contact_handle_STAGING_ONLY.sql','--yes','--json']);
   evidence.contact_after=Number(query(contactRows).n);
   evidence.contact_schema_ready=Number(query(contactColumn).n)===1;
@@ -76,6 +78,6 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   evidence.status='PASS';evidence.phase='complete';
  }catch(e){evidence.reason=e.message;}
  mkdirSync('dist',{recursive:true});writeFileSync('dist/practice-build.json',JSON.stringify(evidence));
- console.log('Practice remote provisioning evidence: '+JSON.stringify(evidence));
+ console.log((verifyOnly?'Practice read-only release evidence: ':'Practice remote provisioning evidence: ')+JSON.stringify(evidence));
  if(evidence.status!=='PASS')throw Error('E2E_D1 rollout stopped: '+evidence.reason);
 }
