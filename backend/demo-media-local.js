@@ -133,7 +133,7 @@ async function retireSuperseded(env,actor){
   AND NOT EXISTS(SELECT 1 FROM e2e_demo_media_drafts d WHERE d.id=i.application_id AND ${openDraftSQL}) LIMIT 5`).bind(actor.id,Date.now()).all()).results||[];
  for(const i of rows){
   try{
-   if(i.drive_file_id)await discardTestDriveAsset(env,i);
+   if(i.drive_file_id&&!await discardTestDriveAsset(env,i))continue;
    await env.DEMO_MEDIA.delete(i.object_key);
    await env.DB.prepare("UPDATE e2e_demo_media_intents SET status='cancelled',storage_cleared=1 WHERE id=? AND status='ready' AND NOT EXISTS(SELECT 1 FROM e2e_demo_media_attachments WHERE intent_id=?)").bind(i.id,i.id).run();
    await env.DB.prepare('DELETE FROM e2e_demo_media_chunks WHERE intent_id=?').bind(i.id).run();
@@ -146,7 +146,7 @@ export async function discardLocalDemoMedia(env,id){
  // clean its late result here without touching any successor's ready object.
  const i=await env.DB.prepare("SELECT * FROM e2e_demo_media_intents WHERE id=? AND status IN ('cancelled','rejected')").bind(id).first();
  if(!i)return false;
- if(i.drive_file_id)await discardTestDriveAsset(env,i);
+ if(i.drive_file_id&&!await discardTestDriveAsset(env,i))return false;
  let cursor;
  do{
   const page=await env.DEMO_MEDIA.list({prefix:i.object_key+'/',limit:1000,...(cursor?{cursor}:{})});
@@ -307,7 +307,7 @@ async function complete(env,actor,id){
   const time=Date.now();
   if(app.is_draft){
    const archive=Boolean(i.drive_file_id)||(compressionEnabled(env)&&testDriveEnabled(env));
-   if(archive)await archiveTestDriveMedia(env,i,chunks,token,DEMO_CHUNK_BYTES);
+   if(archive)await archiveTestDriveMedia(env,i,chunks,token,DEMO_CHUNK_BYTES,now+180000);
    const ready=await env.DB.prepare(`UPDATE e2e_demo_media_intents AS i SET status='ready',draft_duration_seconds=?,lease_token=NULL,lease_until=NULL
     WHERE i.id=? AND i.lease_token=? AND i.status='checking' AND i.expires_at>?
     AND EXISTS(SELECT 1 FROM e2e_demo_media_drafts d WHERE d.id=i.application_id AND d.account_id=i.account_id AND ${openDraftSQL})`)

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { isolatedStaffRuntime } from '../tests/fixtures/staff-workerd.mjs';
+import worker from '../backend/staging-registration-worker.js';
 
 const fixture = new Uint8Array(1_048_576 + 13).map((_, index) => index % 239);
 const folder = 'GHV_FICTIONAL_FOLDER';
 const email = 'golden-drive-test@example.invalid';
-const fileId = 'GHV_FICTIONAL_FILE';
+let fileId = 'GHV_FICTIONAL_FILE';
 const sessions = new Map();
-let meta, content, probes = 0, dropped = false;
+let meta, content, probes = 0, dropped = false, recycleCalls=0;
 const json = (data, status = 200) => Response.json(data, { status });
 const drive = async request => {
  const url = new URL(request.url);
@@ -40,6 +41,13 @@ const drive = async request => {
  if (url.pathname.endsWith('/'+fileId)) {
   if (!meta) return json({},404);
   if (request.method==='DELETE') { meta=null; content=null; return new Response(null,{status:204}); }
+  if (request.method==='PATCH') {
+   assert.deepEqual(await request.json(),{trashed:true});
+   recycleCalls++;
+   if(recycleCalls===1)return json({},503);
+   meta.trashed=true;
+   return json(meta);
+  }
   if (url.searchParams.get('alt')!=='media') return json(meta);
   const range=request.headers.get('Range');
   const [,first,last]=range?/^bytes=(\d+)-(\d+)$/.exec(range):[null,0,content.length-1];
@@ -52,7 +60,7 @@ const drive = async request => {
  return json({},404);
 };
 const runtime=await isolatedStaffRuntime(resolve('.'),resolve(process.argv[2]),undefined,{
- demoMedia:true,demoCompression:true,publicMemberCount:2,age:true,
+ demoMedia:true,demoCompression:true,publicMemberCount:4,age:true,
  demoDrive:{folder,email,accessToken:'fictional',fetch:drive},
  mediaInspector:async request=>json({ok:true,bytes:(await request.arrayBuffer()).byteLength,contentType:'video/mp4',
   durationSeconds:75,width:1280,height:720,frameRate:30,audioTracks:1,scanPassed:true,playable:true})
@@ -96,5 +104,67 @@ try {
  assert.deepEqual(new Uint8Array(await playback.arrayBuffer()),fixture.subarray(8,32));
  meta.shared=true;
  assert.equal((await request('organizer','play?id='+id)).status,503);
- console.log('PASS isolated Drive resume, private readback, atomic registration, draft privacy and role playback');
+ meta.shared=false;
+ const application_id=draft.application_id;
+ assert.equal((await runtime.fetchFor(other,'/api/e2e/withdraw-entry',{application_id})).status,404);
+ assert.equal(recycleCalls,0);
+ assert.equal((await runtime.fetchFor(member,'/api/e2e/withdraw-entry',{application_id})).status,200);
+ assert.equal((await request('organizer','play?id='+id)).status,404);
+ assert.equal(recycleCalls,1);
+ assert.equal(meta.trashed,false);
+ const pending=()=>runtime.db.prepare('SELECT completed_at FROM e2e_demo_media_drive_recycle WHERE intent_id=?').bind(id).first();
+ assert.equal((await pending()).completed_at,null);
+ await runtime.db.prepare('UPDATE e2e_demo_media_drive_recycle SET next_attempt_at=0 WHERE intent_id=?').bind(id).run();
+ await worker.scheduled({scheduledTime:Date.now()},{
+  E2E_DB:runtime.db,DEMO_TEST_DRIVE_FOLDER:folder,DEMO_TEST_DRIVE_TOKEN:'fictional',
+  DEMO_TEST_DRIVE_ACCOUNT:email,DEMO_TEST_DRIVE_API:{fetch:(url,options)=>drive(new Request(url,options))}
+ });
+ assert.equal(recycleCalls,2);
+ assert.equal(meta.trashed,true);
+ assert.ok((await pending()).completed_at);
+ assert.equal((await runtime.fetchFor(member,'/api/e2e/withdraw-entry',{application_id})).status,200);
+ assert.equal(recycleCalls,2);
+ assert.equal((await runtime.db.prepare('SELECT status FROM e2e_applications WHERE id=?').bind(application_id).first()).status,'withdrawn');
+ assert.equal((await runtime.db.prepare('SELECT intent_id FROM e2e_demo_media_attachments WHERE application_id=?').bind(application_id).first()).intent_id,id);
+ const readyFor=async(role,name)=>{
+  fileId=name;
+  meta=null;
+  const draft=(await request(role,'draft',{})).data;
+  const created=await request(role,'intents',{application_id:draft.application_id,slot:1,expectedVersion:0,
+   bytes:fixture.length,contentType:'video/mp4'});
+  assert.equal(created.status,201,JSON.stringify(created.data));
+  const {id,chunkBytes}=created.data;
+  for(let index=0;index<2;index++){
+   const part=await runtime.requestFor(role,prefix+'chunk?id='+id+'&index='+index,
+    fixture.subarray(index*chunkBytes,(index+1)*chunkBytes),'application/octet-stream');
+   assert.equal(part.status,200,await part.text());
+  }
+  const complete=await request(role,'complete',{id});
+  assert.equal(complete.status,200,JSON.stringify(complete.data));
+  return {id,application_id:draft.application_id};
+ };
+ const wasRecycled=async id=>{
+  const task=await runtime.db.prepare('SELECT completed_at FROM e2e_demo_media_drive_recycle WHERE intent_id=?').bind(id).first();
+  assert.ok(task?.completed_at);
+  assert.equal(meta.trashed,true);
+ };
+ const closing=await readyFor(other,'GHV_FICTIONAL_CLOSE');
+ assert.equal((await runtime.fetchFor(other,'/api/e2e/close-my-account',{})).status,200);
+ await wasRecycled(closing.id);
+ assert.equal((await request(other,'status?id='+closing.id)).status,401);
+
+ const erased=await readyFor('public-member-2','GHV_FICTIONAL_ERASE');
+ assert.equal((await runtime.fetchFor('public-member-2','/api/e2e/delete-my-data',{})).status,200);
+ await wasRecycled(erased.id);
+ assert.equal(await runtime.db.prepare('SELECT id FROM e2e_demo_media_intents WHERE id=?').bind(erased.id).first(),null);
+
+ const removed=await readyFor('public-member-3','GHV_FICTIONAL_DELETE');
+ const saved=await runtime.fetchFor('public-member-3','/api/e2e/applications',{
+  ...body,draft_id:removed.application_id,demo_media_intents:[removed.id],contact_email:'public-member-3@example.invalid'
+ });
+ assert.equal(saved.status,201,JSON.stringify(saved.data));
+ assert.equal((await runtime.fetchFor('public-member-3','/api/e2e/delete-application',{application_id:removed.application_id})).status,200);
+ await wasRecycled(removed.id);
+ assert.equal(await runtime.db.prepare('SELECT id FROM e2e_applications WHERE id=?').bind(removed.application_id).first(),null);
+ console.log('PASS isolated Drive resume, private playback, withdrawal retry, account closure, account deletion and registration deletion');
 } finally { await runtime.close(); }

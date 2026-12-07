@@ -322,6 +322,18 @@ try{
    assert.equal((await test.requestFor('reviewer',clip)).status,404);
    assert.equal((await test.mediaBucket.list()).objects.length,0);
    console.log('PASS real private Drive storage, D1 attachment and role checks',JSON.stringify({registration:application,bytes:storage.bytes,driveFile:storage.drive_file_id}));
+   if(process.env.GHV_ISOLATED_DRIVE_RECYCLE==='true'){
+    const result=await test.fetchFor(third,'/api/e2e/withdraw-entry',{application_id:application});
+    assert.equal(result.status,200,JSON.stringify(result.data));
+    assert.equal((await test.requestFor('organizer',clip)).status,404);
+    const job=await test.db.prepare('SELECT completed_at FROM e2e_demo_media_drive_recycle WHERE intent_id=?').bind(storage.id).first();
+    assert.ok(job?.completed_at,'Recycling must be confirmed before completion');
+    const url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(storage.drive_file_id)+'?fields=id,trashed';
+    const remote=await demoDrive.fetch(new Request(url,{headers:{Authorization:'Bearer '+demoDrive.accessToken}}));
+    assert.equal(remote.status,200);
+    assert.deepEqual(await remote.json(),{id:storage.drive_file_id,trashed:true});
+    console.log('PASS real Golden Drive recycle and withdrawn playback denial');
+   }
   }
   console.log('PASS Edge 390px touch viewport: three-language mode, upload retry, lost readback without false success, one registration, organizer playback');
  }finally{await browser.close()}

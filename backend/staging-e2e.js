@@ -20,6 +20,7 @@ import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,dra
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
 import {draftSubmission,handleLocalDemoMedia,insertDraftAttachments} from './demo-media-local.js';
+import {drainTestDriveRecycle} from './drive-demo-media-TEST.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -480,6 +481,7 @@ async function deleteApplication(request,env,a){
   }else changed=await remove.run();
  }catch(e){if(String(e?.message).includes('managed_registration_preserved'))return deny('delete_locked',409);throw e;}
  if(!changed.meta?.changes)return deny('delete_locked',409);
+ await drainTestDriveRecycle(env,{application:id,account:a.id}).catch(()=>{});
  return json({ok:true,deleted_application_id:id,testOnly:true});
 }
 async function mockPayment(request,env,a){
@@ -623,6 +625,7 @@ async function withdrawMemberEntry(request,env,a){
  const verified=await db.prepare(`SELECT p.status,c.state FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id
   WHERE p.id=? AND p.account_id=? AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)`).bind(id,a.id).first();
  if(verified?.status!=='withdrawn'||verified.state!=='deleted')return deny('readback_mismatch',503);
+ await drainTestDriveRecycle(env,{application:id,account:a.id}).catch(()=>{});
  return json({ok:true,application_id:id,withdrawn:true,testOnly:true});
 }
 async function closeMemberAccount(env,a){
@@ -643,6 +646,7 @@ async function closeMemberAccount(env,a){
  const check=await db.prepare('SELECT email_fingerprint,verified_at FROM e2e_accounts WHERE id=?').bind(a.id).first();
  const sessions=await db.prepare('SELECT COUNT(*) n FROM e2e_sessions WHERE account_id=?').bind(a.id).first();
  if(check?.email_fingerprint!==retired||check.verified_at!==null||Number(sessions?.n)!==0)return deny('readback_mismatch',503);
+ await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
  return json({ok:true,closedTestAccount:true,retainedContestHistory:true,testOnly:true},200,{'Set-Cookie':cookie('',0)});
 }
 async function eraseMember(env,a){
@@ -669,6 +673,7 @@ async function eraseMember(env,a){
   try{await drainRemovedMemberMedia(db,env.STAGING_MEDIA)}catch{
    // D1 saved a durable cleanup task. The scheduled TEST job retries it.
   }
+  await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
   return json({ok:true,deletedTestData:true},200,{'Set-Cookie':cookie('',0)});
  }
  for(const row of rows.results||[])for(const key of [row.media_key,row.eligibility_key,row.receipt_key])if(key)await env.STAGING_MEDIA.delete(key);
@@ -676,6 +681,7 @@ async function eraseMember(env,a){
  // could recreate the just-deleted TEST member until its expiry.
  if(a.mailboxFingerprint||a.email)await env.DB.prepare("DELETE FROM e2e_email_challenges WHERE email_fingerprint=? AND kind='member'").bind(a.mailboxFingerprint||await sign(env,'email:'+a.email)).run();
  await env.DB.prepare('DELETE FROM e2e_accounts WHERE id=?').bind(a.id).run();
+ await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
  return json({ok:true,deletedTestData:true},200,{'Set-Cookie':cookie('',0)});
 }
 export async function handleE2E(request,env){
