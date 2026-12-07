@@ -13,9 +13,9 @@ Object.assign(words.ne,{rejected:'भिडियो जाँच असफल �
 words.en.policy+=' Local TEST accepts H.264 / AAC; HEVC and ProRes need conversion first.';
 words.zh.policy+=' 本機 TEST 限 H.264／AAC；HEVC、ProRes 須先轉換。';
 words.ne.policy+=' स्थानीय TEST मा H.264 / AAC मात्र; HEVC र ProRes पहिले रूपान्तरण गर्नुपर्छ।';
-Object.assign(words.en,{link:'Use a video link',file:'Upload a video',draftDone:'Video checked. Submit the registration to send it to the organizer.',draftWait:'Finish uploading and checking the selected video before submitting.',draftRetry:'A selected video could not be confirmed. Check its upload and try again.',chooseSource:'For each song, enter the title, original artist and language, then choose a link or a video file.'});
-Object.assign(words.zh,{link:'使用影片連結',file:'直接上傳影片',draftDone:'影片已驗證。送出報名後，主辦方才能查看。',draftWait:'請先等選取的影片上傳並通過驗證，再送出報名。',draftRetry:'有影片尚無法確認。請檢查上傳狀態再試一次。',chooseSource:'每首請填寫歌曲名稱、原唱和語言，再選擇使用影片連結或直接上傳。'});
-Object.assign(words.ne,{link:'भिडियोको लिङ्क राख्नुहोस्',file:'भिडियो अपलोड गर्नुहोस्',draftDone:'भिडियो जाँच भयो। आयोजकलाई पठाउन आवेदन बुझाउनुहोस्।',draftWait:'आवेदन बुझाउनुअघि छानेको भिडियो अपलोड र जाँच पूरा गर्नुहोस्।',draftRetry:'छानेको भिडियो पुष्टि हुन सकेन। अपलोड जाँच गरी फेरि प्रयास गर्नुहोस्।',chooseSource:'हरेक गीतको शीर्षक, मूल गायक र भाषा भर्नुहोस्। त्यसपछि लिङ्क राख्नुहोस् वा भिडियो अपलोड गर्नुहोस्।'});
+Object.assign(words.en,{link:'Use a video link',file:'Upload a video',draftDone:'Video checked. Submit the registration to send it to the organizer.',draftWait:'Finish uploading and checking the selected video before submitting.',draftRetry:'A selected video could not be confirmed. Check its upload and try again.',chooseSource:'For each song, enter the title, original artist and language. We recommend a video link. To send a file from your phone, choose Upload a video.'});
+Object.assign(words.zh,{link:'使用影片連結',file:'直接上傳影片',draftDone:'影片已驗證。送出報名後，主辦方才能查看。',draftWait:'請先等選取的影片上傳並通過驗證，再送出報名。',draftRetry:'有影片尚無法確認。請檢查上傳狀態再試一次。',chooseSource:'每首請填寫歌曲名稱、原唱和語言。建議優先使用影片連結。若要從手機傳送檔案，請選「直接上傳影片」。'});
+Object.assign(words.ne,{link:'भिडियोको लिङ्क राख्नुहोस्',file:'भिडियो अपलोड गर्नुहोस्',draftDone:'भिडियो जाँच भयो। आयोजकलाई पठाउन आवेदन बुझाउनुहोस्।',draftWait:'आवेदन बुझाउनुअघि छानेको भिडियो अपलोड र जाँच पूरा गर्नुहोस्।',draftRetry:'छानेको भिडियो पुष्टि हुन सकेन। अपलोड जाँच गरी फेरि प्रयास गर्नुहोस्।',chooseSource:'हरेक गीतको शीर्षक, मूल गायक र भाषा भर्नुहोस्। भिडियोको लिङ्क राख्न सिफारिस गरिन्छ। फोनबाट फाइल पठाउन भिडियो अपलोड गर्ने विकल्प छान्नुहोस्।'});
 const compressionWords={
  en:{preparing:'Preparing video on this device',compressed:'Compressed',original:'Original',unchanged:'Original file kept',duration:'Choose a video between 60 and 90 seconds.',missingTracks:'Choose a video with one picture track and one audio track.',compressUnavailable:'This device could not prepare the video. Try again, compress it in your photo app, record it again, or use a video link.',compressOversize:'The prepared file exceeds 20 MB. Try a smaller recording or use a video link.',prepared:'Video is ready to upload. You can preview it first.',draftPolicy:'MP4 / MOV · 60–90 seconds. Select up to 100 MB. If needed, your device prepares a 720p, up to 30 fps video (20 MB maximum).',preview:'Preview before upload'},
  zh:{preparing:'正在這部裝置準備影片',compressed:'壓縮後',original:'原始檔',unchanged:'已保留原始檔',duration:'請選擇 60–90 秒的影片。',missingTracks:'請選擇含一個影像軌和一個音軌的影片。',compressUnavailable:'這部裝置無法準備影片。可再試一次、先用相簿壓縮、重新錄製，或改用影片連結。',compressOversize:'準備後仍超過 20 MB。請試用較小的影片，或改用影片連結。',prepared:'影片已準備好，可以先預覽再上傳。',draftPolicy:'MP4／MOV，60–90 秒。原始檔可選到 100 MB。需要時會在裝置壓縮至 720p、最高 30 fps，送出檔案上限 20 MB。',preview:'上傳前預覽'},
@@ -213,7 +213,7 @@ async function mountDraft(form,reveal){
   const panel=el('section',null,'demo-media demo-draft-source full');
   const actions=el('div',null,'demo-media-actions'),link=el('button',t('link'),'btn btn-soft'),file=el('button',t('file'),'btn btn-soft');
   for(const button of [link,file])button.type='button';
-  actions.append(...(state.maxUploadBytes?[file,link]:[link,file]));panel.append(actions,state.root);label.before(panel);
+  actions.append(link,file);panel.append(actions,state.root);label.before(panel);
   const relocalize=state.relocalize;
   state.relocalize=()=>{
    relocalize();link.textContent=t('link');file.textContent=t('file');
@@ -230,7 +230,7 @@ async function mountDraft(form,reveal){
   };
   link.onclick=()=>state.setMode(false);file.onclick=()=>state.setMode(true);
   if(state.readyId||state.receipt)reveal(state.position);
-  state.setMode(!!(state.readyId||state.receipt||state.maxUploadBytes));
+  state.setMode(Boolean(state.readyId||state.receipt));
  }
  draftForms.set(form,fields);
 }

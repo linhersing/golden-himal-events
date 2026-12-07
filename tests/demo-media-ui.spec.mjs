@@ -156,3 +156,41 @@ test('inspection in progress preserves retry controls and reuses the same intent
  await expect(page.locator('.demo-media-status').first()).toContainText('still running');await expect(page.locator('.demo-media-start').first()).toBeEnabled();
  state.completeError=null;await page.locator('.demo-media-start').first().click();await expect(page.locator('.demo-media-status').first()).toContainText('validated');expect(state.intents).toBe(1);expect(state.chunks).toEqual([0,1,2]);
 });
+
+
+test('new compressed-video drafts recommend links and retain completed uploads', async ({ page }) => {
+ await page.route('**/demo-media-draft-link-first', route => route.fulfill({
+  contentType:'text/html; charset=utf-8',
+  body:`<!doctype html><html lang="en"><body><form>
+   <label>Song 1 link <input name="demo_url" type="url"></label>
+   <label>Song 2 link <input name="demo_2_url" type="url"></label>
+   </form><script src="/demo-media.js"></script>
+   <script>window.GHVDemoMedia.mountDraft(document.querySelector('form'),()=>{});</script></body></html>`
+ }));
+ await page.route('**/api/e2e/demo-media/draft', route => route.fulfill({json:{
+  ok:true,application_id:'APP-LINK-FIRST',editable:true,maxBytes:100_000_000,maxUploadBytes:20_000_000,
+  slots:[{position:1},{position:2,ready_id:'completed-upload'}]
+ }}));
+ await page.goto('/demo-media-draft-link-first');
+
+ const first = page.locator('.demo-draft-source').first();
+ const second = page.locator('.demo-draft-source').nth(1);
+ await expect(first.getByRole('button').first()).toHaveText('Use a video link');
+ await expect(first.getByRole('button',{name:'Use a video link'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[name="demo_url"]')).toBeVisible();
+ await expect(second.getByRole('button',{name:'Upload a video'})).toHaveAttribute('aria-pressed','true');
+ await expect(first.locator('.demo-draft-help')).toContainText('recommend a video link');
+
+ for(const [language,recommendation] of [['zh-Hant','建議優先使用影片連結'],['ne','भिडियोको लिङ्क राख्न सिफारिस गरिन्छ']]){
+  await page.evaluate(locale=>{
+   document.documentElement.lang=locale;
+   window.dispatchEvent(new Event('ghv:languagechange'));
+  },language);
+  await expect(first.locator('.demo-draft-help')).toContainText(recommendation);
+ }
+
+ await first.getByRole('button').nth(1).click();
+ await expect(first.locator('input[type="file"]')).toBeVisible();
+ await first.getByRole('button').first().click();
+ await expect(page.locator('[name="demo_url"]')).toBeVisible();
+});
