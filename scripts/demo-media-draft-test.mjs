@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {chromium,expect} from '@playwright/test';
 import {isolatedStaffRuntime} from '../tests/fixtures/staff-workerd.mjs';
 import {createLocalMediaInspector} from './local-media-inspector.mjs';
+import {authorize} from './drive-oauth-poc-20261205.mjs';
 
 const deps=resolve(process.argv[2]);
 const largeSample=process.env.GHV_MEDIA_OVERSIZE;
@@ -13,13 +14,56 @@ const evidence=process.env.GHV_MEDIA_EVIDENCE?resolve(process.env.GHV_MEDIA_EVID
 const execute=promisify(execFile);
 if(evidence)await mkdir(evidence,{recursive:true});
 const inspector=process.env.GHV_MEDIA_MP4&&createLocalMediaInspector({ffmpegPath:process.env.GHV_FFMPEG,ffprobePath:process.env.GHV_FFPROBE});
-const test=await isolatedStaffRuntime(resolve('.'),deps,undefined,{demoMedia:true,demoCompression:!!largeSample,publicMemberCount:3,age:true,
+const liveDrive=process.env.GHV_ISOLATED_DRIVE_CONFIRM==='SYNTHETIC_BROWSER_ONLY';
+let demoDrive;
+if(liveDrive){
+ const folder=process.env.GHV_ISOLATED_DRIVE_FOLDER;
+ assert(/^[A-Za-z0-9_-]{1,200}$/.test(folder??''),'A dedicated private TEST folder is required');
+ assert(inspector&&largeSample&&evidence,'Existing fictional media, inspector and evidence paths are required');
+ let access_token=process.env.GHV_ISOLATED_DRIVE_RUN_TOKEN;
+ delete process.env.GHV_ISOLATED_DRIVE_RUN_TOKEN;
+ if(!access_token){
+  const client=JSON.parse(await readFile(process.env.GHV_ISOLATED_DRIVE_CLIENT,'utf8')).installed;
+  assert(client?.client_id&&client.client_secret,'Existing desktop TEST credentials are required');
+  ({access_token}=await authorize(client));
+ }
+ demoDrive={folder,email:'goldenhimalpalace@gmail.com',accessToken:access_token,trace:true,fetch:async request=>{
+  const url=new URL(request.url);
+  if(url.origin!=='https://www.googleapis.com'||!/^\/(?:upload\/)?drive\/v3\//.test(url.pathname))return new Response(null,{status:403});
+  const headers=new Headers();
+  for(const field of ['Authorization','Content-Type','Content-Length','Content-Range','X-Upload-Content-Type','X-Upload-Content-Length','Range']){
+   const value=request.headers.get(field);
+   if(value)headers.set(field,value);
+  }
+  headers.set('Accept-Encoding','identity');
+  const response=await fetch(url,{method:request.method,headers,redirect:'manual',signal:AbortSignal.timeout(25000),
+   ...(request.body?{body:await request.arrayBuffer()}:{})});
+  const stage=url.pathname.endsWith('/about')?'account':url.pathname.endsWith('/generateIds')?'reserve':
+   url.pathname.startsWith('/upload/')?(request.method==='POST'?'start':'chunk'):
+   url.searchParams.get('alt')==='media'?'readback':'metadata';
+  if(response.status!==308)console.log('Golden Drive TEST',stage,response.status);
+  if(stage==='start'&&response.ok){
+   const location=response.headers.get('location');
+   try{
+    const session=new URL(location);
+    console.log('Golden Drive TEST session shape',{
+     standardHost:session.origin==='https://www.googleapis.com',standardPath:session.pathname==='/upload/drive/v3/files',
+     hasUploadId:session.searchParams.has('upload_id'),hasFields:session.searchParams.has('fields')
+    });
+   }catch{console.log('Golden Drive TEST session header missing or invalid');}
+  }
+  return response;
+ }};
+}
+const test=await isolatedStaffRuntime(resolve('.'),deps,undefined,{demoMedia:true,demoCompression:!!largeSample,publicMemberCount:3,age:true,demoDrive,
  mediaInspector:inspector||(()=>new Response(null,{status:503}))});
+console.log('Isolated registration URL:',test.origin+'/member.html#register');
 const media='/api/e2e/demo-media/',first='public-member',second='public-member-1',third='public-member-2';
 const api=(role,route,body)=>test.fetchFor(role,media+route,body);
 const submit=(role,body)=>test.fetchFor(role,'/api/e2e/applications',body);
 const read=async(result,status)=>{assert.equal(result.status,status,JSON.stringify(result.data));return result.data};
 try{
+ if(!liveDrive){
  const draft=await read(await api(first,'draft',{}),201);
  assert.equal((await api(first,'draft',{})).data.application_id,draft.application_id);
  assert.equal((await api('organizer','list?application_id='+draft.application_id)).status,404);
@@ -98,6 +142,7 @@ try{
  await test.db.prepare('UPDATE e2e_demo_media_drafts SET expires_at=0 WHERE id=?').bind(expired.application_id).run();
  assert.equal((await start(third,expired,1)).status,404);
  console.log('PASS new-member upload, independent draft, idempotent submit, mixed five demos, ownership, playback, lock and expiry');
+ }
 
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
@@ -110,6 +155,12 @@ try{
   for(const [locale,label] of [['中文','直接上傳影片'],['नेपाली','भिडियो अपलोड गर्नुहोस्'],['EN','Upload a video']]){
    await page.getByRole('button',{name:locale,exact:true}).click();
    await expect(source.getByRole('button',{name:label,exact:true})).toBeVisible();
+  }
+  await expect(source.getByRole('button',{name:'Use a video link',exact:true})).toHaveAttribute('aria-pressed','true');
+  if(evidence){
+   await page.getByRole('button',{name:'中文',exact:true}).click();
+   await source.screenshot({path:resolve(evidence,'00-mobile-link-first.png')});
+   await page.getByRole('button',{name:'EN',exact:true}).click();
   }
   await source.getByRole('button',{name:'Upload a video',exact:true}).click();
   await expect(form.locator('[name=demo_url]')).toBeHidden();
@@ -152,7 +203,7 @@ try{
    }
   }else await picker.setInputFiles(process.env.GHV_MEDIA_MOV||process.env.GHV_MEDIA_MP4);
   await source.locator('.demo-media-start').click();
-  await expect(source.locator('.demo-media-status')).toContainText('Video checked',{timeout:60000});
+  await expect(source.locator('.demo-media-status')).toContainText('Video checked',{timeout:liveDrive?120000:60000});
   assert(disconnected);
   const before=await read(await submit(third),200);assert.equal(before.applications.length,0);
 
@@ -213,9 +264,36 @@ try{
    const sourceProbe=await probe(largeSample),resultProbe=await probe(output);
    const duration=Number(resultProbe.format.duration),videoTrack=resultProbe.streams.find(track=>track.codec_name==='h264');
    assert(Math.abs(duration-Number(sourceProbe.format.duration))<.1);
-   assert(videoTrack.width<=1280&&videoTrack.height<=720);
+   assert(Math.max(videoTrack.width,videoTrack.height)<=1280&&Math.min(videoTrack.width,videoTrack.height)<=720);
+   const originalTrack=sourceProbe.streams.find(track=>track.codec_name==='h264');
+   assert.equal(videoTrack.width>videoTrack.height,originalTrack.width>originalTrack.height);
    console.log(JSON.stringify({originalBytes:original.length,uploadedBytes:bytes.length,duration,width:videoTrack.width,height:videoTrack.height,fps:videoTrack.avg_frame_rate,originalAacPreserved:true}));
+  }
+  if(liveDrive){
+   const storage=await test.db.prepare(`SELECT i.id,i.drive_file_id,i.drive_folder_id,i.bytes FROM e2e_demo_media_intents i
+    JOIN e2e_demo_media_attachments a ON a.intent_id=i.id WHERE a.application_id=? AND a.slot=1`).bind(application).first();
+   assert(storage?.drive_file_id&&storage.drive_folder_id===demoDrive.folder);
+   const clip=media+'play?id='+storage.id;
+   assert.equal((await test.requestFor('guest',clip)).status,401);
+   assert.equal((await test.requestFor(first,clip)).status,404);
+   assert.equal((await test.requestFor('reviewer',clip)).status,404);
+   assert.equal((await test.mediaBucket.list()).objects.length,0);
+   console.log('PASS real private Drive storage, D1 attachment and role checks',JSON.stringify({registration:application,bytes:storage.bytes,driveFile:storage.drive_file_id}));
   }
   console.log('PASS Edge 390px touch viewport: three-language mode, upload retry, lost readback without false success, one registration, organizer playback');
  }finally{await browser.close()}
+ if(process.env.GHV_ISOLATED_DRIVE_KEEP_OPEN==='true'){
+  const preview=await chromium.launch({channel:'msedge',headless:false});
+  try{
+   const context=await test.injectContext(preview,first,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+   await context.addInitScript(()=>localStorage.setItem('ghv_ui_language_v1','zh'));
+   const page=await context.newPage();
+   await page.goto(test.origin+'/member.html#register');
+   await expect(page.locator('.demo-draft-source').first()).toBeVisible();
+   console.log('READY interactive isolated registration:',page.url());
+   const keepAlive=setTimeout(()=>void preview.close(),30*60_000);
+   await new Promise(resolve=>preview.once('disconnected',resolve));
+   clearTimeout(keepAlive);
+  }finally{await preview.close();}
+ }
 }finally{await test.close()}

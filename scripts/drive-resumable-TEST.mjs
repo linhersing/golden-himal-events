@@ -4,6 +4,10 @@ async function test(sessionUrl,binding,startDriveUpload,driveUploadStep){
  const bad=async(fn,msg)=>{try{await fn()}catch(e){ok(e.message===msg);return}throw Error("expected "+msg)};
  const b={folderId:"folder",intentId:"intent",bytes:262145,mime:"video/mp4"};
  const s="https://www.googleapis.com/upload/drive/v3/files?upload_id=test";
+ const googleLocation="https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,mimeType,parents,appProperties&upload_id=opaque_1&upload_protocol=resumable";
+ ok(sessionUrl(googleLocation)===googleLocation);
+ await bad(()=>sessionUrl(s+"&upload%5Fid=duplicate"),"invalid_session");
+ await bad(()=>sessionUrl("https://www.googleapis.com@evil.example/upload/drive/v3/files?upload_id=x"),"invalid_session");
  const reply=(status,headers={},meta={})=>({status,ok:status>=200&&status<300,headers:{get:k=>headers[k]??null},json:async()=>meta});
  for(const x of ["http://www.googleapis.com/upload/drive/v3/files?upload_id=x","https://evil.example/upload/drive/v3/files?upload_id=x","https://www.googleapis.com/upload/drive/v3/files?upload_id=x#x","https://www.googleapis.com/upload/drive/v3/files?upload_id=x&upload_id=y"])await bad(()=>sessionUrl(x),"invalid_session");
  await bad(()=>binding({...b,bytes:20000001}),"invalid_binding");

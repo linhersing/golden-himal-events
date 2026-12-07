@@ -3,6 +3,7 @@ import {prepareDemoMediaIntent,verifyDemoMediaIntent,DEMO_MEDIA_MAX_BYTES} from 
 import {onlineStageAllowed} from './online-judging-policy.js';
 import {registrationWindow} from './registration-window.js';
 import {fiveDemoReady} from './demo-five-2027.js';
+import {archiveTestDriveMedia,discardTestDriveAsset,readTestDriveAsset,testDriveEnabled,verifyTestDriveAsset} from './drive-demo-media-TEST.js';
 
 export const DEMO_CHUNK_BYTES=1048576;
 const compressedDraftLimit=20_000_000;
@@ -87,10 +88,13 @@ export async function draftSubmission(request,env,actor,b,validLink){
   if(id===null&&typeof row?.demo_url==='string'&&validLink(row.demo_url.trim())){entries.push(row);continue}
   if(!validId(id)||row?.demo_url!=='')return {error:'invalid_demo_fields',status:422};
   const slot=index+1;
-  const i=await env.DB.prepare(`SELECT object_key,bytes FROM e2e_demo_media_intents
+  const i=await env.DB.prepare(`SELECT * FROM e2e_demo_media_intents
    WHERE id=? AND account_id=? AND application_id=? AND slot=? AND status='ready' AND draft_duration_seconds IS NOT NULL`)
    .bind(id,actor.id,target.id,slot).first();
-  if(!i||(await env.DEMO_MEDIA.head(i.object_key))?.size!==i.bytes)return {error:'media_not_verified',status:409};
+  if(!i)return {error:'media_not_verified',status:409};
+  if(i.drive_file_id){
+   try{await verifyTestDriveAsset(env,i);}catch{return {error:'media_not_verified',status:409};}
+  }else if((await env.DEMO_MEDIA.head(i.object_key))?.size!==i.bytes)return {error:'media_not_verified',status:409};
   const url=privatePlayUrl(id);
   urls.add(url);uploads.push({id,slot});entries.push({...row,demo_url:url});
  }
@@ -124,11 +128,12 @@ async function retireSuperseded(env,actor){
  // A bounded replacement grace avoids exhausting quota after five full-size files.
  // Only unreferenced, previously ready objects are retired, AFTER a replacement commits.
  // Keep their original intent/audit metadata and all old external song links.
- const rows=(await env.DB.prepare(`SELECT i.id,i.application_id,i.object_key FROM e2e_demo_media_intents i
+ const rows=(await env.DB.prepare(`SELECT i.* FROM e2e_demo_media_intents i
   WHERE i.account_id=? AND i.status='ready' AND NOT EXISTS(SELECT 1 FROM e2e_demo_media_attachments a WHERE a.intent_id=i.id)
   AND NOT EXISTS(SELECT 1 FROM e2e_demo_media_drafts d WHERE d.id=i.application_id AND ${openDraftSQL}) LIMIT 5`).bind(actor.id,Date.now()).all()).results||[];
  for(const i of rows){
   try{
+   if(i.drive_file_id)await discardTestDriveAsset(env,i);
    await env.DEMO_MEDIA.delete(i.object_key);
    await env.DB.prepare("UPDATE e2e_demo_media_intents SET status='cancelled',storage_cleared=1 WHERE id=? AND status='ready' AND NOT EXISTS(SELECT 1 FROM e2e_demo_media_attachments WHERE intent_id=?)").bind(i.id,i.id).run();
    await env.DB.prepare('DELETE FROM e2e_demo_media_chunks WHERE intent_id=?').bind(i.id).run();
@@ -141,6 +146,7 @@ export async function discardLocalDemoMedia(env,id){
  // clean its late result here without touching any successor's ready object.
  const i=await env.DB.prepare("SELECT * FROM e2e_demo_media_intents WHERE id=? AND status IN ('cancelled','rejected')").bind(id).first();
  if(!i)return false;
+ if(i.drive_file_id)await discardTestDriveAsset(env,i);
  let cursor;
  do{
   const page=await env.DEMO_MEDIA.list({prefix:i.object_key+'/',limit:1000,...(cursor?{cursor}:{})});
@@ -300,12 +306,14 @@ async function complete(env,actor,id){
   }
   const time=Date.now();
   if(app.is_draft){
+   const archive=Boolean(i.drive_file_id)||(compressionEnabled(env)&&testDriveEnabled(env));
+   if(archive)await archiveTestDriveMedia(env,i,chunks,token,DEMO_CHUNK_BYTES);
    const ready=await env.DB.prepare(`UPDATE e2e_demo_media_intents AS i SET status='ready',draft_duration_seconds=?,lease_token=NULL,lease_until=NULL
     WHERE i.id=? AND i.lease_token=? AND i.status='checking' AND i.expires_at>?
     AND EXISTS(SELECT 1 FROM e2e_demo_media_drafts d WHERE d.id=i.application_id AND d.account_id=i.account_id AND ${openDraftSQL})`)
-    .bind(probe.durationSeconds,id,token,time,time).run();
-   if(ready.meta.changes!==1)return no('version_conflict',409);
-   await env.DEMO_MEDIA.delete(chunks.map(c=>c.object_key));
+    .bind(probe.durationSeconds,id,token,Date.now(),Date.now()).run();
+   if(ready.meta.changes!==1){await discardLocalDemoMedia(env,id);return no('version_conflict',409);}
+   await env.DEMO_MEDIA.delete(archive?[i.object_key,...chunks.map(c=>c.object_key)]:chunks.map(c=>c.object_key));
    await audit(env,actor,i.application_id,id,'draft_ready','success');
    return json(await status(env,{...i,status:'ready',draft_duration_seconds:probe.durationSeconds}));
   }
@@ -327,7 +335,11 @@ async function complete(env,actor,id){
   await env.DEMO_MEDIA.delete(chunks.map(c=>c.object_key));
   await retireSuperseded(env,actor);
   return json(await status(env,{...i,status:'ready'}));
- }catch{
+ }catch(error){
+  if(env.DEMO_TEST_DRIVE_TRACE==='true'&&testDriveEnabled(env)){
+   const code=/^[a-z_]+$/.test(error.message??'')?error.message:'unexpected_error';
+   console.warn('Isolated Drive verification:',code);
+  }
   // Keep receipts so a network/inspection outage can be retried; never publish unverified data.
   await env.DB.prepare("UPDATE e2e_demo_media_intents SET status='pending',lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=? AND status='checking'").bind(id,token).run();
   await discardLocalDemoMedia(env,id);
@@ -362,6 +374,10 @@ async function play(request,env,actor,id){
   else{length=Math.min(Number(m[2]),i.bytes);offset=i.bytes-length}
   if(!Number.isSafeInteger(offset)||!Number.isSafeInteger(length)||offset<0||offset>=i.bytes||length<=0)return new Response(null,{status:416,headers:{...h,'Content-Range':'bytes */'+i.bytes}});
   h['Content-Range']=`bytes ${offset}-${offset+length-1}/${i.bytes}`;
+ }
+ if(i.drive_file_id){
+  const object=await readTestDriveAsset(env,i,range?`bytes=${offset}-${offset+length-1}`:null);
+  return new Response(object.body,{status:object.status,headers:{...h,...object.headers}});
  }
  const object=await env.DEMO_MEDIA.get(i.object_key,{range:{offset,length}});if(!object)return no('media_unavailable',503);
  return new Response(object.body,{status:range?206:200,headers:{...h,'Content-Length':String(length)}});

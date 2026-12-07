@@ -5,7 +5,7 @@ import {readFile,stat} from "node:fs/promises";
 import {randomBytes,createHash,timingSafeEqual} from "node:crypto";
 import {createServer} from "node:http";
 import {spawn} from "node:child_process";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
 const EMAIL="goldenhimalpalace@gmail.com";
 const SCOPE="https://www.googleapis.com/auth/drive.file";
 function equal(a,b){const x=Buffer.from(a??""),y=Buffer.from(b??"");return x.length===y.length&&timingSafeEqual(x,y)}
@@ -14,7 +14,7 @@ function selfTest(){
   const cases=[equal("abc","abc"),!equal("abc","abd"),!equal("abc","ab"),safeQuota({limit:"15000000000",usage:"1000000000"},20_000_000),!safeQuota({limit:"15000000000",usage:"12000000000"},1),!safeQuota({},1),!safeQuota({limit:"15000000000",usage:"0"},20_000_001)];
   if(!cases.every(Boolean))throw Error("SELF_TEST_FAILED");console.log("OAuth helper policy assertions passed:",cases.length)
 }
-async function authorize(client){
+export async function authorize(client){
   const verifier=randomBytes(48).toString("base64url");
   const challenge=createHash("sha256").update(verifier).digest("base64url");
   const state=randomBytes(32).toString("base64url");
@@ -70,4 +70,6 @@ async function main(){
   if(status!==0)throw Error("TRANSPORT_TEST_FAILED");
   console.log("Synthetic transport complete; no persistent token saved. Production credential setup is separate.");
 }
-try{await main()}catch(e){console.error("Blocked:",/^[A-Z0-9_]+$/.test(e?.message??"")?e.message:"UNEXPECTED_ERROR");process.exitCode=1}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ try{await main()}catch(e){console.error("Blocked:",/^[A-Z0-9_]+$/.test(e?.message??"")?e.message:"UNEXPECTED_ERROR");process.exitCode=1}
+}

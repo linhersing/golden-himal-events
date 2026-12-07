@@ -1,7 +1,12 @@
 // TEST-only transport primitive; no production routes, credentials, or live API calls.
 // Caller must reserve owned intent atomically, validate private folder, protect session at rest, independently verify media and attach only after verification.
 export function sessionUrl(raw){
- if(typeof raw!=="string"||raw.length>4096||!/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?(?:[A-Za-z0-9_.~-]+=[A-Za-z0-9_.~%+-]*&)*upload_id=[A-Za-z0-9_.~%+-]+(?:&[A-Za-z0-9_.~-]+=[A-Za-z0-9_.~%+-]*)*$/.test(raw)||raw.match(/(?:\?|&)upload_id=/g)?.length!==1)throw Error("invalid_session");
+ const prefix="https://www.googleapis.com/upload/drive/v3/files?";
+ if(typeof raw!=="string"||raw.length>4096||!raw.startsWith(prefix)||/[\s#\\]/.test(raw))throw Error("invalid_session");
+ const url=new URL(raw);
+ const ids=url.searchParams.getAll("upload_id");
+ if(url.origin!=="https://www.googleapis.com"||url.pathname!=="/upload/drive/v3/files"||
+    ids.length!==1||!/^[A-Za-z0-9_.~+\/=-]+$/.test(ids[0]))throw Error("invalid_session");
  return raw;
 }
 
@@ -11,10 +16,11 @@ export function binding({folderId,intentId,bytes,mime}){
  return {folderId,intentId,bytes,mime};
 }
 
-export async function startDriveUpload({fetcher,accessToken,...input}){
+export async function startDriveUpload({fetcher,accessToken,fileId,...input}){
  const b=binding(input);
  if(typeof accessToken!=="string"||!accessToken)throw Error("missing_token");
- const r=await fetcher("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,mimeType,parents,trashed,shared,appProperties,md5Checksum",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json","X-Upload-Content-Type":b.mime,"X-Upload-Content-Length":String(b.bytes)},body:JSON.stringify({name:"ghv-"+b.intentId+(b.mime==="video/mp4"?".mp4":".mov"),mimeType:b.mime,parents:[b.folderId],appProperties:{ghvIntentId:b.intentId}})});
+ if(fileId!==undefined&&!/^[A-Za-z0-9_-]{1,200}$/.test(fileId))throw Error("invalid_file_id");
+ const r=await fetcher("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,mimeType,parents,trashed,shared,appProperties,md5Checksum",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json","X-Upload-Content-Type":b.mime,"X-Upload-Content-Length":String(b.bytes)},body:JSON.stringify({...(fileId?{id:fileId}:{}),name:"ghv-"+b.intentId+(b.mime==="video/mp4"?".mp4":".mov"),mimeType:b.mime,parents:[b.folderId],appProperties:{ghvIntentId:b.intentId}})});
  if(!r.ok)throw Error("init_failed");
  // Secret bearer session URL, server-side only; never log or send to browser.
  return sessionUrl(r.headers.get("location"));
