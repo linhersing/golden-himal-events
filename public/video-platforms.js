@@ -7,6 +7,7 @@ export function videoPlatform(value){
  const domain=name=>host===name||host.endsWith('.'+name);
  if(domain('youtube.com')||domain('youtu.be'))return 'youtube';
  if(domain('tiktok.com'))return 'tiktok';
+ if(domain('instagram.com'))return 'instagram';
  if(domain('facebook.com')||domain('fb.watch')||domain('fb.com'))return 'facebook';
  if(host==='drive.google.com')return 'drive';
  return 'other';
@@ -20,6 +21,7 @@ const copy={
    drive:'In Google Drive, open Share and set General access to Anyone with the link — Viewer. Copy the video file link.',
    tiktok:'Set the video audience to Everyone, then copy the single video share link. If viewing requires sign-in, use another public link.',
    facebook:'Set the video or reel audience to Public, then copy its share link. If viewing requires sign-in, use another public link.',
+   instagram:'Copy the link to one public singing Reel or video post, not your profile. If it asks viewers to sign in, use YouTube Unlisted or a viewable Google Drive link instead.',
    other:'Use a link to one video. Before submitting, check in a signed-out or private window that it plays without an access request.'}},
  zh:{label:'影片平台',auto:'選擇影片平台（選填）',other:'其他公開影片連結',open:'開啟影片確認',
   waiting:'請貼上單支演唱影片的分享連結。',format:'連結格式可用；尚未驗證實際播放。',invalid:'請使用公開的 HTTPS 影片連結。',
@@ -28,6 +30,7 @@ const copy={
    drive:'Google Drive → 共用 → 一般存取權設為「知道連結的任何人」及「檢視者」，再複製影片檔案連結。',
    tiktok:'TikTok 影片觀看對象設為「所有人」，複製單支影片分享連結。如果觀看要求登入，請改用其他公開連結。',
    facebook:'Facebook 影片或 Reels 的對象設為「公開」，再複製分享連結。如果觀看要求登入，請改用其他公開連結。',
+   instagram:'複製單支公開演唱 Reel 或影片貼文連結，不要貼個人首頁。若觀看時要求登入，請改用 YouTube 不公開影片或可檢視的 Google Drive 連結。',
    other:'請提供單支影片連結。送出前，以未登入或無痕視窗確認可以直接播放、不用申請權限。'}},
  ne:{label:'भिडियो प्लेटफर्म',auto:'प्लेटफर्म छान्नुहोस् (ऐच्छिक)',other:'अन्य सार्वजनिक भिडियो लिङ्क',open:'भिडियो खोलेर जाँच्नुहोस्',
   waiting:'आफ्नो एउटा गायन भिडियोको साझा लिङ्क राख्नुहोस्।',format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'सार्वजनिक HTTPS भिडियो लिङ्क प्रयोग गर्नुहोस्।',
@@ -36,11 +39,12 @@ const copy={
    drive:'Google Drive मा Share → General access → Anyone with the link — Viewer छान्नुहोस् र भिडियो फाइलको लिङ्क कपि गर्नुहोस्।',
    tiktok:'TikTok भिडियो Everyone का लागि खुला राखी साझा लिङ्क कपि गर्नुहोस्। हेर्न लगइन चाहिन्छ भने अर्को सार्वजनिक लिङ्क प्रयोग गर्नुहोस्।',
    facebook:'Facebook भिडियो वा reel Public बनाउनुहोस् र साझा लिङ्क कपि गर्नुहोस्। हेर्न लगइन चाहिन्छ भने अर्को सार्वजनिक लिङ्क प्रयोग गर्नुहोस्।',
+   instagram:'एउटा सार्वजनिक गायन Reel वा भिडियो पोस्टको लिङ्क कपि गर्नुहोस्, आफ्नो प्रोफाइलको होइन। हेर्न लगइन चाहिन्छ भने YouTube Unlisted वा हेर्न मिल्ने Google Drive लिङ्क प्रयोग गर्नुहोस्।',
    other:'एउटा भिडियोको लिङ्क दिनुहोस्। पठाउनुअघि लगइन नगरेको निजी विन्डोमा अनुमति नमागी भिडियो चल्छ कि जाँच्नुहोस्।'}}
 };
 
 if(typeof document!=='undefined'){
- const states=new Set(),seen=new WeakSet(),sources=['auto','youtube','drive','tiktok','facebook','other'];let sequence=0,scheduled=false;
+ const states=new Set(),seen=new WeakSet(),sources=['auto','youtube','drive','tiktok','facebook','instagram','other'];let sequence=0,scheduled=false;
  const language=()=>document.documentElement.lang.startsWith('zh')?'zh':document.documentElement.lang.startsWith('ne')?'ne':'en';
  const node=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el};
  const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
@@ -48,7 +52,8 @@ if(typeof document!=='undefined'){
   const t=copy[language()],value=s.input.value.trim(),platform=videoPlatform(value);
   if(!sources.includes(s.select.value))s.select.value='auto';
   if(detect&&platform)s.select.value=platform;
-  text(s.label,t.label);text(s.select.options[0],t.auto);text(s.select.options[5],t.other);
+  else if(detect&&!value)s.select.value='auto';
+  text(s.label,t.label);text(s.select.options[sources.indexOf('auto')],t.auto);text(s.select.options[sources.indexOf('other')],t.other);
   s.select.setAttribute('aria-label',t.label);text(s.help,t.help[s.select.value]);text(s.open,t.open);
   const fieldDisabled=s.input.matches(':disabled'),disabled=fieldDisabled||!!s.input.closest('[hidden]');
   if(s.select.disabled!==fieldDisabled)s.select.disabled=fieldDisabled;
@@ -62,7 +67,7 @@ if(typeof document!=='undefined'){
   const original=input.closest('label');if(!original)return;
   const box=node('div','video-platform-picker field full'),label=node('label','video-platform-label'),select=node('select','video-platform-source');
   select.id='video-platform-'+(++sequence);label.htmlFor=select.id;
-  for(const source of sources){const option=node('option');option.value=source;option.textContent=({youtube:'YouTube',drive:'Google Drive',tiktok:'TikTok',facebook:'Facebook'})[source]||source;select.append(option)}
+  for(const source of sources){const option=node('option');option.value=source;option.textContent=({youtube:'YouTube',drive:'Google Drive',tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram'})[source]||source;select.append(option)}
   const help=node('p','video-platform-help minor'),status=node('p','video-platform-status minor'),open=node('a','video-platform-open small-link');
   help.id=select.id+'-help';select.setAttribute('aria-describedby',help.id);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   open.target='_blank';open.rel='noopener noreferrer';open.referrerPolicy='no-referrer';
@@ -84,5 +89,5 @@ if(typeof document!=='undefined'){
   if(!scheduled){scheduled=true;queueMicrotask(scan)}
  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- window.addEventListener('ghv:languagechange',refresh);document.addEventListener('reset',()=>queueMicrotask(refresh));scan();
+ window.addEventListener('ghv:languagechange',refresh);document.addEventListener('reset',()=>queueMicrotask(()=>{for(const s of states)update(s,true)}));scan();
 }
