@@ -24,3 +24,12 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  .entry-stage.form-grid{grid-template-columns:minmax(0,1fr)}
  .entry-steps button{font-size:.8rem}
 }
+
+/* Phone-first registration: privacy and the next action are visible, detailed help is optional. */
+.entry-video-privacy{padding:1rem;border:1px solid #c9ac77;border-radius:12px;background:#fff9eb;color:#51362d;line-height:1.55}
+.entry-video-privacy strong{display:block;font-size:1.1rem;font-weight:750}
+.entry-video-privacy p{margin:.45rem 0 0;font-size:.95rem}
+.entry-stage .phone-video-guide-link{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;padding:.75rem 1rem;border:1px solid #a3804b;border-radius:10px;background:#fffaf0;color:#573824;font-size:1rem;font-weight:700;line-height:1.5;text-align:center}
+.entry-stage .video-platform-open:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .75rem;border:1px solid #ac936e;border-radius:8px;font-weight:700;text-align:center}
+.entry-stage-actions>.btn{min-height:48px}
+@media(max-width:560px){.entry-stage{gap:1rem}.entry-stage-actions>.btn-primary{flex:2 1 130px}.entry-stage .entry-disclosure summary,.entry-stage .entry-platform-options summary{font-size:.95rem}.entry-steps button{min-height:48px}}
