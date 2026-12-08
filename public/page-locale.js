@@ -385,6 +385,33 @@ Object.assign(texts.ne,{"testNotice":"यो परीक्षण वेबस�
 Object.assign(texts.zh,{museFullName:'真實姓名（與身分證明一致）*',museFullNameHelp:'僅供主辦單位核對身分與參賽資格，不是演出名稱。',stageName:'演出名稱（本名或藝名）*',stageNameHelp:'供主辦與評審辨識參賽作品；沒有藝名就填本名。',stagePlaceholder:'沒有藝名可直接填本名'});
 Object.assign(texts.en,{museFullName:'Legal full name (as on ID) *',museFullNameHelp:'For organizer identity and eligibility checks. This is not your performance name.',stageName:'Performance name (real or stage name) *',stageNameHelp:'Used by organizers and judges to identify your entry. No stage name? Enter your full name.',stagePlaceholder:'Your stage name or full name'});
 Object.assign(texts.ne,{museFullName:'परिचयपत्रमा भएको पूरा नाम *',museFullNameHelp:'आयोजकले पहिचान र योग्यता जाँच्न प्रयोग गर्छन्; यो प्रस्तुति नाम होइन।',stageName:'प्रस्तुति नाम (वास्तविक वा मञ्च नाम) *',stageNameHelp:'आयोजक र निर्णायकले तपाईंको आवेदन चिन्ने नाम। मञ्च नाम नभए पूरा नाम लेख्नुहोस्।',stagePlaceholder:'मञ्च नाम नभए पूरा नाम'});
+Object.assign(texts.en,{
+ phoneVideoGuideTitle:"First time submitting a video from your phone?",
+ phoneVideoGuideUpload:"Open Google Drive on your phone. Tap +, then Upload. Select your singing video and wait for the upload to finish.",
+ phoneVideoGuideAccess:"Tap ⋯ next to the video and choose Manage access. Under General access, choose Anyone with the link and set their role to Viewer.",
+ phoneVideoGuidePaste:"Tap Copy link. Return to this registration page, press and hold the video link field, then tap Paste.",
+ phoneVideoGuideCheck:"Try the link in a private browser tab. Submit once the video plays without signing in or requesting access.",
+ phoneVideoGuideYouTube:"Already on YouTube? Set the video to Unlisted, then tap Share and Copy link.",
+ phoneVideoGuideJump:"See the phone submission steps"
+});
+Object.assign(texts.zh,{
+ phoneVideoGuideTitle:"第一次用手機交件？",
+ phoneVideoGuideUpload:"開啟手機的 Google Drive，按「＋」再按「上傳」。選擇你的演唱影片，等上傳完成。",
+ phoneVideoGuideAccess:"按影片旁的「⋯」，選「管理存取權」。在「一般存取權」選「知道連結的任何人」，權限設為「檢視者」。",
+ phoneVideoGuidePaste:"按「複製連結」。回到這個報名頁，長按「演唱影片網址」欄，再按「貼上」。",
+ phoneVideoGuideCheck:"先用瀏覽器的無痕視窗試播。確認能直接播放，無須登入或申請權限，再送出報名。",
+ phoneVideoGuideYouTube:"影片已經在 YouTube？把影片設為「不公開」，再按「分享」和「複製連結」。",
+ phoneVideoGuideJump:"看手機交件步驟"
+});
+Object.assign(texts.ne,{
+ phoneVideoGuideTitle:"पहिलो पटक फोनबाट भिडियो बुझाउँदै हुनुहुन्छ?",
+ phoneVideoGuideUpload:"फोनमा Google Drive खोल्नुहोस्। + थिचेर Upload छान्नुहोस्। आफ्नो गायन भिडियो छान्नुहोस् र अपलोड सकिएसम्म पर्खनुहोस्।",
+ phoneVideoGuideAccess:"भिडियोको छेउमा ⋯ थिचेर Manage access छान्नुहोस्। General access मा Anyone with the link छान्नुहोस् र अधिकार Viewer मा राख्नुहोस्।",
+ phoneVideoGuidePaste:"लिङ्क कपी गर्नुहोस्। यो दर्ता पृष्ठमा फर्कनुहोस्, भिडियो लिङ्क लेख्ने ठाउँमा केहीबेर थिच्नुहोस् र Paste छान्नुहोस्।",
+ phoneVideoGuideCheck:"निजी ब्राउजर ट्याबमा लिङ्क खोलेर हेर्नुहोस्। लगइन वा अनुमति नमागी भिडियो चलेपछि आवेदन पठाउनुहोस्।",
+ phoneVideoGuideYouTube:"भिडियो YouTube मा छ? दृश्यता Unlisted मा राख्नुहोस्, त्यसपछि Share थिचेर लिङ्क कपी गर्नुहोस्।",
+ phoneVideoGuideJump:"फोनबाट भिडियो बुझाउने तरिका हेर्नुहोस्"
+});
 /* 2026-12-04 frontline video source guidance; link syntax is not proof of playback. */
 Object.assign(texts.en,{"videoPlatformSimpleNote":"No YouTube channel is required. Use YouTube, TikTok, Instagram, Facebook, Google Drive or another video platform. Direct file upload is not available yet.","videoHelp":"Paste the share link to one video of you singing.","videoTechAccess":"For YouTube, choose Public or Unlisted. For Google Drive, choose Anyone with the link — Viewer. On other platforms, allow anyone with the link to watch."});
 Object.assign(texts.zh,{"videoPlatformSimpleNote":"不必有自己的 YouTube 頻道。可用 YouTube、TikTok、Instagram、Facebook、Google Drive 或其他影片平台的分享網址。目前使用網址交件。","videoHelp":"請貼上單支本人演唱影片的分享網址。","videoTechAccess":"YouTube 可設「公開」或「不公開」，Google Drive 請設「知道連結的任何人」及「檢視者」。其他平台也請開放知道連結的人觀看。"});

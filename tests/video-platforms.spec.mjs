@@ -77,3 +77,34 @@ test('other video platforms keep the exact share link and show viewing instructi
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  }
 });
+
+test('contestants can read and reopen the phone submission guide before signing in',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await page.route('**/api/**',route=>route.fulfill({status:503,json:{ok:false}}));
+ await page.goto('/member.html');
+ const guide=page.locator('#phone-video-guide');
+ const steps=guide.locator('ol > li');
+ const summary=guide.locator('summary');
+ await page.locator('.ghp-shared-locale [data-lang=en]').click();
+ await expect(summary).toHaveText('First time submitting a video from your phone?');
+ await expect(steps.first()).toBeHidden();
+ await summary.press('Enter');
+ await expect(steps).toHaveCount(4);
+ await expect(steps.first()).toBeVisible();
+ await expect(steps.nth(1)).toContainText('Anyone with the link');
+ await expect(steps.nth(2)).toContainText('Copy link');
+ await expect(steps.nth(3)).toContainText('private browser tab');
+ for(const [lang,heading,step] of [['zh','第一次用手機交件？','複製連結'],['ne','पहिलो पटक फोनबाट भिडियो बुझाउँदै हुनुहुन्छ?','लिङ्क कपी गर्नुहोस्']]){
+  await page.locator('.ghp-shared-locale [data-lang="'+lang+'"]').click();
+  await expect(summary).toHaveText(heading);
+  await expect(steps.nth(2)).toContainText(step);
+  expect(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ }
+ await summary.click();
+ await expect(steps.first()).toBeHidden();
+ await page.locator('#member-panel').evaluate(panel=>{panel.hidden=false});
+ const jump=page.locator('#application-form a[href="#phone-video-guide"]');
+ await jump.click();
+ await expect(page).toHaveURL(/#phone-video-guide$/);
+ await expect(steps.first()).toBeVisible();
+});

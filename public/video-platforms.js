@@ -47,6 +47,8 @@ const copy={
 };
 
 if(typeof document!=='undefined'){
+ const guide=document.getElementById('phone-video-guide');
+ if(guide)document.querySelector('.phone-video-guide-link')?.addEventListener('click',()=>{guide.open=true;});
  const states=new Set(),seen=new WeakSet(),sources=['auto','youtube','drive','tiktok','facebook','instagram','other'];let sequence=0,scheduled=false;
  const language=()=>document.documentElement.lang.startsWith('zh')?'zh':document.documentElement.lang.startsWith('ne')?'ne':'en';
  const node=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el};
