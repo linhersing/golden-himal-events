@@ -3,11 +3,11 @@ async function form(page){
  await page.route('**/video-link-harness',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/video-platforms.css"></head><body><form id="application-form"><label>Video link<input name="demo_url" type="url" required></label><fieldset data-demo-slot="2"><label>Demo 2<input name="demo_2_url" type="url"></label></fieldset></form><script type="module" src="/video-platforms.js"></script></body></html>'}));
  await page.goto('/video-link-harness');
 }
-test('each work offers the four sources without adding registration payload fields',async({page})=>{
+test('each work offers the five sources without adding registration payload fields',async({page})=>{
  await form(page);await expect(page.locator('.video-platform-source')).toHaveCount(2);
  const source=page.locator('.video-platform-source').first();
- await expect(source.locator('option')).toHaveCount(6);
- for(const name of ['YouTube','TikTok','Facebook','Google Drive'])await expect(source).toContainText(name);
+ await expect(source.locator('option')).toHaveCount(7);
+ for(const name of ['YouTube','TikTok','Facebook','Google Drive','Instagram'])await expect(source).toContainText(name);
  await source.selectOption('drive');await expect(page.locator('.video-platform-help').first()).toContainText('Anyone with the link');
  await page.locator('[name=demo_url]').fill('https://vm.tiktok.com/ABC/');await expect(source).toHaveValue('tiktok');
  const saved=await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));assertPayload(saved);
@@ -38,5 +38,13 @@ test('disabled extra slots and reset never retain a stale open link or observer 
  await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');
  await field.evaluate(el=>el.disabled=false);await expect(source).toBeEnabled();
  await expect(field.locator('.video-platform-open')).toHaveAttribute('href','https://drive.google.com/file/d/TEST/view');
- await page.locator('form').evaluate(el=>el.reset());await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');
+ await page.locator('form').evaluate(el=>el.reset());await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');await expect(source).toHaveValue('auto');
+});
+
+test('Instagram is recognized, guidance is translated, URL remains exact and playback is not certified',async({page})=>{
+ await form(page);const input=page.locator('[name=demo_url]'),source=page.locator('.video-platform-source').first(),open=page.locator('.video-platform-open').first();
+ const url='https://www.instagram.com/reel/ABC/?igsh=example';await input.fill(url);await expect(source).toHaveValue('instagram');await expect(open).toHaveAttribute('href',url);await expect(page.locator('.video-platform-help').first()).toContainText('YouTube Unlisted');await expect(page.locator('.video-platform-status').first()).toContainText('not checked');
+ for(const [lang,word] of [['zh-Hant','個人首頁'],['ne','प्रोफाइल'],['en','not your profile']]){await page.evaluate(lang=>{document.documentElement.lang=lang;window.dispatchEvent(new Event('ghv:languagechange'))},lang);await expect(page.locator('.video-platform-help').first()).toContainText(word)}
+ expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)).demo_url)).toBe(url);
+ await input.fill('https://instagram.com.evil.net/reel/ABC/');await expect(source).toHaveValue('other');await input.fill('');await expect(source).toHaveValue('auto');await expect(open).not.toHaveAttribute('href');
 });
