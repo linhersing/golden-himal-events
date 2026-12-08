@@ -1,3 +1,4 @@
+import {validPerformanceLink} from '../public/performance-link.js';
 const googleId = /^[A-Za-z0-9_-]{1,160}$/;
 const codeFormat = /^GHV-[a-f0-9-]{36}$/;
 const table = 'e2e_google_form_videos';
@@ -161,29 +162,60 @@ export async function handleGoogleFormVideo(request, env, actor, {json, deny, NO
   }
 }
 
-// Keep the existing single-video and multi-demo readback, Excel and roster paths.
+// Select each slot independently. A blank URL requests the authenticated
+// account's already verified Google Forms receipt for that exact position.
+export function planMixedFormSources(body,allowMultiple,isExternal){
+ const rows=body?.demo_entries;
+ if(rows!==undefined&&(!Array.isArray(rows)||rows.length<1||rows.length>(allowMultiple?5:1)||rows.some(r=>!r||typeof r!=="object"||Array.isArray(r))))return {error:"invalid_demo_count"};
+ if(body.demo_url!==undefined&&typeof body.demo_url!=="string")return {error:"invalid_demo_url"};
+ const first=(body.demo_url||"").trim();
+ const sources=rows??[{demo_url:first}];
+ if(sources.some(s=>typeof s.demo_url!=="string"))return {error:"invalid_demo_fields"};
+ if(sources[0].demo_url.trim()!==first)return {error:"demo_first_mismatch"};
+ const slots=[];
+ for(const [index,row] of sources.entries()){
+  const url=row.demo_url.trim();
+  if(url&&!isExternal(url))return {error:"invalid_demo_url"};
+  slots.push({position:index+1,url,source:url?"external":"form"});
+ }
+ return {slots};
+}
+
+function validExternalVideo(url,origin){
+ if(!validPerformanceLink(url))return false;
+ try{
+  const u=new URL(url),host=u.hostname.toLowerCase();
+  if(u.origin===origin||host==='goldenhimalpalace.com'||host.endsWith('.goldenhimalpalace.com'))return false;
+  return !decodeURIComponent(u.pathname).toLowerCase().includes('/api/e2e/');
+ }catch{return false}
+}
+
 export async function verifiedFormVideos(env, origin, actor, body, application, allowMultiple) {
-  const rows = body.demo_entries;
-  if (rows !== undefined && (!Array.isArray(rows) || rows.length < 1 || rows.length > (allowMultiple ? 5 : 1) ||
-    rows.some(row => !row || typeof row !== 'object' || Array.isArray(row)))) return {error: 'invalid_demo_count'};
-  if (body.demo_url || rows?.some(row => row.demo_url)) return {error: 'form_video_required'};
-  const count = rows?.length || 1;
-  const result = await env.DB.prepare(`SELECT position FROM ${table} WHERE account_id=? AND round_code=?
-    AND position<=? AND drive_file_id IS NOT NULL AND application_id IS NULL ORDER BY position`)
-    .bind(actor.id, body.round_code, count).all();
-  if (result.results?.length !== count || result.results.some((row, index) => row.position !== index + 1))
-    return {error: 'form_video_required'};
-  const links = result.results.map(({position}) => {
-    const url = new URL(formPath, origin);
-    url.searchParams.set('application', application);
-    url.searchParams.set('position', String(position));
-    return url.href;
-  });
-  const statements = result.results.map(({position}) => env.DB.prepare(
-    `UPDATE ${table} SET application_id=? WHERE account_id=? AND round_code=? AND position=? AND application_id IS NULL`)
-    .bind(application, actor.id, body.round_code, position));
-  body.demo_url = links[0];
-  rows?.forEach((row, index) => { row.demo_url = links[index]; });
+  const plan=planMixedFormSources(body,allowMultiple,url=>validExternalVideo(url,origin));
+  if(plan.error)return plan;
+  const required=plan.slots.filter(slot=>slot.source==='form');
+  if(!required.length)return {statements:[]};
+  const positions=required.map(slot=>slot.position);
+  const result=await env.DB.prepare(`SELECT position, drive_file_id, form_response_id FROM ${table}
+    WHERE account_id=? AND round_code=? AND position IN (${positions.map(()=>'?').join(',')})
+    AND drive_file_id IS NOT NULL AND form_response_id IS NOT NULL AND application_id IS NULL ORDER BY position`)
+    .bind(actor.id,body.round_code,...positions).all();
+  const receipts=result.results||[];
+  if(receipts.length!==positions.length||receipts.some((row,index)=>row.position!==positions[index]||
+    !googleId.test(row.drive_file_id||'')||!googleId.test(row.form_response_id||'')))return {error:'form_video_required'};
+  const links=new Map(plan.slots.map(slot=>[slot.position,slot.url]));
+  for(const {position} of receipts){
+    const url=new URL(formPath,origin);
+    url.searchParams.set('application',application);
+    url.searchParams.set('position',String(position));
+    links.set(position,url.href);
+  }
+  const statements=receipts.map(({position,drive_file_id,form_response_id})=>env.DB.prepare(
+    `UPDATE ${table} SET application_id=? WHERE account_id=? AND round_code=? AND position=?
+      AND drive_file_id=? AND form_response_id=? AND application_id IS NULL`)
+    .bind(application,actor.id,body.round_code,position,drive_file_id,form_response_id));
+  body.demo_url=links.get(1);
+  body.demo_entries?.forEach((row,index)=>{row.demo_url=links.get(index+1)});
   return {statements};
 }
 
