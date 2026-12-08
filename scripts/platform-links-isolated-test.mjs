@@ -35,13 +35,16 @@ try{
  const report={result:'PASS',environment:'LOCAL workerd/D1 with fictional accounts; outbound requests blocked',links,canonicalRows:before,
   duplicateRejected:409,sixthRejected:422,unsafeRejected:422,approvalUnauthorizedRejected:403,approvalPreservesFive:true,legacySongsPreserved:true,
   externalPlayback:'These are fictional URLs. D1 storage/links were verified, not external playback.',screenshots:[]};
- browser=await chromium.launch({channel:'chrome',headless:true});
+ browser=await chromium.launch({channel:'msedge',headless:true});
  for(const width of [320,1280]){
   const context=await r.injectContext(browser,'public-member-1',{viewport:{width,height:900},locale:'en-US'}),page=await context.newPage();
   await context.addInitScript(()=>localStorage.setItem('ghv_ui_language_v1','en'));
   await page.goto(r.origin+'/member.html#register');const form=page.locator('#application-form');
   await expect(form).toBeVisible();await expect(form.locator('.video-platform-source')).toHaveCount(5);
+  await form.locator('[data-entry-go="1"]').click();
   await form.locator('[name=demo_url]').fill(links[1]);await expect(form.locator('.video-platform-source').first()).toHaveValue('drive');
+  await form.locator('.entry-platform-options summary').first().click();
+  await expect(form.locator('.video-platform-help').first()).toBeVisible();
   await expect(form.locator('.video-platform-help').first()).toContainText('Anyone with the link');
   await page.locator('#demo-add').click();await form.locator('[name=demo_2_url]').fill(links[2]);
   await expect(form.locator('[data-demo-slot="2"] .video-platform-source')).toHaveValue('tiktok');

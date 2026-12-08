@@ -1,0 +1,26 @@
+#application-form[data-entry-wizard] #muse-test-fields:disabled .muse-fields-grid{display:none}
+#application-form[data-entry-wizard]{margin-top:1rem;gap:1rem}
+.entry-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.entry-steps[hidden],.entry-stage[hidden],.entry-stage-actions[hidden]{display:none}
+.entry-steps button{min-height:48px;padding:.5rem .3rem;border:1px solid #ddd0bb;border-radius:10px;background:#fffdf7;color:#513c29;font:inherit;font-size:.875rem;font-weight:650;overflow-wrap:anywhere}
+.entry-steps button[aria-current=step]{background:#673d31;border-color:#673d31;color:#fff}
+.entry-stage{gap:.9rem;min-width:0}
+.entry-stage-title{margin:0;color:#51362d;font-size:1.25rem;scroll-margin-block-start:1rem}
+.entry-stage-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin:.25rem 0 0}
+.entry-stage-actions>.btn{flex:1 1 125px}
+.entry-stage-actions>.field-hint{flex-basis:100%}
+.entry-video-brief,.entry-privacy-reminder{padding:.65rem .8rem;background:#f8efdc;border-left:3px solid #99754a;border-radius:8px;line-height:1.55}
+.entry-disclosure{padding:.4rem .8rem;border:1px solid #e3d5be;border-radius:10px;background:#fffaf0;min-width:0}
+.entry-disclosure summary,.entry-platform-options summary{display:list-item;min-height:44px;padding:.65rem .1rem;cursor:pointer;font-weight:700;line-height:1.5}
+.entry-stage .phone-video-guide-link{width:fit-content}
+.entry-platform-options{min-width:0;margin:.15rem 0}
+.entry-stage .video-platform-picker{margin:0}
+.entry-stage .video-platform-open[hidden],.entry-stage .video-platform-status[hidden]{display:none}
+.entry-steps button:focus-visible,.entry-disclosure summary:focus-visible,.entry-platform-options summary:focus-visible{outline:2px solid #905f29;outline-offset:2px}
+body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;margin:.4rem 0 .6rem;border:0;border-radius:0;background:none;box-shadow:none}
+#new-application-callout .section-eyebrow,#new-application-title,#new-application-callout [data-l=startHelp]{display:none}
+#new-application-callout .btn-apply{min-height:44px;width:auto;padding:.45rem .9rem;box-shadow:none;background:#fffaf0;color:#5c3c2e;border-color:#c9b48d}
+@media(max-width:560px){
+ .entry-stage.form-grid{grid-template-columns:minmax(0,1fr)}
+ .entry-steps button{font-size:.8rem}
+}

@@ -28,6 +28,7 @@ test('mobile form covers Nepal regional languages and permits an actual Other la
  await expect(first.locator('option[value="Tharu"]')).toHaveCount(1);
  await expect(first.locator('option[value="Nepal Bhasa"]')).toHaveCount(1);
  await expect(first.locator('option[value="Awadhi"]')).toHaveCount(1);
+ await page.locator('[data-entry-go="1"]').click();
  await first.selectOption('Other');
  const firstCustom=page.locator('#application-form .song-language-other').first();
  await expect(firstCustom).toBeVisible();

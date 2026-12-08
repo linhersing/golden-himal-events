@@ -66,18 +66,22 @@ test('Nepal singer onboarding CTA and category guidance work on mobile (syntheti
  await page.locator('#start-application').click();
  await expect(page.locator('#application-details')).toBeVisible();
  await expect(page.locator('#application-form [name=stage_name]')).toBeFocused();
+ await page.locator('[data-entry-go="2"]').click();
  await expect(page.locator('#university-statement')).toBeVisible();
  await expect(page.locator('#community-statement')).toBeHidden();
+ await page.locator('[data-entry-go="0"]').click();
  await page.locator('#category').selectOption('community');
+ await page.locator('[data-entry-go="2"]').click();
  await expect(page.locator('#community-statement')).toBeVisible();
  await expect(page.locator('#university-statement')).toBeHidden();
  await expect(page.locator('#application-form [name=adult_confirmed]')).toHaveAttribute('required','');
  await expect(page.locator('#application-form [name=song_language]')).toHaveValue('');
+ await page.locator('[data-entry-go="1"]').click();
  await page.locator('#song-language').selectOption('Nepali');
  await page.locator('#song-key').selectOption('Unknown');
  await expect(page.locator('#song-language')).toHaveValue('Nepali');
  await expect(page.locator('#song-key')).toHaveValue('Unknown');
- await page.locator('#category').scrollIntoViewIfNeeded();
+ await page.locator('#song-language').scrollIntoViewIfNeeded();
  await page.screenshot({path:'test-results/ghv-singer-ux-20261104/02-mobile-category-and-guidance.png'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
@@ -295,12 +299,14 @@ test('unavailable private fields do not collect input or block a test entry',asy
  await page.locator('[name=province]').selectOption('lumbini');
  await page.locator('[name=location_detail]').fill('Sample Municipality');
  await page.locator('[name=affiliation]').fill('Sample College');
+ await page.locator('[data-entry-go="1"]').click();
  await page.locator('[name=song_title]').fill('TEST Song');
  await page.locator('[name=original_artist]').fill('TEST Artist');
  await page.locator('[name=song_language]').selectOption('Nepali');
  await page.locator('[name=song_key]').selectOption('Unknown');
  await page.locator('[name=demo_url]').fill('https://youtu.be/dQw4w9WgXcQ');
  await page.locator('[name=video_confirmed]').check();
+ await page.locator('[data-entry-go="2"]').click();
  await page.locator('[name=no_exclusive_contract]').check();
  await page.locator('[name=nonreligious_song_ack]').check();
  await page.locator('#application-form button[type=submit]').click();
@@ -320,6 +326,7 @@ test('2027 singer may add up to five separately described demo videos without mo
  });
  await page.goto('/member.html#register');
  await expect(page.locator('#application-details')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
  await expect(page.locator('#demo-counter')).toContainText('1 / 5');
  await expect(page.locator('#demo-add')).toBeEnabled();
  for(let i=2;i<=5;i++){
@@ -367,4 +374,37 @@ test('member deletion never reports success if the database readback still inclu
  await expect(page.locator('#member-status')).toBeVisible();
  await expect(page.locator('#member-status')).toHaveClass(/error/);
  await expect(page.locator('#entries')).toContainText('Synthetic Singer');
+});
+
+test('guided mobile entry reveals one step and returns to the first invalid field without losing input',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname;
+  return route.fulfill({json:path.endsWith('/me')?{ok:true,account:{id:'guided-fictional',role:'member'}}:{ok:true,applications:[]}});
+ });
+ await page.goto('/member.html#register');
+ const form=page.locator('#application-form');
+ const name=form.locator('[name=stage_name]');
+ const song=form.locator('[name=song_title]');
+ const url=form.locator('[name=demo_url]');
+ await expect(name).toBeVisible();
+ await expect(song).toBeHidden();
+ const next=form.locator('[data-entry-next]:visible');
+ await next.click();
+ await expect(name).toBeFocused();
+ await expect(song).toBeHidden();
+ await name.fill('TEST Mobile Singer');
+ await form.locator('[name=affiliation]').fill('TEST School');
+ await next.click();
+ await expect(song).toBeVisible();
+ await expect(name).toBeHidden();
+ await url.fill('https://vimeo.com/1234');
+ await expect(form.locator('.entry-platform-options').first()).not.toHaveAttribute('open','');
+ await form.locator('[data-entry-go="2"]').click();
+ await form.locator('button[type=submit]').click();
+ await expect(song).toBeFocused();
+ await expect(url).toHaveValue('https://vimeo.com/1234');
+ await form.locator('[data-entry-back]:visible').click();
+ await expect(name).toHaveValue('TEST Mobile Singer');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
 });

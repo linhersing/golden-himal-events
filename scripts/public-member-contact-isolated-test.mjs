@@ -31,12 +31,14 @@ try{
   await form.locator('[name=city]').scrollIntoViewIfNeeded();
   assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=1);
   await page.screenshot({path:join(evidence,'public-member-contact-'+device+'.png')});
-  for(const [key,value]of Object.entries({stage_name:'TEST Public Singer',affiliation:'TEST College',location_detail:'TEST District',song_title:'TEST Song 1',original_artist:'TEST Artist',demo_url:'https://youtu.be/TEST_012341'}))await form.locator('[name='+key+']').fill(value);
+  for(const [key,value]of Object.entries({stage_name:'TEST Public Singer',affiliation:'TEST College',location_detail:'TEST District'}))await form.locator('[name='+key+']').fill(value);
   await form.locator('[name=round_code]').selectOption('2027-01');
   await form.locator('[name=competition_region]').selectOption('A');
   await form.locator('[name=eligibility_basis]').selectOption('graduated');
   await form.locator('[name=province]').selectOption('lumbini');
   await form.locator('[name=location_basis]').selectOption('residence');
+  await form.locator('[data-entry-next]:visible').click();
+  for(const [key,value]of Object.entries({song_title:'TEST Song 1',original_artist:'TEST Artist',demo_url:'https://youtu.be/TEST_012341'}))await form.locator('[name='+key+']').fill(value);
   await form.locator('[name=song_language]').selectOption('Nepali');
   await form.locator('[name=song_key]').selectOption('C major');
   for(let i=2;i<=5;i++){
@@ -44,7 +46,9 @@ try{
    for(const [suffix,value]of Object.entries({title:'TEST Song '+i,artist:'TEST Artist',url:'https://youtu.be/TEST_01234'+i}))await form.locator('[name=demo_'+i+'_'+suffix+']').fill(value);
    await form.locator('[name=demo_'+i+'_language]').selectOption('Nepali');
   }
-  for(const key of ['video_confirmed','no_exclusive_contract','nonreligious_song_ack'])await form.locator('[name='+key+']').check();
+  await form.locator('[name=video_confirmed]').check();
+  await form.locator('[data-entry-next]:visible').click();
+  for(const key of ['no_exclusive_contract','nonreligious_song_ack'])await form.locator('[name='+key+']').check();
   assert.equal(await form.evaluate(el=>el.checkValidity()),true,'complete synthetic form must pass native validation');
   const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/e2e/applications'&&r.request().method()==='POST');
   await form.locator('button[type=submit]').click();

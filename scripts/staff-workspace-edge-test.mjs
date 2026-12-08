@@ -34,6 +34,7 @@ try {
   await expect(root.locator('.organizer-record-row')).toHaveCount(12);
   await expect(root).not.toContainText('TEST Song');
   await take(page,'organizer','roster',device);
+  await page.locator('#organizer-search').fill(sample.stageName);
   const row=root.getByRole('button',{name:/TEST Singer 03/});
   await row.click();
   await expect(root).toBeHidden();

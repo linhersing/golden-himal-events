@@ -103,6 +103,7 @@ test('contestants can read and reopen the phone submission guide before signing 
  await summary.click();
  await expect(steps.first()).toBeHidden();
  await page.locator('#member-panel').evaluate(panel=>{panel.hidden=false});
+ await page.locator('[data-entry-go="1"]').click();
  const jump=page.locator('#application-form a[href="#phone-video-guide"]');
  await jump.click();
  await expect(page).toHaveURL(/#phone-video-guide$/);

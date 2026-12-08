@@ -27,18 +27,22 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
    await expect(page.locator('[name=eligibility_basis]')).toBeHidden();
    await expect(page.locator('[name=affiliation]')).toBeHidden();
    await expect(page.locator('#registration-address [name=city]')).toBeVisible();
-   await expect(page.locator('#age-proof-types')).toBeVisible();
    await birth.fill('2015-01-01');
    expect(await birth.evaluate(element=>element.checkValidity())).toBe(false);
    await birth.fill('2000-01-01');
    expect(await birth.evaluate(element=>element.checkValidity())).toBe(true);
   }else await page.locator('[name=affiliation]').fill('TEST College');
+  await page.locator('[data-entry-next]:visible').click();
   await page.locator('[name=song_title]').fill('TEST Song 1');
   await page.locator('[name=original_artist]').fill('TEST Artist');
   await page.locator('[name=song_language]').selectOption('Nepali');
   await page.locator('[name=song_key]').selectOption('Unknown');
   await page.locator('[name=demo_url]').fill('https://youtu.be/TEST_PUB001');
-  for(const name of ['video_confirmed','no_exclusive_contract','nonreligious_song_ack'])await page.locator('[name='+name+']').check();
+  await page.locator('[name=video_confirmed]').check();
+  const review=async()=>{
+   await page.locator('[data-entry-next]:visible').click();
+   for(const name of ['no_exclusive_contract','nonreligious_song_ack'])await page.locator('[name='+name+']').check();
+  };
   const root=process.env.GHV_SCREENSHOT_DIR||'test-results/public-submit';await mkdir(root,{recursive:true});
   if(count===5){
    for(let i=2;i<=count;i++){
@@ -49,6 +53,11 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
     await page.locator('[name=demo_'+i+'_url]').fill('https://youtu.be/TEST_PUB00'+i);
    }
    await page.locator('[name=demo_2_url]').fill('https://youtu.be/TEST_PUB001');
+   await review();
+   if(age){
+    await page.locator('#entry-proof-details summary').click();
+    await expect(page.locator('#age-proof-types')).toBeVisible();
+   }
    for(const [button,message] of [['EN','A video link is repeated'],['नेपाली','भिडियो लिंक दोहोरिएको छ'],['中文','Demo 影片連結重複了']]){
     await page.getByRole('button',{name:button,exact:true}).click();
     const rejected=page.waitForResponse(r=>r.url().endsWith('/api/e2e/applications')&&r.request().method()==='POST');
@@ -59,8 +68,10 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
     expect(db.sqlite.prepare('SELECT COUNT(*) AS n FROM e2e_applications').get().n).toBe(0);
    }
    await page.screenshot({path:root+'/public-submit-help-mobile.png'});
+   await page.locator('[data-entry-back]:visible').click();
    await page.locator('[name=demo_2_url]').fill('https://youtu.be/TEST_PUB002');
   }
+  await review();
   const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/e2e/applications')&&r.request().method()==='POST');
   await page.locator('#application-form [type=submit]').click();
   const response=await responsePromise;

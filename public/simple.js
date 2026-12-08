@@ -1040,8 +1040,8 @@ async function renderMember(){
  $('member-dashboard-help').hidden=hasEntries;
  const heading=document.querySelector('.page-heading'),intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
  if(heading){heading.dataset.l=hasEntries?'dashboard':'memberTitle';heading.textContent=mt(heading.dataset.l);}
- if(intro)intro.hidden=hasEntries;
- if(steps)steps.hidden=hasEntries;
+ if(intro)intro.hidden=true;
+ if(steps)steps.hidden=true;
  if(!hasEntries)holder.append(node('p',mt('noEntries'),'minor'));
  if(hasEntries){
   $('member-welcome-name').textContent=first.stage_name||mt('unnamedEntry');
