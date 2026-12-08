@@ -5,23 +5,84 @@ const DRIVE = 'https://www.googleapis.com/drive/v3/';
 const MIN_REMAINING_BYTES = 3_000_000_000;
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 
+const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const oauthKeys = ['DEMO_TEST_DRIVE_OAUTH_CLIENT_ID','DEMO_TEST_DRIVE_OAUTH_CLIENT_SECRET','DEMO_TEST_DRIVE_OAUTH_REFRESH_TOKEN'];
+const oauthCache = new WeakMap();
+const configured = value => typeof value === 'string' && value.length > 0 && !/\s/.test(value);
+const usesOAuth = env => oauthKeys.some(key => env[key] !== undefined);
+
 export function testDriveEnabled(env) {
- return Boolean(env.DEMO_TEST_DRIVE_API && env.DEMO_TEST_DRIVE_TOKEN
-  && env.DEMO_TEST_DRIVE_ACCOUNT && validId(env.DEMO_TEST_DRIVE_FOLDER));
+ if (!configured(env.DEMO_TEST_DRIVE_ACCOUNT) || !validId(env.DEMO_TEST_DRIVE_FOLDER)) return false;
+ return usesOAuth(env) ? oauthKeys.every(key => configured(env[key]))
+  : Boolean(env.DEMO_TEST_DRIVE_API && configured(env.DEMO_TEST_DRIVE_TOKEN));
 }
 
-function drive(env) {
+async function refreshDriveToken(env, fetcher) {
+ const body = new URLSearchParams({
+  grant_type:'refresh_token',
+  client_id:env.DEMO_TEST_DRIVE_OAUTH_CLIENT_ID,
+  client_secret:env.DEMO_TEST_DRIVE_OAUTH_CLIENT_SECRET,
+  refresh_token:env.DEMO_TEST_DRIVE_OAUTH_REFRESH_TOKEN
+ });
+ try {
+  const response = await fetcher('https://oauth2.googleapis.com/token',{
+   method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(8_000)
+  });
+  if (!response.ok) throw Error();
+  const {access_token,token_type,expires_in,scope} = await response.json();
+  if (!configured(access_token) || typeof token_type !== 'string' || token_type.toLowerCase() !== 'bearer'
+   || !Number.isSafeInteger(expires_in) || expires_in <= 60 || expires_in > 86_400
+   || (scope !== undefined && scope !== DRIVE_FILE_SCOPE)) throw Error();
+  return {accessToken:access_token,refreshAt:Date.now()+(expires_in-60)*1000};
+ } catch {
+  // Google error bodies can contain credentials or account details.
+  throw Error('drive_oauth_unavailable');
+ }
+}
+
+function oauthState(env) {
+ const binding = env.DEMO_TEST_DRIVE_API ?? globalThis;
+ const grant = oauthKeys.map(key=>env[key]);
+ const current = oauthCache.get(binding);
+ if (current && grant.every((value,index)=>value === current.grant[index])) return current;
+ const state = {grant,token:null,pending:null};
+ oauthCache.set(binding,state);
+ return state;
+}
+
+async function oauthToken(env, fetcher, state) {
+ if (state.pending) return state.pending;
+ if (state.token?.refreshAt > Date.now()) return state.token;
+ state.pending = refreshDriveToken(env,fetcher);
+ try {
+  state.token = await state.pending;
+  return state.token;
+ } finally {
+  state.pending = null;
+ }
+}
+
+async function drive(env) {
  if (!testDriveEnabled(env)) throw Error('drive_unavailable');
+ const transport = env.DEMO_TEST_DRIVE_API
+  ? (url,init) => env.DEMO_TEST_DRIVE_API.fetch(url,init)
+  : globalThis.fetch;
+ const state = usesOAuth(env) ? oauthState(env) : null;
+ const token = state ? await oauthToken(env,transport,state) : null;
  return {
-  accessToken: env.DEMO_TEST_DRIVE_TOKEN,
-  // Workers supports manual redirects. The Drive helpers validate each response status.
-  fetcher: (url, init) => env.DEMO_TEST_DRIVE_API.fetch(url, {...init,redirect:'manual'})
+  accessToken:token?.accessToken ?? env.DEMO_TEST_DRIVE_TOKEN,
+  // Preserve Drive's resumable 308 responses and never follow a redirect with credentials.
+  async fetcher(url,init) {
+   const response = await transport(url,{...init,redirect:'manual'});
+   if (response.status === 401 && state?.token === token && token) state.token = null;
+   return response;
+  }
  };
 }
 
-function asset(env, intent) {
+function asset(api, intent) {
  return {
-  ...drive(env), fileId:intent.drive_file_id, folderId:intent.drive_folder_id, intentId:intent.id,
+  ...api, fileId:intent.drive_file_id, folderId:intent.drive_folder_id, intentId:intent.id,
   expectedBytes:intent.bytes, expectedMime:intent.content_type
  };
 }
@@ -35,8 +96,7 @@ async function responseJson(response) {
  return response.json();
 }
 
-async function allocate(env, intent, lease) {
- const api = drive(env);
+async function allocate(env, intent, lease, api) {
  const folderId = intent.drive_folder_id || env.DEMO_TEST_DRIVE_FOLDER;
  const [about,folder] = await Promise.all([
   call(api,'about?fields=user(emailAddress),storageQuota(limit,usage)').then(responseJson),
@@ -85,8 +145,9 @@ async function verifyBytes(stream, chunks) {
 }
 
 export async function archiveTestDriveMedia(env, intent, chunks, lease, chunkSize, deadline) {
- const allocated=await allocate(env,intent,lease);
- const target=asset(env,allocated);
+ const api=await drive(env);
+ const allocated=await allocate(env,intent,lease,api);
+ const target=asset(api,allocated);
  // A reserved ID lets retries verify the already-stored file after an ambiguous completion.
  if (intent.drive_file_id) {
   try {
@@ -127,25 +188,25 @@ export async function archiveTestDriveMedia(env, intent, chunks, lease, chunkSiz
  throw Error('drive_upload_incomplete');
 }
 
-export function verifyTestDriveAsset(env,intent) {
- return readPrivateDriveMetadata(asset(env,intent));
+export async function verifyTestDriveAsset(env,intent) {
+ return readPrivateDriveMetadata(asset(await drive(env),intent));
 }
 
-export function readTestDriveAsset(env,intent,rangeHeader) {
- return openPrivateDriveMedia({...asset(env,intent),rangeHeader});
+export async function readTestDriveAsset(env,intent,rangeHeader) {
+ return openPrivateDriveMedia({...asset(await drive(env),intent),rangeHeader});
 }
 
 export async function discardTestDriveAsset(env,intent) {
  if(await env.DB.prepare('SELECT 1 FROM e2e_demo_media_drive_recycle WHERE intent_id=?').bind(intent.id).first())return false;
- try { await verifyTestDriveAsset(env,intent); }
+ const api=await drive(env);
+ try { await readPrivateDriveMetadata(asset(api,intent)); }
  catch (error) { if (error.message==='drive_file_not_found') return true; throw error; }
- const removed=await call(drive(env),'files/'+encodeURIComponent(intent.drive_file_id),'DELETE');
+ const removed=await call(api,'files/'+encodeURIComponent(intent.drive_file_id),'DELETE');
  if (removed.status!==204 && removed.status!==404) throw Error('drive_cleanup_failed');
  return true;
 }
 
-async function recycleTestDriveAsset(env,intent) {
- const api=drive(env);
+async function recycleTestDriveAsset(api,intent) {
  const file='files/'+encodeURIComponent(intent.drive_file_id);
  const response=await call(api,file+'?fields=id,size,mimeType,parents,trashed,shared,appProperties');
  if(response.status===404)return;
@@ -169,14 +230,15 @@ export async function drainTestDriveRecycle(env,{application=null,account=null}=
   AND (? IS NULL OR application_id=?) AND (? IS NULL OR account_id=?) ORDER BY next_attempt_at LIMIT 5`)
   .bind(now,application,application,account,account).all()).results||[];
  if(!rows.length)return;
- const about=await call(drive(env),'about?fields=user(emailAddress)').then(responseJson);
+ const api=await drive(env);
+ const about=await call(api,'about?fields=user(emailAddress)').then(responseJson);
  if(about.user?.emailAddress?.toLowerCase()!==env.DEMO_TEST_DRIVE_ACCOUNT.toLowerCase())throw Error('drive_account_mismatch');
  await Promise.all(rows.map(async intent=>{
   const lease=await db.prepare(`UPDATE e2e_demo_media_drive_recycle SET next_attempt_at=?
    WHERE intent_id=? AND completed_at IS NULL AND next_attempt_at<=?`).bind(now+60_000,intent.intent_id,now).run();
   if(lease.meta.changes!==1)return;
   try{
-   await recycleTestDriveAsset(env,intent);
+   await recycleTestDriveAsset(api,intent);
    await db.batch([
     db.prepare('UPDATE e2e_demo_media_drive_recycle SET completed_at=? WHERE intent_id=?').bind(Date.now(),intent.intent_id),
     db.prepare('UPDATE e2e_demo_media_intents SET storage_cleared=1 WHERE id=?').bind(intent.intent_id)

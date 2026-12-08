@@ -8,11 +8,27 @@ const folder = 'GHV_FICTIONAL_FOLDER';
 const email = 'golden-drive-test@example.invalid';
 let fileId = 'GHV_FICTIONAL_FILE';
 const sessions = new Map();
-let meta, content, probes = 0, dropped = false, recycleCalls=0;
+const oauth = {
+ DEMO_TEST_DRIVE_OAUTH_CLIENT_ID:'fictional-client',
+ DEMO_TEST_DRIVE_OAUTH_CLIENT_SECRET:'fictional-secret',
+ DEMO_TEST_DRIVE_OAUTH_REFRESH_TOKEN:'fictional-refresh'
+};
+let meta, content, probes = 0, dropped = false, recycleCalls=0, renewals=0;
 const json = (data, status = 200) => Response.json(data, { status });
 const drive = async request => {
  const url = new URL(request.url);
+ if (url.href === 'https://oauth2.googleapis.com/token') {
+  assert.equal(request.method,'POST');
+  const grant=new URLSearchParams(await request.text());
+  assert.equal(grant.get('grant_type'),'refresh_token');
+  assert.equal(grant.get('client_id'),oauth.DEMO_TEST_DRIVE_OAUTH_CLIENT_ID);
+  assert.equal(grant.get('client_secret'),oauth.DEMO_TEST_DRIVE_OAUTH_CLIENT_SECRET);
+  assert.equal(grant.get('refresh_token'),oauth.DEMO_TEST_DRIVE_OAUTH_REFRESH_TOKEN);
+  renewals++;
+  return json({access_token:'fictional',token_type:'Bearer',expires_in:3600,scope:'https://www.googleapis.com/auth/drive.file'});
+ }
  assert.equal(url.origin, 'https://www.googleapis.com');
+ assert.equal(request.headers.get('Authorization'),request.method==='PUT'?null:'Bearer fictional');
  if (url.pathname.endsWith('/about')) return json({ user:{emailAddress:email}, storageQuota:{limit:'15000000000',usage:'0'} });
  if (url.pathname.endsWith('/generateIds')) return json({ids:[fileId]});
  if (url.pathname.endsWith('/'+folder)) return json({id:folder,mimeType:'application/vnd.google-apps.folder',trashed:false,shared:false});
@@ -61,7 +77,7 @@ const drive = async request => {
 };
 const runtime=await isolatedStaffRuntime(resolve('.'),resolve(process.argv[2]),undefined,{
  demoMedia:true,demoCompression:true,publicMemberCount:4,age:true,
- demoDrive:{folder,email,accessToken:'fictional',fetch:drive},
+ demoDrive:{folder,email,oauth,fetch:drive,trace:true},
  mediaInspector:async request=>json({ok:true,bytes:(await request.arrayBuffer()).byteLength,contentType:'video/mp4',
   durationSeconds:75,width:1280,height:720,frameRate:30,audioTracks:1,scanPassed:true,playable:true})
 });
@@ -78,7 +94,7 @@ try {
   assert.equal(put.status,200,await put.text());
  }
  const ready=await request(member,'complete',{id});
- assert.equal(ready.status,200,JSON.stringify(ready.data));
+ assert.equal(ready.status,200,JSON.stringify({result:ready.data,renewals,dropped,probes}));
  assert.equal(ready.data.status,'ready');
  assert.equal(probes,1);
  assert.deepEqual(content,fixture);
@@ -116,7 +132,7 @@ try {
  assert.equal((await pending()).completed_at,null);
  await runtime.db.prepare('UPDATE e2e_demo_media_drive_recycle SET next_attempt_at=0 WHERE intent_id=?').bind(id).run();
  await worker.scheduled({scheduledTime:Date.now()},{
-  E2E_DB:runtime.db,DEMO_TEST_DRIVE_FOLDER:folder,DEMO_TEST_DRIVE_TOKEN:'fictional',
+  E2E_DB:runtime.db,DEMO_TEST_DRIVE_FOLDER:folder,...oauth,
   DEMO_TEST_DRIVE_ACCOUNT:email,DEMO_TEST_DRIVE_API:{fetch:(url,options)=>drive(new Request(url,options))}
  });
  assert.equal(recycleCalls,2);
@@ -166,5 +182,6 @@ try {
  assert.equal((await runtime.fetchFor('public-member-3','/api/e2e/delete-application',{application_id:removed.application_id})).status,200);
  await wasRecycled(removed.id);
  assert.equal(await runtime.db.prepare('SELECT id FROM e2e_applications WHERE id=?').bind(removed.application_id).first(),null);
- console.log('PASS isolated Drive resume, private playback, withdrawal retry, account closure, account deletion and registration deletion');
+ assert(renewals >= 2);
+ console.log('PASS isolated Drive OAuth refresh, resume, private playback, withdrawal retry, account closure, account deletion and registration deletion');
 } finally { await runtime.close(); }
