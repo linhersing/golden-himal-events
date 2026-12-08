@@ -24,3 +24,30 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  .entry-stage.form-grid{grid-template-columns:minmax(0,1fr)}
  .entry-steps button{font-size:.8rem}
 }
+
+[data-google-form-video] .video-platform-picker,
+.form-video-upload[hidden],
+.form-video-upload [hidden] {
+ display: none;
+}
+.form-video-upload {
+ padding: .9rem;
+ border: 1px solid #d9c8a8;
+ border-radius: 12px;
+ background: #fffaf0;
+ gap: .55rem;
+}
+.form-video-upload > .btn {
+ min-height: 48px;
+ max-width: 100%;
+ white-space: normal;
+ overflow-wrap: anywhere;
+}
+.form-video-upload > p {
+ margin: 0;
+ line-height: 1.55;
+}
+.form-video-upload [data-video-state="received"] {
+ color: #275b3b;
+ font-weight: 700;
+}

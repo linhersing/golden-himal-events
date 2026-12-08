@@ -19,6 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
+import {googleFormVideoReady, handleGoogleFormVideo, openGoogleFormVideo, verifiedFormVideos} from './google-form-video.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -317,6 +318,13 @@ async function submitApplication(request,env,a){
  // not a credential; the verified member session determines ownership.
  if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);
  if(!validSongLanguage(values[4]))return deny('invalid_song_language',422);
+ const id=uuid();
+ const hasGoogleVideo=await googleFormVideoReady(env);
+ if(hasGoogleVideo&&b.round_code!=='2027-01'&&b.demo_entries?.length>1)return deny('five_demo_round_unavailable',422);
+ const formVideo=hasGoogleVideo
+  ?await verifiedFormVideos(env,new URL(request.url).origin,a,b,id,await fiveDemoReady(env))
+  :{statements:[]};
+ if(formVideo.error)return deny(formVideo.error,422);
  const url=String(b.demo_url||'').trim();
  if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
  const five=parseFiveDemos(b,validPerformanceLink);
@@ -336,14 +344,14 @@ async function submitApplication(request,env,a){
  if(prior&&prior.category!==category)return deny('annual_category_locked',409);
  const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
- const id=uuid(),now=NOW();
+ const now=NOW();
  try{
   const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
   // Save the actual province and optional profile in the same transaction as the entry.
-  if(profile||location.location||frontline.entry||muse.profile||five.entries){
+  if(profile||location.location||frontline.entry||muse.profile||five.entries||formVideo.statements.length){
    if(typeof env.DB.batch!=='function')return deny('frontline_transaction_unavailable',503);
-   const statements=[createApp];
+   const statements=[createApp,...formVideo.statements];
    if(profile)statements.push(profileInsert(env.DB,id,profile,now));
    if(location.location)statements.push(insertEntrantLocation(env.DB,id,location.location));
    if(frontline.entry)statements.push(insertFrontline2027(env.DB,id,frontline.entry,now));
@@ -563,6 +571,28 @@ async function streamMedia(request,env,a){
  const obj=await env.STAGING_MEDIA.get(app.asset_key);if(!obj)return deny('not_found',404);
  return new Response(obj.body,{headers:{...secureHeaders,'Content-Type':obj.httpMetadata?.contentType||'application/octet-stream','Content-Disposition':'attachment; filename="staging-'+kind+'"','Content-Security-Policy':'sandbox'}});
 }
+async function googleFormVideoPlayback(request,env,a){
+ const review=a.role==='reviewer', reviewerGate=review&&approvalRequired(env);
+ return openGoogleFormVideo(request,env,async (id,position)=>{
+  const owner=a.role==='member'?' AND p.account_id=?':'';
+  return env.DB.prepare(`SELECT v.drive_file_id FROM e2e_google_form_videos v
+   JOIN e2e_applications p ON p.id=v.application_id WHERE p.id=? AND v.position=?${owner}
+   AND p.status NOT IN ('withdrawn','rejected')${approvalGuard(reviewerGate,'p')}
+   ${reviewerGate?" AND p.payment_status='simulated_paid'":''}${review?judgingPhaseGuard(env):''}`)
+   .bind(id,position,...(owner?[a.id]:[])).first();
+ },secureHeaders,deny);
+}
+async function googleFormVideoPosition(env,a,round,position){
+ if(!registrationWindow(env).testSubmissionsAllowed)return false;
+ if(round==='2027-04'){
+  if(env.STAGING_SECOND_AUDITION_ENABLED!=='true'||position!==1)return false;
+  if(!await env.DB.prepare("SELECT 1 FROM e2e_applications WHERE account_id=? AND round_code='2027-01'")
+    .bind(a.id).first())return false;
+ }
+ if(await env.DB.prepare('SELECT 1 FROM e2e_applications WHERE account_id=? AND round_code=?')
+  .bind(a.id,round).first())return false;
+ return position===1||await fiveDemoReady(env);
+}
 async function judgeQueue(env,a){
  if(!requireRole(a,'reviewer'))return deny('reviewer_only',403);
  const rows=await env.DB.prepare(`SELECT p.id,p.round_code,p.category,p.stage_name,p.demo_url,p.media_key IS NOT NULL AS has_uploaded_file,p.status,p.payment_status,s.technique,s.interpretation FROM e2e_applications p LEFT JOIN e2e_judge_scores s ON s.application_id=p.id AND s.reviewer_id=? WHERE p.payment_status='simulated_paid' AND p.status<>'withdrawn'${judgingPhaseGuard(env)} ORDER BY p.created_at DESC LIMIT 100`).bind(a.id).all();
@@ -729,6 +759,7 @@ export async function handleE2E(request,env){
     ...(await memberContactReady(env,a)?{muse_form_enabled:true}:{}),
     ...(a.role==='member'&&await fiveDemoReady(env)?{five_demo_enabled:true,five_demo_january_only:fiveDemoRehearsal(env)}:{}),
     ...(a.role==='member'&&env.STAGING_ELIGIBILITY_UPLOAD_ENABLED==='true'&&Boolean(env.STAGING_MEDIA)?{eligibility_upload_enabled:true}:{}),
+    ...(a.role==='member'&&await googleFormVideoReady(env)?{google_form_video_enabled:true}:{}),
     ...(approval?{approval_enabled:true}:{})});
   if(pathname==='/api/e2e/applications'&&!isPost)return await applications(a,env,supplements);
   if(pathname==='/api/e2e/applications'&&isPost){
@@ -745,6 +776,12 @@ export async function handleE2E(request,env){
   if(pathname==='/api/e2e/mock-payment'&&isPost)return await mockPayment(request,env,a);
   if(pathname==='/api/e2e/demo-upload'&&isPost)return await mediaUpload(request,env,a);
   if(pathname==='/api/e2e/demo-download'&&!isPost)return await streamMedia(request,env,a);
+  if(pathname==='/api/e2e/google-form-video'){
+   if(isPost)return handleGoogleFormVideo(request,env,a,{
+    json,deny,NOW,bodyJSON,allowedPosition:(round,position)=>googleFormVideoPosition(env,a,round,position),
+   });
+   return googleFormVideoPlayback(request,env,a);
+  }
   if(pathname==='/api/e2e/reviewer-queue'&&!isPost)return await judgeQueue(env,a);
   if(pathname==='/api/e2e/score'&&isPost)return await submitScore(request,env,a);
   if(pathname==='/api/e2e/withdraw-entry'&&isPost)return await withdrawMemberEntry(request,env,a);

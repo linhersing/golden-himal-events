@@ -33,7 +33,7 @@ function reportEntryField(field){
 function advanceEntryStage(){
  const invalid=firstInvalid(panels[current].querySelectorAll('input,select,textarea'));
  if(invalid)reportEntryField(invalid);
- else showEntryStage(current+1,true);
+ else if(current!==1||!window.GHVGoogleFormVideoController?.reportMissing())showEntryStage(current+1,true);
 }
 
 nav.hidden=false;
@@ -58,10 +58,12 @@ form.addEventListener('keydown',event=>{
 form.addEventListener('submit',event=>{
  const reviewing=current===panels.length-1;
  const invalid=reviewing?firstInvalid(form.elements):null;
- if(reviewing&&!invalid)return;
+ const videoMissing=reviewing&&!invalid&&window.GHVGoogleFormVideoController?.firstMissing();
+ if(reviewing&&!invalid&&!videoMissing)return;
  event.preventDefault();
  event.stopImmediatePropagation();
  if(invalid)reportEntryField(invalid);
+ else if(videoMissing){showEntryStage(1,true);window.GHVGoogleFormVideoController.reportMissing();}
  else advanceEntryStage();
 },true);
 form.noValidate=true;

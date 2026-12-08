@@ -602,6 +602,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFrontlineForm(v.frontline_form_enabled===true,v.birth_date_max);
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
+  window.GHVGoogleFormVideoController?.configure(v.google_form_video_enabled===true,v.account.id);
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
   eligibilityUploadEnabled=v.eligibility_upload_enabled===true;
   const nationwide=v.nepal_locations_enabled===true,location=$('entrant-location-detail'),field=location.querySelector('input');
@@ -2238,6 +2239,7 @@ if(page==='member'){
   });
  });
 const application=$('application-form'),details=$('application-details'),start=$('start-application');
+ window.GHVGoogleFormVideoController=window.GHVGoogleFormVideo?.install(application,api);
  prepareLanguageSelects(application);
  $('demo-add')?.addEventListener('click',addDemoSlot);
  document.querySelectorAll('[data-demo-remove]').forEach(button=>{
@@ -2267,7 +2269,12 @@ const application=$('application-form'),details=$('application-details'),start=$
  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
  if(multiAllowed)data.demo_entries=selectedDemos;
- const saved=await api('applications',data);application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
+ let saved;
+ try{saved=await api('applications',data)}catch(error){
+  if(error.message==='form_video_required'&&window.GHVGoogleFormVideo){status(window.GHVGoogleFormVideo.error(),true);return;}
+  throw error;
+ }
+ application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
  status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
