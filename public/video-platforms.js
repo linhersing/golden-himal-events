@@ -14,7 +14,8 @@ export function videoPlatform(value){
 }
 
 const copy={
- en:{label:'Video platform',auto:'Choose a platform (optional)',other:'Other public video link',open:'Open video to check',
+ en:{label:'Video platform',auto:'Choose a platform (optional)',other:'Another video platform',open:'Open video to test playback',
+  access:'Set the video to Public or let Anyone with the link view it. Before submitting, check in a private window that it plays without signing in, entering a password or requesting access.',
   waiting:'Paste the link to one singing video.',format:'Link format accepted; playback not checked.',invalid:'Use a public HTTPS video link.',
   help:{auto:'Upload your singing video to a platform, then copy its share link here. No video file is uploaded to this website.',
    youtube:'Upload to YouTube and choose Public or Unlisted. Paste the video share link, not a channel link.',
@@ -22,8 +23,9 @@ const copy={
    tiktok:'Set the video audience to Everyone, then copy the single video share link. If viewing requires sign-in, use another public link.',
    facebook:'Set the video or reel audience to Public, then copy its share link. If viewing requires sign-in, use another public link.',
    instagram:'Copy the link to one public singing Reel or video post, not your profile. If it asks viewers to sign in, use YouTube Unlisted or a viewable Google Drive link instead.',
-   other:'Use a link to one video. Before submitting, check in a signed-out or private window that it plays without an access request.'}},
- zh:{label:'影片平台',auto:'選擇影片平台（選填）',other:'其他公開影片連結',open:'開啟影片確認',
+   other:'Paste the share link to one video. Vimeo, Dropbox and OneDrive are examples.'}},
+ zh:{label:'影片平台',auto:'選擇影片平台（選填）',other:'其他影片平台',open:'開啟影片試播',
+  access:'可設為「公開」或「知道連結的人可觀看」。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。',
   waiting:'請貼上單支演唱影片的分享連結。',format:'連結格式可用；尚未驗證實際播放。',invalid:'請使用公開的 HTTPS 影片連結。',
   help:{auto:'先把演唱影片上傳至平台，再將分享連結貼在下方。本站目前不接收影片檔案。',
    youtube:'YouTube 影片設為「公開」或「不公開」，複製單支影片的分享連結，不要貼頻道首頁。',
@@ -31,8 +33,9 @@ const copy={
    tiktok:'TikTok 影片觀看對象設為「所有人」，複製單支影片分享連結。如果觀看要求登入，請改用其他公開連結。',
    facebook:'Facebook 影片或 Reels 的對象設為「公開」，再複製分享連結。如果觀看要求登入，請改用其他公開連結。',
    instagram:'複製單支公開演唱 Reel 或影片貼文連結，不要貼個人首頁。若觀看時要求登入，請改用 YouTube 不公開影片或可檢視的 Google Drive 連結。',
-   other:'請提供單支影片連結。送出前，以未登入或無痕視窗確認可以直接播放、不用申請權限。'}},
- ne:{label:'भिडियो प्लेटफर्म',auto:'प्लेटफर्म छान्नुहोस् (ऐच्छिक)',other:'अन्य सार्वजनिक भिडियो लिङ्क',open:'भिडियो खोलेर जाँच्नुहोस्',
+   other:'Vimeo、Dropbox、OneDrive 等皆可。請貼單支影片的分享連結。'}},
+ ne:{label:'भिडियो प्लेटफर्म',auto:'प्लेटफर्म छान्नुहोस् (ऐच्छिक)',other:'अन्य भिडियो प्लेटफर्म',open:'भिडियो खोलेर चलाउनुहोस्',
+  access:'भिडियोलाई सार्वजनिक बनाउनुहोस् वा लिङ्क भएका जोसुकैले हेर्न मिल्ने बनाउनुहोस्। पठाउनुअघि निजी ब्राउजर विन्डोमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्।',
   waiting:'आफ्नो एउटा गायन भिडियोको साझा लिङ्क राख्नुहोस्।',format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'सार्वजनिक HTTPS भिडियो लिङ्क प्रयोग गर्नुहोस्।',
   help:{auto:'गायन भिडियो प्लेटफर्ममा अपलोड गरी यसको साझा लिङ्क तल राख्नुहोस्। यस वेबसाइटमा भिडियो फाइल अपलोड हुँदैन।',
    youtube:'YouTube भिडियो Public वा Unlisted बनाउनुहोस्। च्यानल होइन, एउटा भिडियोको साझा लिङ्क राख्नुहोस्।',
@@ -40,7 +43,7 @@ const copy={
    tiktok:'TikTok भिडियो Everyone का लागि खुला राखी साझा लिङ्क कपि गर्नुहोस्। हेर्न लगइन चाहिन्छ भने अर्को सार्वजनिक लिङ्क प्रयोग गर्नुहोस्।',
    facebook:'Facebook भिडियो वा reel Public बनाउनुहोस् र साझा लिङ्क कपि गर्नुहोस्। हेर्न लगइन चाहिन्छ भने अर्को सार्वजनिक लिङ्क प्रयोग गर्नुहोस्।',
    instagram:'एउटा सार्वजनिक गायन Reel वा भिडियो पोस्टको लिङ्क कपि गर्नुहोस्, आफ्नो प्रोफाइलको होइन। हेर्न लगइन चाहिन्छ भने YouTube Unlisted वा हेर्न मिल्ने Google Drive लिङ्क प्रयोग गर्नुहोस्।',
-   other:'एउटा भिडियोको लिङ्क दिनुहोस्। पठाउनुअघि लगइन नगरेको निजी विन्डोमा अनुमति नमागी भिडियो चल्छ कि जाँच्नुहोस्।'}}
+   other:'Vimeo, Dropbox, OneDrive जस्ता प्लेटफर्म पनि प्रयोग गर्न सक्नुहुन्छ। एउटा भिडियोको साझा लिङ्क टाँस्नुहोस्।'}}
 };
 
 if(typeof document!=='undefined'){
@@ -54,7 +57,7 @@ if(typeof document!=='undefined'){
   if(detect&&platform)s.select.value=platform;
   else if(detect&&!value)s.select.value='auto';
   text(s.label,t.label);text(s.select.options[sources.indexOf('auto')],t.auto);text(s.select.options[sources.indexOf('other')],t.other);
-  s.select.setAttribute('aria-label',t.label);text(s.help,t.help[s.select.value]);text(s.open,t.open);
+  s.select.setAttribute('aria-label',t.label);text(s.help,t.help[s.select.value]);text(s.access,t.access);text(s.open,t.open);
   const fieldDisabled=s.input.matches(':disabled'),disabled=fieldDisabled||!!s.input.closest('[hidden]');
   if(s.select.disabled!==fieldDisabled)s.select.disabled=fieldDisabled;
   if(platform&&!disabled){s.open.href=value;s.open.removeAttribute('aria-disabled');s.open.removeAttribute('tabindex')}
@@ -69,10 +72,13 @@ if(typeof document!=='undefined'){
   select.id='video-platform-'+(++sequence);label.htmlFor=select.id;
   for(const source of sources){const option=node('option');option.value=source;option.textContent=({youtube:'YouTube',drive:'Google Drive',tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram'})[source]||source;select.append(option)}
   const help=node('p','video-platform-help minor'),status=node('p','video-platform-status minor'),open=node('a','video-platform-open small-link');
-  help.id=select.id+'-help';select.setAttribute('aria-describedby',help.id);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const access=node('p','video-platform-access');
+  help.id=select.id+'-help';access.id=select.id+'-access';
+  select.setAttribute('aria-describedby',help.id+' '+access.id);
+  input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),access.id].filter(Boolean).join(' '));status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   open.target='_blank';open.rel='noopener noreferrer';open.referrerPolicy='no-referrer';
-  box.append(label,select,help);original.before(box);original.append(status,open);
-  const state={input,box,label,select,help,status,open};states.add(state);
+  box.append(label,select,help,access);original.before(box);original.append(status,open);
+  const state={input,box,label,select,help,access,status,open};states.add(state);
   select.addEventListener('change',()=>update(state));input.addEventListener('input',()=>update(state,true));input.addEventListener('change',()=>update(state,true));
   update(state,true);
  }

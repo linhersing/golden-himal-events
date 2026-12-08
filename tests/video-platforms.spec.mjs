@@ -48,3 +48,32 @@ test('Instagram is recognized, guidance is translated, URL remains exact and pla
  expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)).demo_url)).toBe(url);
  await input.fill('https://instagram.com.evil.net/reel/ABC/');await expect(source).toHaveValue('other');await input.fill('');await expect(source).toHaveValue('auto');await expect(open).not.toHaveAttribute('href');
 });
+
+test('other video platforms keep the exact share link and show viewing instructions in each language',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await form(page);
+ const input=page.locator('[name=demo_url]');
+ const source=page.locator('.video-platform-source').first();
+ const access=page.locator('.video-platform-access').first();
+ const open=page.locator('.video-platform-open').first();
+ await expect(access).toContainText('Anyone with the link');
+ const urls=['https://vimeo.com/12345?h=share-fixture','https://www.dropbox.com/scl/fi/fixture/song.mp4?rlkey=share-fixture&dl=0','https://1drv.ms/v/s!fixture'];
+ for(const url of urls){
+  await input.fill(url);
+  await expect(source).toHaveValue('other');
+  await expect(open).toHaveAttribute('href',url);
+  expect(await page.locator('form').evaluate(f=>new FormData(f).get('demo_url'))).toBe(url);
+ }
+ await expect(page.locator('.video-platform-help').first()).toContainText('Vimeo');
+ for(const [lang,option,permission,button] of [
+  ['zh-Hant','其他影片平台','無痕視窗','開啟影片試播'],
+  ['ne','अन्य भिडियो प्लेटफर्म','पासवर्ड','भिडियो खोलेर चलाउनुहोस्'],
+  ['en','Another video platform','without signing in','Open video to test playback']
+ ]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
+  await expect(source.locator('option[value=other]')).toHaveText(option);
+  await expect(access).toContainText(permission);
+  await expect(open).toHaveText(button);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ }
+});
