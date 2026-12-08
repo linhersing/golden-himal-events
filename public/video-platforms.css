@@ -9,10 +9,10 @@ body[data-page=member] #application-form{grid-template-columns:repeat(2,minmax(0
 body[data-page=member] #application-form>*,body[data-page=member] #application-form fieldset{min-width:0}
 @media(max-width:520px){body[data-page=member] #application-form{grid-template-columns:minmax(0,1fr)}}
 
-.phone-video-guide{margin:12px 0 16px;border:1px solid #dbc7ab;border-radius:12px;background:#fffaf0;color:#513a2b;overflow-wrap:anywhere}
+.phone-video-guide{scroll-margin-block-start:1rem;margin:12px 0 16px;border:1px solid #dbc7ab;border-radius:12px;background:#fffaf0;color:#513a2b;overflow-wrap:anywhere}
 .phone-video-guide>summary{padding:.75rem 1rem;cursor:pointer;font-weight:700;line-height:1.5}
 .phone-video-guide>summary:focus-visible,.phone-video-guide-link:focus-visible{outline:2px solid #896027;outline-offset:3px}
-.phone-video-guide>ol{margin:0;padding:0 1rem 0 2.3rem;line-height:1.55;scroll-margin-block-start:1rem}
+.phone-video-guide>ol{margin:0;padding:0 1rem 0 2.3rem;line-height:1.55}
 .phone-video-guide li+li{margin-top:.4rem}
 .phone-video-guide>p{margin:.75rem 1rem 1rem;line-height:1.55}
 .phone-video-guide-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#654219}

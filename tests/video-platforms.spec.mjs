@@ -102,7 +102,9 @@ test('contestants can read and reopen the phone submission guide before signing 
  }
  await summary.click();
  await expect(steps.first()).toBeHidden();
- await expect(page.locator('#application-form a[href="#phone-video-steps"]')).toHaveCount(1);
- await page.evaluate(()=>{location.hash='phone-video-steps'});
+ await page.locator('#member-panel').evaluate(panel=>{panel.hidden=false});
+ const jump=page.locator('#application-form a[href="#phone-video-guide"]');
+ await jump.click();
+ await expect(page).toHaveURL(/#phone-video-guide$/);
  await expect(steps.first()).toBeVisible();
 });
