@@ -19,6 +19,8 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
+import {draftSubmission,handleLocalDemoMedia,insertDraftAttachments} from './demo-media-local.js';
+import {drainTestDriveRecycle} from './drive-demo-media-TEST.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -317,9 +319,12 @@ async function submitApplication(request,env,a){
  // not a credential; the verified member session determines ownership.
  if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);
  if(!validSongLanguage(values[4]))return deny('invalid_song_language',422);
+ const draft=Object.hasOwn(b,'draft_id')||Object.hasOwn(b,'demo_media_intents')?await draftSubmission(request,env,a,b,validPerformanceLink):null;
+ if(draft?.error)return deny(draft.error,draft.status);
+ if(draft?.saved)return json({ok:true,application_id:draft.id,testOnly:true},200);
  const url=String(b.demo_url||'').trim();
- if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
- const five=parseFiveDemos(b,validPerformanceLink);
+ if((env.STAGING_SUBMISSION_MODE==='links'&&!url&&!draft)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
+ const five=parseFiveDemos(draft?.body||b,value=>draft?.urls.has(value)||validPerformanceLink(value));
  if(five.error)return deny(five.error,422);
  if(five.entries&&fiveDemoRehearsal(env)&&b.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
  if(five.entries&&!await fiveDemoReady(env))return deny('five_demo_not_enabled',503);
@@ -336,7 +341,7 @@ async function submitApplication(request,env,a){
  if(prior&&prior.category!==category)return deny('annual_category_locked',409);
  const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
- const id=uuid(),now=NOW();
+ const id=draft?.id||uuid(),now=NOW();
  try{
   const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
@@ -349,13 +354,19 @@ async function submitApplication(request,env,a){
    if(frontline.entry)statements.push(insertFrontline2027(env.DB,id,frontline.entry,now));
    if(muse.profile)statements.push(insertMuseAudition(env.DB,id,muse.profile,now));
    if(five.entries)statements.push(...insertFiveDemos(env.DB,id,five.entries,now));
+   if(draft)statements.push(...insertDraftAttachments(env.DB,a,draft,now));
    await env.DB.batch(statements);
   }else await createApp.run();
  }catch{
   // The unique application key still decides simultaneous requests. A fresh
   // read distinguishes a duplicate from a failed transaction or unavailable D1.
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=?').bind(a.id,b.round_code).first();
+  if(draft&&existing?.id===draft.id)return json({ok:true,application_id:draft.id,testOnly:true},200);
   if(existing)return deny('duplicate_round',409);
+  if(draft){
+   const latest=await draftSubmission(request,env,a,b,validPerformanceLink);
+   if(latest.error)return deny(latest.error,latest.status);
+  }
   return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
  }
  return json({ok:true,application_id:id,phase:'demo',status:'submitted',source:'cloudflare-d1-staging',testOnly:true,
@@ -470,6 +481,7 @@ async function deleteApplication(request,env,a){
   }else changed=await remove.run();
  }catch(e){if(String(e?.message).includes('managed_registration_preserved'))return deny('delete_locked',409);throw e;}
  if(!changed.meta?.changes)return deny('delete_locked',409);
+ await drainTestDriveRecycle(env,{application:id,account:a.id}).catch(()=>{});
  return json({ok:true,deleted_application_id:id,testOnly:true});
 }
 async function mockPayment(request,env,a){
@@ -613,6 +625,7 @@ async function withdrawMemberEntry(request,env,a){
  const verified=await db.prepare(`SELECT p.status,c.state FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id
   WHERE p.id=? AND p.account_id=? AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)`).bind(id,a.id).first();
  if(verified?.status!=='withdrawn'||verified.state!=='deleted')return deny('readback_mismatch',503);
+ await drainTestDriveRecycle(env,{application:id,account:a.id}).catch(()=>{});
  return json({ok:true,application_id:id,withdrawn:true,testOnly:true});
 }
 async function closeMemberAccount(env,a){
@@ -633,6 +646,7 @@ async function closeMemberAccount(env,a){
  const check=await db.prepare('SELECT email_fingerprint,verified_at FROM e2e_accounts WHERE id=?').bind(a.id).first();
  const sessions=await db.prepare('SELECT COUNT(*) n FROM e2e_sessions WHERE account_id=?').bind(a.id).first();
  if(check?.email_fingerprint!==retired||check.verified_at!==null||Number(sessions?.n)!==0)return deny('readback_mismatch',503);
+ await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
  return json({ok:true,closedTestAccount:true,retainedContestHistory:true,testOnly:true},200,{'Set-Cookie':cookie('',0)});
 }
 async function eraseMember(env,a){
@@ -659,6 +673,7 @@ async function eraseMember(env,a){
   try{await drainRemovedMemberMedia(db,env.STAGING_MEDIA)}catch{
    // D1 saved a durable cleanup task. The scheduled TEST job retries it.
   }
+  await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
   return json({ok:true,deletedTestData:true},200,{'Set-Cookie':cookie('',0)});
  }
  for(const row of rows.results||[])for(const key of [row.media_key,row.eligibility_key,row.receipt_key])if(key)await env.STAGING_MEDIA.delete(key);
@@ -666,6 +681,7 @@ async function eraseMember(env,a){
  // could recreate the just-deleted TEST member until its expiry.
  if(a.mailboxFingerprint||a.email)await env.DB.prepare("DELETE FROM e2e_email_challenges WHERE email_fingerprint=? AND kind='member'").bind(a.mailboxFingerprint||await sign(env,'email:'+a.email)).run();
  await env.DB.prepare('DELETE FROM e2e_accounts WHERE id=?').bind(a.id).run();
+ await drainTestDriveRecycle(env,{account:a.id}).catch(()=>{});
  return json({ok:true,deletedTestData:true},200,{'Set-Cookie':cookie('',0)});
 }
 export async function handleE2E(request,env){
@@ -694,6 +710,8 @@ export async function handleE2E(request,env){
   if(pathname==='/api/e2e/verify-code'&&isPost)return await verifyCode(request,env);
   const a=await account(request,env);
   if(!a)return deny('login_required',401);
+  const media=await handleLocalDemoMedia(request,env,a);
+  if(media)return media;
   if(pathname==='/api/e2e/organizer-traffic'){
    if(a.role!=='organizer')return deny('organizer_only',403);
    if(isPost)return deny('method_not_allowed',405);

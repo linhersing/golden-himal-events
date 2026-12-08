@@ -1,3 +1,4 @@
+import {drainTestDriveRecycle} from './drive-demo-media-TEST.js';
 import {handlePractice,runPracticeSchedule} from './practice.js';
 import {handleManagement} from './management.js';
 import {architecturePreview} from './architecture-preview.js';
@@ -230,6 +231,7 @@ async function handleE2EReadiness(request,env){
 export default {
   async scheduled(controller,env,ctx){
     await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
+      drainTestDriveRecycle({...env,DB:env.E2E_DB}).catch(()=>console.error('test_demo_drive_recycle_unavailable')),
       monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
   },
   async fetch(request,env,ctx) {

@@ -36,11 +36,16 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
  const dist=resolve(assets);
  const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',...(options.port?{port:options.port}:{}),resourcePersistencePath:state,enableDevRegistry:false,workers:[{
   modules:true,script,compatibilityDate:'2026-10-28',d1Databases:{E2E_DB:'staff-workspace-fictional-only'},
-  ...(options.privateEvidence?{r2Buckets:{STAGING_MEDIA:'staff-private-fictional-only'}}:{}),
+  ...((options.privateEvidence||options.demoMedia)?{r2Buckets:{...(options.privateEvidence?{STAGING_MEDIA:'staff-private-fictional-only'}:{}),...(options.demoMedia?{DEMO_MEDIA:'demo-private-local-only'}:{})}}:{}),
   bindings:{STAGING_ONLINE_JUDGING_MODE:options.judgingMode||'final_only',STAGING_IDENTITY_SECRET:identity,STAGING_E2E_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',
    STAGING_PASSWORD_SIGNUP_ENABLED:'true',STAGING_STAFF_TURNSTILE_REQUIRED:'true',STAGING_ADMIN_MANAGEMENT_ENABLED:'true',
    STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
+   ...(options.demoMedia?{LOCAL_DEMO_MEDIA_ENABLED:'true'}:{}),
+   ...(options.demoCompression?{LOCAL_DEMO_COMPRESSION_ENABLED:'true'}:{}),
+   ...(options.demoDrive?{DEMO_TEST_DRIVE_FOLDER:options.demoDrive.folder,
+    ...(options.demoDrive.oauth ?? {DEMO_TEST_DRIVE_TOKEN:options.demoDrive.accessToken}),
+    DEMO_TEST_DRIVE_ACCOUNT:options.demoDrive.email,...(options.demoDrive.trace?{DEMO_TEST_DRIVE_TRACE:'true'}:{})}:{}),
    STAGING_ALLOWED_EMAILS:fixtures.map(row=>row.email).join(','),STAGING_ORGANIZER_EMAILS:mail('organizer'),
    STAGING_REVIEWER_EMAILS:[mail('reviewer'),mail('reviewer-two')].join(','),
    ...(options.traffic?{SITE_TRAFFIC_ENABLED:'true',SITE_TRAFFIC_CACHE_SECONDS:'0',SITE_TRAFFIC_ORIGIN:'http://127.0.0.1:'+options.port}:{}),
@@ -50,7 +55,8 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
     STAGING_RESEND_API_KEY:'re_'+'x'.repeat(32),STAGING_FROM_EMAIL:'verify@mail.example.invalid',STAGING_RESEND_VERIFIED_DOMAIN:'mail.example.invalid'}:{}),
    STAGING_TURNSTILE_SITE_KEY:'0xfictionalstaffchallenge',STAGING_TURNSTILE_SECRET_KEY:'0xfictionalstaffsecret'},
   outboundService:()=>new Response(null,{status:403}),
-  serviceBindings:{ASSETS:async request=>{
+  serviceBindings:{...(options.mediaInspector?{DEMO_MEDIA_INSPECTOR:options.mediaInspector}:{}),
+   ...(options.demoDrive?{DEMO_TEST_DRIVE_API:options.demoDrive.fetch}:{}),ASSETS:async request=>{
    const path=new URL(request.url).pathname;
    const item=path==='/'?'/index.html':!extname(path)?path+'.html':path;
    const file=resolve(dist,'.'+item);
@@ -103,9 +109,17 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
     db.prepare('INSERT INTO e2e_public_signup_accounts VALUES(?,?)').bind(id,hmac('mailbox:'+mail(role))),
     db.prepare('INSERT INTO e2e_sessions VALUES(?,?,?,?)').bind(hmac('session:'+tokens[role]),id,now+5400,now)];
   }));
+  if(options.demoMedia){
+   await options.beforeDemoMediaMigration?.(db);
+   for(const mediaMigration of ['1023_demo_media_LOCAL_ONLY.sql','1024_demo_media_drafts_LOCAL_ONLY.sql',
+    ...(options.demoDrive?['1025_demo_media_drive_LOCAL_ONLY.sql','1026_demo_media_drive_recycle_LOCAL_ONLY.sql']:[])]){
+    await db.batch(unstable_splitSqlQuery(await readFile(join(migrations,mediaMigration),'utf8')).map(sql=>db.prepare(sql)));
+    names.push(mediaMigration);
+   }
+  }
   const origin=(await mf.ready).origin;
-  async function requestFor(role,path,body,contentType='application/json'){
-   const headers={Origin:origin};
+  async function requestFor(role,path,body,contentType='application/json',extraHeaders={}){
+   const headers={Origin:origin,...extraHeaders};
    if(tokens[role])headers.Cookie='__Host-ghv-e2e='+tokens[role];
    if(body)headers['Content-Type']=contentType;
    return fetch(origin+path,{headers,method:body?'POST':'GET',body:body?(contentType==='application/json'?JSON.stringify(body):body):undefined});
@@ -122,7 +136,8 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    return context;
   }
   const bucket=options.privateEvidence?await mf.getR2Bucket('STAGING_MEDIA'):null;
-  return {origin,db,bucket,requestFor,fetchFor,injectContext,migrations:names,reviewer,publicMemberId,close:async()=>{await mf.dispose();await removeState()}};
+  const mediaBucket=options.demoMedia?await mf.getR2Bucket('DEMO_MEDIA'):null;
+  return {origin,db,bucket,mediaBucket,requestFor,fetchFor,injectContext,migrations:names,reviewer,publicMemberId,close:async()=>{await mf.dispose();await removeState()}};
  }catch(error){await mf.dispose();await removeState();throw error;}
 }
 

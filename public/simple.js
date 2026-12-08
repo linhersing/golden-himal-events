@@ -312,6 +312,7 @@ function friendlyError(e){
  frontline_transaction_unavailable:mt('submitStorageUnavailable'),
  frontline_database_error:mt('submitStorageFailed'),
  temporary_service_error:mt('submitStorageFailed'),
+ media_not_verified:globalThis.GHVDemoMedia?.draftRetry()||mt('submitStorageFailed'),
  already_finalist:mt('submitFinalist'),
  invalid_json:mt('submitInvalidRequest'),
  origin_not_allowed:mt('submitReload'),
@@ -425,6 +426,10 @@ function authUI(signedIn){
  else{
   $('member-panel').hidden=!signedIn;
   if(!signedIn){
+   const form=$('application-form');
+   if(window.GHVDemoMedia?.clearDraft(form)){
+    form.reset();demoSlots().forEach(removeDemoSlot);
+   }
    const heading=document.querySelector('.page-heading');
    if(heading){heading.dataset.l='memberTitle';heading.textContent=mt('memberTitle');}
    const intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
@@ -465,14 +470,14 @@ function updateDemoCount(){
  if(counter)counter.textContent=count+' / 5';
  if(add){add.disabled=count>=5;add.setAttribute('aria-disabled',String(count>=5));}
 }
-function addDemoSlot(){
+function addDemoSlot(focus=true){
  const card=demoSlots().find(c=>c.hidden);
  if(!card){status(mt('demoLimit'),true);return;}
  card.hidden=false;card.disabled=false;
- for(const el of card.querySelectorAll('input,select'))el.required=true;
+ for(const el of card.querySelectorAll('input:not([type=file]),select'))el.required=!el.disabled;
  card.querySelectorAll('select[name$="_language"]').forEach(select=>select._syncOtherLanguage?.());
  updateDemoCount();
- card.querySelector('input')?.focus({preventScroll:true});
+ if(focus!==false)card.querySelector('input')?.focus({preventScroll:true});
 }
 function removeDemoSlot(card){
  // Maintain contiguous demo positions. Removing Demo 3 also removes any Demo 4–5
@@ -483,6 +488,7 @@ function removeDemoSlot(card){
    input.value='';input.required=false;
   }
   item.hidden=true;item.disabled=true;
+  window.GHVDemoMedia?.removeDraftSlot(item.closest('form'),Number(item.dataset.demoSlot));
  }
  updateDemoCount();
 }
@@ -979,14 +985,15 @@ function drawEntry(a,withdrawalEnabled=false){
   });};actions.append(withdraw);
  }
  box.append(actions);
+ window.GHVDemoMedia?.mountMember(box,a.id);
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
  return box;
 }
-async function renderMember(){
+async function renderMember(readback){
  const holder=$('entries'),editSlot=$('member-edit-panel');
  holder.replaceChildren();
  if(editSlot){editSlot.replaceChildren();editSlot.hidden=true;}
- const v=await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
+ const v=readback||await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
  const hasEntries=rows.length>0,first=rows[0];
  const proofBox=$('eligibility-private-upload'),proofBtn=$('eligibility-upload-submit');
  if(proofBox){
@@ -1020,6 +1027,9 @@ async function renderMember(){
   $('second-audition-help').hidden=!secondAudition;
  }
  if(form)form.hidden=hasEntries&&!secondAudition;
+ if(!hasEntries&&fiveDemoEnabled)void window.GHVDemoMedia?.mountDraft($('application-form'),position=>{
+  while(1+activeExtraDemoSlots().length<position)addDemoSlot(false);
+ });
  const fields=$('application-form')?.elements;
  if(fields){
   for(const option of fields.round_code.options){
@@ -1305,7 +1315,7 @@ function staffField(label,value){
  row.append(node('dt',sw(label)),node('dd',value===null||value===undefined||value===''?sw('尚未提供'):String(value)));
  return row;
 }
-function staffSong(container,work,index,length){
+function staffSong(container,work,index,length,applicationId){
  const fields=node('dl',undefined,'organizer-record-fields');
  fields.append(staffField('歌曲',work.song_title),staffField('原唱',work.original_artist),staffField('歌曲語言',work.song_language));
  container.append(node('p',index+' / '+length,'minor'),fields);
@@ -1314,6 +1324,7 @@ function staffSong(container,work,index,length){
   const link=node('a',sw('觀看影片 ↗'),'btn btn-soft organizer-record-watch');
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';container.append(link);
  }
+ if(applicationId)window.GHVDemoMedia?.mountStaff(container,applicationId,work.position||index);
 }
 let staffScope=0,staffRoute=null;
 const staffListPages={organizer:1,reviewer:1};
@@ -1774,7 +1785,7 @@ async function renderOrganizer(){
   }
   if(step==='song'){
    const work=works[route.detail];
-   if(work)staffSong(panel,work,route.detail+1,works.length);
+   if(work)staffSong(panel,work,route.detail+1,works.length,entry.id);
    return;
   }
   if(step==='profile'){
@@ -2058,7 +2069,7 @@ async function renderJudge(){
   const position=route.detail,index=works.findIndex((work,i)=>(work.position||i+1)===position);
   if(index<0)return;
   const work=works[index];
-  staffSong(content,work,index+1,works.length);
+  staffSong(content,work,index+1,works.length,entry.id);
   if(demo&&works.length>1&&!entry.per_video_scoring){
    content.append(node('p',sw('目前僅能觀看作品。'),'notice'));return;
   }
@@ -2266,10 +2277,24 @@ const application=$('application-form'),details=$('application-details'),start=$
  const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
+ const draft=multiAllowed?window.GHVDemoMedia?.draftForSubmit(application,selectedDemos.length):null;
+ if(draft?.wait){status(draft.wait,true);return;}
  if(multiAllowed)data.demo_entries=selectedDemos;
- const saved=await api('applications',data);application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
+ if(draft)Object.assign(data,draft,{demo_url:selectedDemos[0].demo_url});
+ const saved=await api('applications',data);
+ let readback;
+ if(draft){
+  readback=await api('applications');
+  const entry=(readback.applications||[]).find(row=>row.id===saved.application_id);
+  if(!entry||saved.application_id!==draft.draft_id||entry.stage_name!==data.stage_name.trim()||entry.demo_entries?.length!==selectedDemos.length||
+   entry.demo_entries.some((song,i)=>['song_title','original_artist','song_language'].some(key=>song[key]!==selectedDemos[i][key])||
+    (draft.demo_media_intents[i]?song.has_direct_upload!==true:song.demo_url!==selectedDemos[i].demo_url)))
+   throw Error('readback_mismatch');
+ }
+ window.GHVDemoMedia?.clearDraft(application,true);
+ application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
- status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
+ status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember(readback)})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
  $('category').addEventListener('change',toggle);toggle();
  // The #register deep link is handled by the same always-visible registration section.
