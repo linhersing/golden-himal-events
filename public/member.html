@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#4c302a">
 <title>Singer registration & member login | Golden Himal Voice</title>
-<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./simple.css"><link rel="stylesheet" href="./palace-shared-header.css">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./simple.css"><link rel="stylesheet" href="./member-entry.css"><link rel="stylesheet" href="./palace-shared-header.css">
 </head>
 <body data-page="member"><a class="skip" href="#main" data-l="skipToMain">Skip to content</a>
 <div class="ghp-shared-atmosphere" aria-label="Golden Himal Palace 品牌頁首">
@@ -115,7 +115,8 @@
 </section>
 <section class="panel application-panel" id="application-details" aria-labelledby="application-form-heading">
 <h2 id="application-form-heading" class="application-title" tabindex="-1" data-l="formTitle">Registration form</h2>
-<p class="form-lead" data-l="formLead">This is a legacy TEST form, not the final 2027 entry. Fields marked * are required.</p>
+<p class="form-lead" data-l="formLead">TEST registration. Fields marked * are required.</p>
+<details class="entry-disclosure" id="entry-schedule-details"><summary data-l="entrySchedule">Schedule and entry rules</summary>
 <aside class="registration-deadline full" aria-label="2027 entry schedule">
   <div class="registration-deadline-label" data-l="entryPeriodTitle">2027 海選收件日期</div>
   <div class="registration-deadline-dates" data-l="entryPeriodDates">2027年1月1日至1月31日｜尼泊爾當地時間</div>
@@ -129,7 +130,16 @@
  </aside>
 <p class="helper-banner" data-l="frontlineFormBoundary" role="note">11月16日新版：每人最多5支Demo，單一組別，選A區Lumbini或B區Bagmati。此測試表單仍使用舊欄位且暫只可送1支作品；尚未轉換成正式報名。請勿在測試階段上傳真實證件。</p>
 <p class="helper-banner" data-l-html="demoRules">...</p>
-<form id="application-form" class="form-grid" style="margin-top:16px">
+</details>
+<form id="application-form" class="form-grid" data-entry-wizard>
+<nav class="entry-steps full" aria-labelledby="application-form-heading" hidden>
+ <button type="button" data-entry-go="0" aria-controls="entry-stage-0" data-l="entryBasics">Personal details</button>
+ <button type="button" data-entry-go="1" aria-controls="entry-stage-1" data-l="entryPerformance">Song and video</button>
+ <button type="button" data-entry-go="2" aria-controls="entry-stage-2" data-l="entryReview">Review and submit</button>
+</nav>
+<section class="entry-stage full form-grid" data-entry-stage="0" id="entry-stage-0" aria-labelledby="entry-stage-title-0">
+<h3 class="entry-stage-title full" id="entry-stage-title-0" tabindex="-1" data-l="entryBasics">Personal details</h3>
+<label class="field"><span data-l="stageName">Performance name (real or stage name) *</span><input name="stage_name" maxlength="60" required autocomplete="off" aria-describedby="performance-name-help" data-l-placeholder="stagePlaceholder" placeholder="Your stage name or full name"><small class="field-hint" id="performance-name-help" data-l="stageNameHelp">Used by organizers and judges. No stage name? Enter your full name.</small></label>
 <fieldset id="muse-test-fields" class="full muse-test-fields" disabled aria-labelledby="muse-fields-title">
 <legend id="muse-fields-title" data-l="museTitle">Registration details</legend>
 <p class="field-hint" data-l="museInfo">Enter contact and education details. Select your province separately in the location section below.</p>
@@ -142,7 +152,6 @@
 <label class="field full"><span data-l="museDescription">Short description *</span><textarea name="short_description" rows="3" maxlength="500" required></textarea></label>
 <label class="field full"><span data-l="museTraining">Musical education / training experience *</span><textarea name="musical_training" rows="3" maxlength="400" required></textarea></label></div>
 </fieldset>
-<label class="field"><span data-l="stageName">Performance name (real or stage name) *</span><input name="stage_name" maxlength="60" required autocomplete="off" aria-describedby="performance-name-help" data-l-placeholder="stagePlaceholder" placeholder="Your stage name or full name"><small class="field-hint" id="performance-name-help" data-l="stageNameHelp">Used by organizers and judges. No stage name? Enter your full name.</small></label>
 <fieldset id="entrant-profile-fields" class="full entrant-profile-fields" hidden>
 <legend data-l="profileHeading">選手照片與基本資料（選填）</legend>
 <p class="field-hint" data-l="profileExplainer">貼上公開的 HTTPS 圖片網址；IG、Facebook 或 YouTube 一般分享連結可能無法直接顯示照片。不會上傳圖片檔案。</p>
@@ -180,12 +189,18 @@
 </div>
 </fieldset>
 <label class="field" id="registration-affiliation"><span data-l="occupation">University / occupation *</span><input name="affiliation" maxlength="100" required data-l-placeholder="occupationPlaceholder" placeholder="e.g. Chitwan university / teacher"></label>
+<div class="entry-stage-actions full" hidden><button type="button" class="btn btn-primary" data-entry-next data-l="entryNext">Next</button></div>
+</section>
+<section class="entry-stage full form-grid" data-entry-stage="1" id="entry-stage-1" aria-labelledby="entry-stage-title-1">
+<h3 class="entry-stage-title full" id="entry-stage-title-1" tabindex="-1" data-l="entryPerformance">Song and video</h3>
+<p class="entry-video-brief full" data-l="entryVideoShort">One continuous 60–90-second video of you singing. Keep your face and voice clear.</p>
 <p class="full demo-first-heading" data-l="demoFirstTitle">Demo 1 · 必填：歌曲與影片</p>
 <label class="field"><span data-l="songTitle">Song title *</span><input name="song_title" maxlength="100" required data-l-placeholder="songTitlePlaceholder" placeholder="Name of your song"></label>
 <label class="field"><span data-l="artist">Original performer *</span><input name="original_artist" maxlength="100" required data-l-placeholder="artistPlaceholder" placeholder="Original singer / artist"></label>
 <label class="field"><span data-l="songLang">Song language *</span><select name="song_language" required id="song-language"><option value="" data-l="chooseLang">Choose language</option><option value="Nepali">Nepali / नेपाली</option><option value="English">English</option><option value="Hindi">Hindi / हिन्दी</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese / 中文</option><option value="Other" data-l="otherLang">Other / another language</option></select><small class="field-hint" data-l="languageHelp">Choose the language you sing in; this keeps the organizer's lists consistent.</small></label>
 <label class="field"><span data-l="songKey">Song key *</span><select name="song_key" required id="song-key"><option value="" data-l="chooseKey">Choose key / not sure</option><option value="Unknown" data-l="unknownKey">I don't know yet</option><option value="C major">C major</option><option value="C minor">C minor</option><option value="D major">D major</option><option value="D minor">D minor</option><option value="E major">E major</option><option value="E minor">E minor</option><option value="F major">F major</option><option value="F minor">F minor</option><option value="G major">G major</option><option value="G minor">G minor</option><option value="A major">A major</option><option value="A minor">A minor</option><option value="B major">B major</option><option value="B minor">B minor</option><option value="Other" data-l="otherKey">Other / unsure of exact key</option></select><small class="field-hint" data-l="keyHelp">The key is the musical pitch (e.g. C major). If you do not know, choose “I don't know yet”.</small></label>
-<section class="full audition-guidance" aria-labelledby="audition-guidance-title">
+<details class="entry-disclosure full audition-guidance" aria-labelledby="audition-guidance-title">
+<summary data-l="entryVideoDetails">Video requirements and sharing help</summary>
 <h3 id="audition-guidance-title" data-l="videoGuideTitle">Video requirements: film yourself singing</h3>
 <p data-l="videoGuideBody">Required: one continuous 60–90-second video showing your own face and real singing voice clearly. No audio-only file, photo slideshow, lip-syncing, pitch correction, filters that conceal your face or video cuts. The organizer checks the recording.</p>
 <details class="audition-technical">
@@ -199,9 +214,10 @@
 <li data-l="videoTechAccess">For YouTube, choose Public or Unlisted. For Google Drive, choose Anyone with the link — Viewer. On other platforms, allow anyone with the link to watch.</li>
 </ul>
 </details>
-</section>
-<p class="helper-banner full" role="note"><span data-l="videoPlatformSimpleNote">No YouTube channel is required. Use YouTube, TikTok, Instagram, Facebook, Google Drive or another video platform. Direct file upload is not available yet.</span><br><a class="small-link phone-video-guide-link" href="#phone-video-guide" data-l="phoneVideoGuideJump">See the phone submission steps</a></p>
-<label class="field full"><span data-l="videoUrl">Audition performance video link *</span><input name="demo_url" type="url" inputmode="url" required placeholder="https://..."><small class="field-hint" data-l="videoHelp">Paste the share link to one video of you singing.</small></label>
+<span data-l="videoPlatformSimpleNote">No YouTube channel is required. Use YouTube, TikTok, Instagram, Facebook, Google Drive or another video platform. Direct file upload is not available yet.</span>
+</details>
+<a class="small-link phone-video-guide-link full" href="#phone-video-guide" data-l="phoneVideoGuideJump">See the phone submission steps</a>
+<label class="field full"><span data-l="videoUrl">Audition performance video link *</span><input name="demo_url" type="url" inputmode="url" required placeholder="https://..."><small class="field-hint" data-l="videoHelp">Paste the share link to one video that plays without signing in.</small></label>
 <section class="demo-multi full" id="demo-multi" aria-labelledby="demo-multi-title">
  <div class="demo-multi-heading"><div><h3 id="demo-multi-title" data-l="demoMultiTitle">海選 Demo 影片｜每人 1–5 支</h3>
  <p class="field-hint" data-l="demoMultiRules">每支 60–90 秒，限本人連續實際演唱。每支填歌曲名稱、原唱、語言、網址；由前線自行評選，平台負責收件；採最高分一支。</p></div><span class="demo-counter" id="demo-counter">1 / 5</span></div>
@@ -244,6 +260,10 @@
 </section>
 <p class="field-hint full" role="note" data-l="demoFeeBoundary">可儲存的 Demo 數量以此表單的測試狀態為準。</p>
 <label class="check full video-confirm"><input name="video_confirmed" type="checkbox" required><span data-l="videoConfirm">I confirm that the link shows me personally singing in one continuous 60–90 second video, with my face and voice clear. *</span></label>
+<div class="entry-stage-actions full" hidden><button type="button" class="btn btn-soft" data-entry-back data-l="entryBack">Back</button><button type="button" class="btn btn-primary" data-entry-next data-l="entryNext">Next</button></div>
+</section>
+<section class="entry-stage full form-grid" data-entry-stage="2" id="entry-stage-2" aria-labelledby="entry-stage-title-2">
+<h3 class="entry-stage-title full" id="entry-stage-title-2" tabindex="-1" data-l="entryReview">Review and submit</h3>
 <div class="full eligibility-group" aria-label="Eligibility statements">
 <label class="check" id="community-statement" hidden><input name="adult_confirmed" type="checkbox"><span data-l="adult">I am at least 18 and am not a current university student. (TEST declaration)</span></label>
 <label class="check" id="university-statement"><input name="student_confirmed" type="checkbox"><span data-l="student">I am currently enrolled in a university. (TEST declaration)</span></label>
@@ -251,6 +271,8 @@
 <label class="check"><input name="nonreligious_song_ack" type="checkbox" required><span data-l="nonreligiousSongAck">I understand that entries should primarily feature non-religious songs, subject to organizer review. *</span></label>
 </div>
 <p class="field-hint full" data-l="stageRulesShort">Live qualifier: 90 seconds, your own choice. Final: organizer-assigned song, maximum 4 minutes. Backing music must not include recognizable original lead vocals. Musicians or dancers must be declared at least 7 days in advance.</p>
+<p class="entry-privacy-reminder full" role="note" data-l="entryProofReminder">Use sample information during TEST. Keep identity documents off public links.</p>
+<details class="entry-disclosure full" id="entry-proof-details"><summary data-l="entryProofDetails">Identity document information</summary>
 <section class="full evidence-plan evidence-required" id="eligibility-docs" aria-labelledby="proof-heading">
  <h3 id="proof-heading" data-l="proofTitle">資格證明文件｜安全上傳尚未開放</h3>
  <p data-l="proofSignupHelp">資格證明是報名必要資料。目前私有檔案儲存及存取權限尚待驗收，勿上傳真實證件、也勿貼公開連結。</p>
@@ -258,10 +280,12 @@
  <p id="age-proof-types" data-l="ageProofTypes" hidden>身分核對可準備身分證、出生證明、學生證或工作證任一份。測試期間請勿上傳真實證件。</p>
  <p class="proof-boundary" data-l="proofWhen">開放日期尚未確定。完成私人 R2 上傳、權限及安全驗收後才會啟用，屆時另行公告。</p>
 
+<p class="privacy-notice" data-l="privacy">Portrait photos and identity documents are not collected in this rehearsal.</p>
 </section>
-<div class="form-actions full"><button class="btn btn-primary" type="submit" data-l="save">Save my TEST application</button><small class="field-hint" data-l="saveHelp">Saving a TEST form does not mean the organizer has approved an official entry.</small></div>
+</details>
+<div class="form-actions entry-stage-actions full"><button type="button" class="btn btn-soft" hidden data-entry-back data-l="entryBack">Back</button><button class="btn btn-primary" type="submit" data-l="save">Save my TEST application</button><small class="field-hint" data-l="saveHelp">Saving a TEST form does not mean the organizer has approved an official entry.</small></div>
+</section>
 </form>
-<p class="privacy-notice" data-l="privacy">Portrait photo and identity documents are not collected in this rehearsal. The organizer must approve a secure upload method and privacy rules before these become required.</p>
 </section>
 <div class="panel member-home">
 <div class="page-top member-home-title">
@@ -333,4 +357,4 @@
  <p lang="ne">सबैभन्दा राम्रो विवाह समारोह गोल्डेन हिमालमा।</p>
  <span class="ghp-universal-logo-window"><img src="./images/ghp-clean-official-logo-20261116.png" alt="Golden Himal Palace 官方金色山峰、尼泊爾國旗與 PALACE 標誌" width="2048" height="1082" loading="lazy" decoding="async"></span>
 </section>
-<link rel="stylesheet" href="./video-platforms.css"><script type="module" src="./video-platforms.js"></script><script src="./site-traffic.js" defer></script></body></html>
+<link rel="stylesheet" href="./video-platforms.css"><script type="module" src="./video-platforms.js"></script><script src="./member-entry.js" defer></script><script src="./site-traffic.js" defer></script></body></html>

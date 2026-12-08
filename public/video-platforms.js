@@ -15,7 +15,7 @@ export function videoPlatform(value){
 
 const copy={
  en:{label:'Video platform',auto:'Choose a platform (optional)',other:'Another video platform',open:'Open video to test playback',
-  access:'Set the video to Public or let Anyone with the link view it. Before submitting, check in a private window that it plays without signing in, entering a password or requesting access.',
+  entryHelp:'Platform and sharing settings',access:'Set the video to Public or let Anyone with the link view it. Before submitting, check in a private window that it plays without signing in, entering a password or requesting access.',
   waiting:'Paste the link to one singing video.',format:'Link format accepted; playback not checked.',invalid:'Use a public HTTPS video link.',
   help:{auto:'Upload your singing video to a platform, then copy its share link here. No video file is uploaded to this website.',
    youtube:'Upload to YouTube and choose Public or Unlisted. Paste the video share link, not a channel link.',
@@ -25,7 +25,7 @@ const copy={
    instagram:'Copy the link to one public singing Reel or video post, not your profile. If it asks viewers to sign in, use YouTube Unlisted or a viewable Google Drive link instead.',
    other:'Paste the share link to one video. Vimeo, Dropbox and OneDrive are examples.'}},
  zh:{label:'影片平台',auto:'選擇影片平台（選填）',other:'其他影片平台',open:'開啟影片試播',
-  access:'可設為「公開」或「知道連結的人可觀看」。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。',
+  entryHelp:'影片平台與分享設定',access:'可設為「公開」或「知道連結的人可觀看」。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。',
   waiting:'請貼上單支演唱影片的分享連結。',format:'連結格式可用；尚未驗證實際播放。',invalid:'請使用公開的 HTTPS 影片連結。',
   help:{auto:'先把演唱影片上傳至平台，再將分享連結貼在下方。本站目前不接收影片檔案。',
    youtube:'YouTube 影片設為「公開」或「不公開」，複製單支影片的分享連結，不要貼頻道首頁。',
@@ -35,7 +35,7 @@ const copy={
    instagram:'複製單支公開演唱 Reel 或影片貼文連結，不要貼個人首頁。若觀看時要求登入，請改用 YouTube 不公開影片或可檢視的 Google Drive 連結。',
    other:'Vimeo、Dropbox、OneDrive 等皆可。請貼單支影片的分享連結。'}},
  ne:{label:'भिडियो प्लेटफर्म',auto:'प्लेटफर्म छान्नुहोस् (ऐच्छिक)',other:'अन्य भिडियो प्लेटफर्म',open:'भिडियो खोलेर चलाउनुहोस्',
-  access:'भिडियोलाई सार्वजनिक बनाउनुहोस् वा लिङ्क भएका जोसुकैले हेर्न मिल्ने बनाउनुहोस्। पठाउनुअघि निजी ब्राउजर विन्डोमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्।',
+  entryHelp:'भिडियो प्लेटफर्म र लिङ्क साझा गर्ने सेटिङ',access:'भिडियोलाई सार्वजनिक बनाउनुहोस् वा लिङ्क भएका जोसुकैले हेर्न मिल्ने बनाउनुहोस्। पठाउनुअघि निजी ब्राउजर विन्डोमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्।',
   waiting:'आफ्नो एउटा गायन भिडियोको साझा लिङ्क राख्नुहोस्।',format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'सार्वजनिक HTTPS भिडियो लिङ्क प्रयोग गर्नुहोस्।',
   help:{auto:'गायन भिडियो प्लेटफर्ममा अपलोड गरी यसको साझा लिङ्क तल राख्नुहोस्। यस वेबसाइटमा भिडियो फाइल अपलोड हुँदैन।',
    youtube:'YouTube भिडियो Public वा Unlisted बनाउनुहोस्। च्यानल होइन, एउटा भिडियोको साझा लिङ्क राख्नुहोस्।',
@@ -58,6 +58,7 @@ if(typeof document!=='undefined'){
   if(!sources.includes(s.select.value))s.select.value='auto';
   if(detect&&platform)s.select.value=platform;
   else if(detect&&!value)s.select.value='auto';
+  if(s.summary)text(s.summary,t.entryHelp);
   text(s.label,t.label);text(s.select.options[sources.indexOf('auto')],t.auto);text(s.select.options[sources.indexOf('other')],t.other);
   s.select.setAttribute('aria-label',t.label);text(s.help,t.help[s.select.value]);text(s.access,t.access);text(s.open,t.open);
   const fieldDisabled=s.input.matches(':disabled'),disabled=fieldDisabled||!!s.input.closest('[hidden]');
@@ -65,6 +66,11 @@ if(typeof document!=='undefined'){
   if(platform&&!disabled){s.open.href=value;s.open.removeAttribute('aria-disabled');s.open.removeAttribute('tabindex')}
   else{s.open.removeAttribute('href');s.open.setAttribute('aria-disabled','true');s.open.tabIndex=-1}
   text(s.status,!value?t.waiting:platform?t.format:t.invalid);
+  if(s.summary){
+   const hideStatus=!value,hideOpen=!platform||disabled;
+   if(s.status.hidden!==hideStatus)s.status.hidden=hideStatus;
+   if(s.open.hidden!==hideOpen)s.open.hidden=hideOpen;
+  }
   // The original URL is the only data submitted; no platform field is stored.
  }
  function mount(input){
@@ -79,8 +85,14 @@ if(typeof document!=='undefined'){
   select.setAttribute('aria-describedby',help.id+' '+access.id);
   input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),access.id].filter(Boolean).join(' '));status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   open.target='_blank';open.rel='noopener noreferrer';open.referrerPolicy='no-referrer';
-  box.append(label,select,help,access);original.before(box);original.append(status,open);
-  const state={input,box,label,select,help,access,status,open};states.add(state);
+  const compact=!!input.closest('form[data-entry-wizard]');
+  const summary=compact?node('summary'):null;
+  if(summary){
+   const options=node('details','entry-platform-options');
+   options.append(summary,label,select,help,access);box.append(options);original.after(box);
+  }else{box.append(label,select,help,access);original.before(box);}
+  original.append(status,open);
+  const state={input,box,label,select,help,access,status,open,summary};states.add(state);
   select.addEventListener('change',()=>update(state));input.addEventListener('input',()=>update(state,true));input.addEventListener('change',()=>update(state,true));
   update(state,true);
  }

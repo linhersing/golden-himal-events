@@ -22,6 +22,7 @@ test('frontline TEST form shows one group with distinct A/B competition region w
  await page.locator('[name=province]').selectOption('lumbini');
  await page.locator('[name=location_detail]').fill('Sample Municipality');
  await page.locator('[name=affiliation]').fill('Sample College graduate');
+ await page.locator('[data-entry-go="1"]').click();
  await page.locator('[name=song_title]').fill('TEST Song');
  await page.locator('[name=original_artist]').fill('TEST Artist');
  await page.locator('[name=song_language]').selectOption('Nepali');
@@ -29,6 +30,7 @@ test('frontline TEST form shows one group with distinct A/B competition region w
  await page.locator('[name=demo_url]').fill('https://youtu.be/dQw4w9WgXcQ');
  await page.locator('[name=video_confirmed]').check();
  await expect(page.locator('[name=adult_confirmed]')).toBeHidden();
+ await page.locator('[data-entry-go="2"]').click();
  await page.locator('[name=no_exclusive_contract]').check();
  await page.locator('[name=nonreligious_song_ack]').check();
  await page.locator('#application-form button[type=submit]').click();
