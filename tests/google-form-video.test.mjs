@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formUploadLink, matchingGoogleVideo, verifiedVideoMetadata} from '../backend/google-form-video.js';
+import {formUploadLink, matchingGoogleVideo, verifiedVideoMetadata, driveVideoDuration} from '../backend/google-form-video.js';
 
 const config = {
   url: 'https://docs.google.com/forms/d/e/1FA_TEST/viewform',
@@ -38,6 +38,12 @@ test('accepts only matching, recent, single-video responses', () => {
   assert.equal(matchingGoogleVideo([answer([{...file, mimeType: 'image/jpeg'}])], config, code, since), null);
   assert.equal(matchingGoogleVideo([answer([file])], config, code, Date.parse(submitted) + 1), null);
   assert.equal(matchingGoogleVideo([answer([file]), answer([file], code, 'another')], config, code, since), null);
+});
+
+test('Drive video duration waits for metadata and enforces 60–90 seconds', () => {
+  assert.equal(driveVideoDuration({}), 'processing');
+  for (const n of [59999,90001,-1,NaN]) assert.equal(driveVideoDuration({videoMediaMetadata:{durationMillis:String(n)}}), 'invalid');
+  for (const n of [60000,74000,90000]) assert.equal(driveVideoDuration({videoMediaMetadata:{durationMillis:String(n)}}), 'ready');
 });
 
 test('requires a readable, private Golden intake file that meets the configured size cap', () => {

@@ -39,11 +39,18 @@ export function matchingGoogleVideo(responses, config, code, since) {
     ? {responseId, fileId} : null;
 }
 
+export function driveVideoDuration(file) {
+  const value = file.videoMediaMetadata?.durationMillis;
+  if (value == null) return 'processing';
+  const duration = Number(value);
+  return Number.isSafeInteger(duration) && duration >= 60000 && duration <= 90000 ? 'ready' : 'invalid';
+}
+
 export function verifiedVideoMetadata(file, folder, fileId) {
   const size = Number(file.size);
   const mimeType = file.mimeType;
   if (file.id !== fileId || file.trashed !== false || !file.parents?.includes(folder) ||
-    !/^video\/[a-z\d][a-z\d.+-]*$/i.test(mimeType || '') ||
+    !['video/mp4', 'video/quicktime'].includes(mimeType) ||
     !Number.isSafeInteger(size) || size < 1 || size > fileLimit ||
     !Array.isArray(file.permissions) ||
     file.permissions.some(({type}) => !['user', 'group'].includes(type))) return null;
@@ -112,7 +119,7 @@ async function findSubmission(config, token, request) {
 
 function metadataURL(fileId) {
   const url = new URL('https://www.googleapis.com/drive/v3/files/' + fileId);
-  url.searchParams.set('fields', 'id,mimeType,size,parents,trashed,permissions(type,role)');
+  url.searchParams.set('fields', 'id,mimeType,size,parents,trashed,permissions(type,role),videoMediaMetadata(durationMillis)');
   return url;
 }
 
@@ -120,13 +127,20 @@ export async function handleGoogleFormVideo(request, env, actor, {json, deny, NO
   if (actor.role !== 'member') return deny('member_only', 403);
   if (!await googleFormVideoReady(env)) return deny('form_video_unavailable', 503);
   const body = await bodyJSON(request);
-  if (!body || !['start', 'check'].includes(body.action) || !roundCodes.includes(body.round_code) ||
+  if (!body || !['start', 'check', 'discard'].includes(body.action) || !roundCodes.includes(body.round_code) ||
     !Number.isInteger(body.position) || body.position < 1 || body.position > 5 ||
     !await allowedPosition(body.round_code, body.position)) return deny('form_video_invalid_request', 422);
   const db = env.DB;
   const config = googleConfig(env);
   const keys = [actor.id, body.round_code, body.position];
   const now = NOW();
+  if (body.action === 'discard') {
+    await db.prepare(`UPDATE ${table} SET code=?, created_at=?, drive_file_id=NULL,
+      form_response_id=NULL, next_check_at=0
+      WHERE account_id=? AND round_code=? AND position=? AND application_id IS NULL`)
+      .bind('GHV-' + crypto.randomUUID(), now, ...keys).run();
+    return json({ok: true});
+  }
   if (body.action === 'start') {
     await db.prepare(`INSERT INTO ${table}(account_id, round_code, position, code, created_at)
       VALUES(?,?,?,?,?)
@@ -150,8 +164,11 @@ export async function handleGoogleFormVideo(request, env, actor, {json, deny, NO
     const token = await googleAccessToken(env);
     const found = await findSubmission(config, token, row);
     if (!found) return json({ok: true, received: false});
-    const metadata = verifiedVideoMetadata(await googleJSON(metadataURL(found.fileId), token), config.folder, found.fileId);
-    if (!metadata) return deny('form_video_invalid_file', 422);
+    const file = await googleJSON(metadataURL(found.fileId), token);
+    if (!verifiedVideoMetadata(file, config.folder, found.fileId)) return deny('form_video_invalid_file', 422);
+    const duration = driveVideoDuration(file);
+    if (duration === 'processing') return json({ok: true, received: false, checking: true});
+    if (duration === 'invalid') return deny('form_video_invalid_duration', 422);
     const saved = await db.prepare(`UPDATE ${table} SET drive_file_id=?, form_response_id=?
       WHERE account_id=? AND round_code=? AND position=? AND code=? AND drive_file_id IS NULL`)
       .bind(found.fileId, found.responseId, ...keys, row.code).run();
@@ -211,9 +228,12 @@ export async function verifiedFormVideos(env, origin, actor, body, application, 
     links.set(position,url.href);
   }
   const statements=receipts.map(({position,drive_file_id,form_response_id})=>env.DB.prepare(
-    `UPDATE ${table} SET application_id=? WHERE account_id=? AND round_code=? AND position=?
-      AND drive_file_id=? AND form_response_id=? AND application_id IS NULL`)
-    .bind(application,actor.id,body.round_code,position,drive_file_id,form_response_id));
+    // A concurrent replacement must roll back the registration batch. The
+    // receipt row persists across discards, and code is NOT NULL.
+    `UPDATE ${table} SET application_id=?, code=CASE
+      WHEN drive_file_id=? AND form_response_id=? AND application_id IS NULL THEN code ELSE NULL END
+      WHERE account_id=? AND round_code=? AND position=?`)
+    .bind(application,drive_file_id,form_response_id,actor.id,body.round_code,position));
   body.demo_url=links.get(1);
   body.demo_entries?.forEach((row,index)=>{row.demo_url=links.get(index+1)});
   return {statements};

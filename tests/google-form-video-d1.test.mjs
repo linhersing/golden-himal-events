@@ -34,6 +34,7 @@ test('links one Google-verified private video to the authorized registration in 
   assert.match(code, /^GHV-[a-f\d-]{36}$/);
   assert.equal((await (await f.call(start, 'google-form-video')).json()).upload_url, initial.upload_url);
   let submitted = false;
+  let receipt = code;
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const endpoint = new URL(input);
     if (endpoint.hostname === 'oauth2.googleapis.com') {
@@ -44,7 +45,7 @@ test('links one Google-verified private video to the authorized registration in 
       return Response.json({responses: submitted ? [{
         responseId: 'form_response_1', createTime: new Date().toISOString(),
         answers: {
-          'q-code': {textAnswers: {answers: [{value: code}]}},
+          'q-code': {textAnswers: {answers: [{value: receipt}]}},
           'q-video': {fileUploadAnswers: {answers: [{fileId: 'fictional_drive_video', mimeType: 'video/mp4'}]}},
         },
       }] : []});
@@ -52,7 +53,7 @@ test('links one Google-verified private video to the authorized registration in 
     if (endpoint.hostname === 'www.googleapis.com' && endpoint.pathname.endsWith('/fictional_drive_video')) {
       return endpoint.searchParams.has('alt') ? new Response('fixture video') : Response.json({
         id: 'fictional_drive_video', mimeType: 'video/mp4', size: '13', parents: ['test-folder'],
-        trashed: false, permissions: [{type: 'user', role: 'owner'}],
+        trashed: false, permissions: [{type: 'user', role: 'owner'}], videoMediaMetadata: {durationMillis: '74000'},
       });
     }
     throw new Error('Unexpected endpoint');
@@ -63,6 +64,15 @@ test('links one Google-verified private video to the authorized registration in 
   f.sqlite.exec('UPDATE e2e_google_form_videos SET next_check_at=0');
   const check = await (await f.call({...start, action: 'check'}, 'google-form-video')).json();
   assert.equal(check.received, true);
+  assert.equal((await f.call({...start, action: 'discard'}, 'google-form-video')).status, 200);
+  const renewed = await (await f.call(start, 'google-form-video')).json();
+  const nextCode = new URL(renewed.upload_url).searchParams.get('entry.12345');
+  assert.notEqual(nextCode, code);
+  assert.equal((await (await f.call({...start, action: 'check'}, 'google-form-video')).json()).received, false);
+  assert.equal((await f.call(entry)).status, 422);
+  receipt = nextCode;
+  f.sqlite.exec('UPDATE e2e_google_form_videos SET next_check_at=0');
+  assert.equal((await (await f.call({...start, action: 'check'}, 'google-form-video')).json()).received, true);
   const created = await f.call(entry);
   assert.equal(created.status, 201, await created.clone().text());
   const {application_id: id} = await created.json();

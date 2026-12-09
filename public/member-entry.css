@@ -25,7 +25,7 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  .entry-steps button{font-size:.8rem}
 }
 
-[data-google-form-video] .video-platform-picker,
+[data-form-video-source] + .video-platform-picker,
 .form-video-upload[hidden],
 .form-video-upload [hidden] {
  display: none;

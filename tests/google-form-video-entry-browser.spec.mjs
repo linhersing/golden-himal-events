@@ -34,13 +34,15 @@ test('the singing-video step uses the form, preserves song fields and waits for 
   await page.locator('[name="song_title"]').fill('測試歌名');
   const card = page.locator('.form-video-upload').first();
   await expect(card.getByRole('button', {name: '上傳影片'})).toBeVisible();
-  await expect(page.locator('[name="demo_url"]')).toBeHidden();
-  await expect(page.locator('.video-platform-picker').first()).toBeHidden();
+  await expect(page.locator('[name="demo_url"]')).toBeVisible();
+  await expect(page.locator('.video-platform-picker').first()).toBeVisible();
   await card.screenshot({path: testInfo.outputPath('phone-video-before-receipt.png')});
   const next = page.waitForEvent('popup');
   await card.getByRole('button', {name: '上傳影片'}).click();
   const googleTab = await next;
   await googleTab.waitForURL(external);
+  await expect(page.locator('[name="demo_url"]')).toBeHidden();
+  await expect(page.locator('.video-platform-picker').first()).toBeHidden();
   await googleTab.close();
   expect(starts).toBe(1);
   await card.getByRole('button', {name: '確認影片已送出'}).click();

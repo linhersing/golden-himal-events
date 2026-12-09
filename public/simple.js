@@ -2243,7 +2243,11 @@ const application=$('application-form'),details=$('application-details'),start=$
  prepareLanguageSelects(application);
  $('demo-add')?.addEventListener('click',addDemoSlot);
  document.querySelectorAll('[data-demo-remove]').forEach(button=>{
-  button.addEventListener('click',()=>removeDemoSlot(button.closest('[data-demo-slot]')));
+  button.addEventListener('click',async()=>{
+   const card=button.closest('[data-demo-slot]');
+   const controller=window.GHVGoogleFormVideoController;
+   if(!controller||await controller.discardFrom(Number(card.dataset.demoSlot)))removeDemoSlot(card);
+  });
  });
  updateDemoCount();
  // No second click: for a member without an entry, the form is already visible.
