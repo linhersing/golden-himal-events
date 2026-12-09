@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHmac} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {handleE2E} from '../../backend/staging-e2e.js';
-export function publicMemberFixture({age=false}={}){
+export function publicMemberFixture({age=false,formVideo=null}={}){
  const sqlite=new DatabaseSync(':memory:');
   const dir=new URL('../../backend/migrations/',import.meta.url);
   for(const name of readdirSync(dir).filter(n=>/^10(?:00|03|04|05|07|09|10|11|12|13|14|15|16|17|18)_.*\.sql$/.test(n)).sort())sqlite.exec(readFileSync(new URL(name,dir),'utf8'));
@@ -14,7 +14,11 @@ export function publicMemberFixture({age=false}={}){
    sqlite.exec(readFileSync(new URL('1019_frontline_age_registration_STAGING_ONLY.sql',dir),'utf8'));
    env.STAGING_FRONTLINE_2027_AGE_ENABLED='true';
   }
-  const host='https://example.invalid';
+  if(formVideo){
+   sqlite.exec(readFileSync(new URL('1027_google_form_video_STAGING_ONLY.sql',dir),'utf8'));
+   Object.assign(env,formVideo);
+  }
+  const host=formVideo?'https://forms-preview.example.org':'https://example.invalid';
   const call=(person,body,path='applications')=>handleE2E(new Request(host+'/api/e2e/'+path,{method:body?'POST':'GET',headers:{Cookie:'__Host-ghv-e2e='+hash(person),...(body?{Origin:host,'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),env);
 
  const id='public-browser',mailbox=hash('email:'+id+'@example.invalid');

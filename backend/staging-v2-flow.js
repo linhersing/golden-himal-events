@@ -5,7 +5,7 @@ import {profileReady} from './entrant-profile.js';
 import {adminManagementReady} from './staging-admin-registration.js';
 import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} from './january-demo-test.js';
 import {attachFiveDemos,fiveDemoReady,fiveDemoRehearsal} from './demo-five-2027.js';
-import {approvalColumn,approvalGuard,hasTestApproval,approveTestApplication} from './test-application-approval.js';
+import {approvalColumn,approvalGuard,reviewablePaymentSQL,hasTestApproval,approveTestApplication} from './test-application-approval.js';
 import {rejectTestApplication,testRejectionGuard} from './test-application-rejection.js';
 import {entrantLocationsReady,entrantLocationFields,entrantLocationJoin} from './entrant-location.js';
 import {frontline2027Ready,frontlineJoin,frontlineSource} from './frontline-2027.js';
@@ -60,10 +60,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   if(!perVideo)return deny('january_video_scoring_unavailable',503);
   return januaryRoster(request,env,a,context);
  }
- const reviewablePayment=freeJanuary
-  ? `(p.payment_status='simulated_paid' OR (p.phase='demo' AND p.round_code='2027-01' AND p.payment_status='unpaid'
-     AND EXISTS(SELECT 1 FROM e2e_demo_2027_videos v WHERE v.application_id=p.id)))`
-  : "p.payment_status='simulated_paid'";
+ const reviewablePayment=reviewablePaymentSQL(freeJanuary);
  if(path==='/api/e2e/approve-test-application'&&post&&approval){
   if(forbidden('organizer'))return forbidden('organizer');
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r

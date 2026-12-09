@@ -34,3 +34,8 @@ export async function approveTestApplication(request,db,organizer,{json,deny,NOW
  if(extraGuard)return deny('video_supplement_pending_or_expired',409);
  return deny('test_approval_unavailable',503);
 }
+
+export const reviewablePaymentSQL=freeJanuary=>freeJanuary
+  ? `(p.payment_status='simulated_paid' OR (p.phase='demo' AND p.round_code='2027-01' AND p.payment_status='unpaid'
+     AND EXISTS(SELECT 1 FROM e2e_demo_2027_videos v WHERE v.application_id=p.id)))`
+  : "p.payment_status='simulated_paid'";

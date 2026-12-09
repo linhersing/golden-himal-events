@@ -25,6 +25,32 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  .entry-steps button{font-size:.8rem}
 }
 
+[data-form-video-source] + .video-platform-picker,
+.form-video-upload[hidden],
+.form-video-upload [hidden] {
+ display: none;
+}
+.form-video-upload {
+ padding: .9rem;
+ border: 1px solid #d9c8a8;
+ border-radius: 12px;
+ background: #fffaf0;
+ gap: .55rem;
+}
+.form-video-upload > .btn {
+ min-height: 48px;
+ max-width: 100%;
+ white-space: normal;
+ overflow-wrap: anywhere;
+}
+.form-video-upload > p {
+ margin: 0;
+ line-height: 1.55;
+}
+.form-video-upload [data-video-state="received"] {
+ color: #275b3b;
+ font-weight: 700;
+}
 /* Phone-first registration: privacy and the next action are visible, detailed help is optional. */
 .entry-video-privacy{padding:1rem;border:1px solid #c9ac77;border-radius:12px;background:#fff9eb;color:#51362d;line-height:1.55}
 .entry-video-privacy strong{display:block;font-size:1.1rem;font-weight:750}
