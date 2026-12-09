@@ -37,7 +37,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
  const mf=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',...(options.port?{port:options.port}:{}),resourcePersistencePath:state,enableDevRegistry:false,workers:[{
   modules:true,script,compatibilityDate:'2026-10-28',d1Databases:{E2E_DB:'staff-workspace-fictional-only'},
   ...(options.privateEvidence?{r2Buckets:{STAGING_MEDIA:'staff-private-fictional-only'}}:{}),
-  bindings:{STAGING_ONLINE_JUDGING_MODE:options.judgingMode||'final_only',STAGING_IDENTITY_SECRET:identity,STAGING_E2E_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',
+  bindings:{...options.googleBindings,STAGING_ONLINE_JUDGING_MODE:options.judgingMode||'final_only',STAGING_IDENTITY_SECRET:identity,STAGING_E2E_ENABLED:'true',STAGING_SUBMISSION_MODE:'links',
    STAGING_PASSWORD_SIGNUP_ENABLED:'true',STAGING_STAFF_TURNSTILE_REQUIRED:'true',STAGING_ADMIN_MANAGEMENT_ENABLED:'true',
    STAGING_TEST_APPROVAL_ENABLED:'true',STAGING_FRONTLINE_2027_ENABLED:'true',STAGING_FIVE_DEMO_REHEARSAL:'true',
    STAGING_MUSE_AUDITION_ENABLED:'true',STAGING_PROFILE_URLS_ENABLED:'true',
@@ -49,7 +49,11 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
    ...(publicMembers.length?{STAGING_PUBLIC_SIGNUP_ENABLED:'true',STAGING_EMAIL_PROVIDER:'resend',
     STAGING_RESEND_API_KEY:'re_'+'x'.repeat(32),STAGING_FROM_EMAIL:'verify@mail.example.invalid',STAGING_RESEND_VERIFIED_DOMAIN:'mail.example.invalid'}:{}),
    STAGING_TURNSTILE_SITE_KEY:'0xfictionalstaffchallenge',STAGING_TURNSTILE_SECRET_KEY:'0xfictionalstaffsecret'},
-  outboundService:()=>new Response(null,{status:403}),
+  outboundService:async request=>{
+   if(!options.externalProvider)return new Response(null,{status:403});
+   const result=await options.externalProvider(request);
+   return new Response(await result.arrayBuffer(),{status:result.status,headers:result.headers});
+  },
   serviceBindings:{ASSETS:async request=>{
    const path=new URL(request.url).pathname;
    const item=path==='/'?'/index.html':!extname(path)?path+'.html':path;
@@ -64,6 +68,7 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   const migrations=join(repo,'backend','migrations');
   const names=(await readdir(migrations)).filter(name=>/^10(?:00|03|04|05|07|09|10|11|12|13|14|15|16|17|18|19)_.*\.sql$/.test(name)).sort();
   if(options.traffic)names.push('1022_site_traffic.sql');
+  if(options.googleBindings)names.push('1027_google_form_video_STAGING_ONLY.sql','1028_reviewer_sheet_sync_STAGING_ONLY.sql');
   for(const name of names){
    const statements=unstable_splitSqlQuery(await readFile(join(migrations,name),'utf8'));
    await db.batch(statements.map(sql=>db.prepare(sql)));
@@ -105,10 +110,12 @@ export async function isolatedStaffRuntime(repo,dependencies,assets=join(repo,'d
   }));
   const origin=(await mf.ready).origin;
   async function requestFor(role,path,body,contentType='application/json'){
-   const headers={Origin:origin};
+   const requestOrigin=options.requestOrigin??origin;
+   const headers={Origin:requestOrigin};
    if(tokens[role])headers.Cookie='__Host-ghv-e2e='+tokens[role];
    if(body)headers['Content-Type']=contentType;
-   return fetch(origin+path,{headers,method:body?'POST':'GET',body:body?(contentType==='application/json'?JSON.stringify(body):body):undefined});
+   const input={headers,method:body?'POST':'GET',body:body?(contentType==='application/json'?JSON.stringify(body):body):undefined};
+   return options.requestOrigin?mf.dispatchFetch(requestOrigin+path,input):fetch(origin+path,input);
   }
   async function fetchFor(role,path,body){
    const result=await requestFor(role,path,body);

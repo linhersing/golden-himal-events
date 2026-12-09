@@ -36,7 +36,9 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
    '1019_frontline_age_registration_STAGING_ONLY.sql',
    '1020_member_review_mail_STAGING_ONLY.sql',
    '1021_test_rejection_mail_STAGING_ONLY.sql',
-   '1022_site_traffic.sql'
+   '1022_site_traffic.sql',
+   '1027_google_form_video_STAGING_ONLY.sql',
+   '1028_reviewer_sheet_sync_STAGING_ONLY.sql'
   ])run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/'+file,'--yes','--json']);
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
@@ -73,6 +75,8 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   evidence.staff_schema=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('e2e_staff_auth_attempts','e2e_staff_audit','e2e_registration_controls','e2e_removed_member_media')) AS tables,(SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='e2e_admin_registrations') AS views");
   if(Number(evidence.staff_schema.tables)!==4||Number(evidence.staff_schema.views)!==1)throw Error('staff_schema_readback_mismatch');
   query('SELECT COUNT(*) AS n FROM e2e_admin_registrations');
+  evidence.video_and_sheet_schema=query("SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_google_form_videos') AS receipts,(SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='e2e_reviewer_sheet_writer') AS sheet_writer");
+  if(Number(evidence.video_and_sheet_schema.receipts)!==1||Number(evidence.video_and_sheet_schema.sheet_writer)!==1)throw Error('video_and_sheet_schema_readback_mismatch');
   evidence.competition_after=query(competition);
   if(JSON.stringify(evidence.competition_before)!==JSON.stringify(evidence.competition_after))throw Error('competition_preservation_readback_mismatch');
   evidence.status='PASS';evidence.phase='complete';

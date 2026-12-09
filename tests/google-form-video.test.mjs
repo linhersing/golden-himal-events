@@ -49,10 +49,10 @@ test('Drive video duration waits for metadata and enforces 60–90 seconds', () 
 test('requires a readable, private Golden intake file that meets the configured size cap', () => {
   const file = {id: 'drive_file_1', name: 'test.mp4', mimeType: 'video/mp4',
     parents: ['private-folder'], size: '103002', trashed: false,
-    permissions: [{type: 'user', role: 'owner'}]};
+    permissions: [{type: 'user', role: 'owner', emailAddress: 'goldenhimalpalace@gmail.com'}], shared: false};
   assert.deepEqual(verifiedVideoMetadata(file, config.folder, 'drive_file_1'), {mimeType: 'video/mp4', size: 103002});
   for (const mismatch of [
     {parents: ['unrelated']}, {mimeType: 'text/html'}, {size: '100000001'},
-    {trashed: true}, {permissions: [{type: 'anyone', role: 'reader'}]}, {id: 'another'},
+    {trashed: true}, {shared: true}, {permissions: [{type: 'user', role: 'owner', emailAddress: 'wrong@example.invalid'}]}, {permissions: [{type: 'anyone', role: 'reader'}]}, {id: 'another'},
   ]) assert.equal(verifiedVideoMetadata({...file, ...mismatch}, config.folder, 'drive_file_1'), null);
 });

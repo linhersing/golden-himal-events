@@ -52,8 +52,10 @@ export function verifiedVideoMetadata(file, folder, fileId) {
   if (file.id !== fileId || file.trashed !== false || !file.parents?.includes(folder) ||
     !['video/mp4', 'video/quicktime'].includes(mimeType) ||
     !Number.isSafeInteger(size) || size < 1 || size > fileLimit ||
-    !Array.isArray(file.permissions) ||
-    file.permissions.some(({type}) => !['user', 'group'].includes(type))) return null;
+    file.shared!==false || !Array.isArray(file.permissions) || file.permissions.length!==1) return null;
+  const [permission]=file.permissions;
+  if(permission.type!=='user'||permission.role!=='owner'||
+    permission.emailAddress?.toLowerCase()!=='goldenhimalpalace@gmail.com')return null;
   return {mimeType, size};
 }
 
@@ -82,7 +84,7 @@ export async function googleFormVideoReady(env) {
 async function googleAccessToken(env) {
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     body: new URLSearchParams({
       client_id: env.STAGING_FORM_OAUTH_CLIENT_ID,
       client_secret: env.STAGING_FORM_OAUTH_CLIENT_SECRET,
@@ -97,7 +99,7 @@ async function googleAccessToken(env) {
 }
 
 async function googleJSON(url, token) {
-  const result = await fetch(url, {headers: {Authorization: 'Bearer ' + token}, redirect: 'error'});
+  const result = await fetch(url, {headers: {Authorization: 'Bearer ' + token}, redirect: 'manual'});
   if (!result.ok) throw new Error('google_read_unavailable');
   return result.json();
 }
@@ -119,7 +121,7 @@ async function findSubmission(config, token, request) {
 
 function metadataURL(fileId) {
   const url = new URL('https://www.googleapis.com/drive/v3/files/' + fileId);
-  url.searchParams.set('fields', 'id,mimeType,size,parents,trashed,permissions(type,role),videoMediaMetadata(durationMillis)');
+  url.searchParams.set('fields', 'id,mimeType,size,parents,trashed,shared,permissions(type,role,emailAddress),videoMediaMetadata(durationMillis)');
   return url;
 }
 
@@ -207,6 +209,33 @@ function validExternalVideo(url,origin){
  }catch{return false}
 }
 
+export function googleFormVideoURL(origin,application,position){
+  const canonical=origin==='https://www.goldenhimalpalace.com'?'https://goldenhimalpalace.com':origin;
+  const url=new URL(formPath,canonical);
+  url.searchParams.set('application',application);
+  url.searchParams.set('position',String(position));
+  return url.href;
+}
+export function isFormVideoURL(origin,link){
+  try{
+    const url=new URL(link);
+    const host=url.hostname.toLowerCase().replace(/\.$/,'');
+    return (url.origin===origin||host==='goldenhimalpalace.com'||host.endsWith('.goldenhimalpalace.com'))&&
+      decodeURIComponent(url.pathname)===formPath;
+  }catch{return false;}
+}
+
+export async function retainedFormVideoLinks(db,origin,application,links){
+  const internal=links.map((url,index)=>({url,position:index+1})).filter(({url})=>isFormVideoURL(origin,url));
+  if(!internal.length)return true;
+  const {results}=await db.prepare(`SELECT v.position,COALESCE(d.demo_url,CASE WHEN v.position=1 THEN p.demo_url END) AS url
+    FROM ${table} v JOIN e2e_applications p ON p.id=v.application_id AND p.account_id=v.account_id AND p.round_code=v.round_code
+    LEFT JOIN e2e_demo_2027_videos d ON d.application_id=p.id AND d.position=v.position
+    WHERE v.application_id=? AND v.drive_file_id IS NOT NULL AND v.form_response_id IS NOT NULL`).bind(application).all();
+  return internal.every(({url,position})=>url===googleFormVideoURL(origin,application,position)&&
+    results.some(row=>row.position===position&&row.url===url));
+}
+
 export async function verifiedFormVideos(env, origin, actor, body, application, allowMultiple) {
   const plan=planMixedFormSources(body,allowMultiple,url=>validExternalVideo(url,origin));
   if(plan.error)return plan;
@@ -221,12 +250,7 @@ export async function verifiedFormVideos(env, origin, actor, body, application, 
   if(receipts.length!==positions.length||receipts.some((row,index)=>row.position!==positions[index]||
     !googleId.test(row.drive_file_id||'')||!googleId.test(row.form_response_id||'')))return {error:'form_video_required'};
   const links=new Map(plan.slots.map(slot=>[slot.position,slot.url]));
-  for(const {position} of receipts){
-    const url=new URL(formPath,origin);
-    url.searchParams.set('application',application);
-    url.searchParams.set('position',String(position));
-    links.set(position,url.href);
-  }
+  for(const {position} of receipts)links.set(position,googleFormVideoURL(origin,application,position));
   const statements=receipts.map(({position,drive_file_id,form_response_id})=>env.DB.prepare(
     // A concurrent replacement must roll back the registration batch. The
     // receipt row persists across discards, and code is NOT NULL.
@@ -255,7 +279,7 @@ export async function openGoogleFormVideo(request, env, query, secureHeaders, de
     const file = verifiedVideoMetadata(await googleJSON(metadataURL(video.drive_file_id), token), config.folder, video.drive_file_id);
     if (!file) return deny('not_found', 404);
     const result = await fetch('https://www.googleapis.com/drive/v3/files/' + video.drive_file_id + '?alt=media', {
-      redirect: 'error',
+      redirect: 'manual',
       headers: {Authorization: 'Bearer ' + token, ...(range ? {Range: range} : {})},
     });
     if (![200, 206, 416].includes(result.status)) return deny('form_video_unavailable', 503);

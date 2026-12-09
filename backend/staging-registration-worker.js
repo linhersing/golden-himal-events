@@ -1,3 +1,4 @@
+import {syncReviewerSheetFromD1} from './reviewer-sheet-worker.js';
 import {handlePractice,runPracticeSchedule} from './practice.js';
 import {handleManagement} from './management.js';
 import {architecturePreview} from './architecture-preview.js';
@@ -230,7 +231,11 @@ async function handleE2EReadiness(request,env){
 export default {
   async scheduled(controller,env,ctx){
     await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
-      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
+      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable')),
+      syncReviewerSheetFromD1(env).then(result=>{
+        if(result.state==='locked')console.warn('reviewer_sheet_sync_locked');
+        else if(result.ok)console.info('reviewer_sheet_sync_verified',result.workCount);
+      }).catch(()=>console.error('reviewer_sheet_sync_unavailable'))]);
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);

@@ -53,7 +53,7 @@ test('links one Google-verified private video to the authorized registration in 
     if (endpoint.hostname === 'www.googleapis.com' && endpoint.pathname.endsWith('/fictional_drive_video')) {
       return endpoint.searchParams.has('alt') ? new Response('fixture video') : Response.json({
         id: 'fictional_drive_video', mimeType: 'video/mp4', size: '13', parents: ['test-folder'],
-        trashed: false, permissions: [{type: 'user', role: 'owner'}], videoMediaMetadata: {durationMillis: '74000'},
+        trashed: false, shared: false, permissions: [{type: 'user', role: 'owner', emailAddress: 'goldenhimalpalace@gmail.com'}], videoMediaMetadata: {durationMillis: '74000'},
       });
     }
     throw new Error('Unexpected endpoint');
@@ -84,4 +84,10 @@ test('links one Google-verified private video to the authorized registration in 
   const playback = await f.call(undefined, path);
   assert.equal(playback.status, 200, await playback.clone().text());
   assert.equal(await playback.text(), 'fixture video');
+  // A current song link must point to the bound private receipt.
+  f.sqlite.prepare("UPDATE e2e_google_form_videos SET round_code='2027-04' WHERE application_id=?").run(id);
+  assert.equal((await f.call(undefined, path)).status, 404);
+  f.sqlite.prepare("UPDATE e2e_google_form_videos SET round_code='2027-01' WHERE application_id=?").run(id);
+  f.sqlite.prepare("UPDATE e2e_applications SET demo_url='https://youtu.be/updated' WHERE id=?").run(id);
+  assert.equal((await f.call(undefined, path)).status, 404);
 });

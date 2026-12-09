@@ -36,3 +36,37 @@ test('reviewers cannot use a direct private-media URL to bypass the earlier-stag
  const hash=v=>createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update(v).digest('hex'),request=id=>new Request(host+'/api/e2e/demo-download?application='+id,{headers:{Cookie:'__Host-ghv-e2e='+hash('reviewer')}});
  assert.equal((await handleE2E(request(f.ids[0]),f.env)).status,404);assert.equal(reads,0);assert.equal((await handleE2E(request(f.ids[1]),f.env)).status,200);assert.equal(reads,1);
  }finally{f.close()}});
+
+test('final TEST score is refused if the contestant withdraws before D1 commits',async()=>{
+ const f=fixture();
+ try{
+  const id=f.ids[1];
+  const prepare=f.env.DB.prepare.bind(f.env.DB);
+  let withdrawn=false;
+  f.env.DB.prepare=sql=>{
+   if(!withdrawn&&/INSERT INTO e2e_live_scores\b/.test(sql)){
+    f.sqlite.prepare("UPDATE e2e_applications SET status='withdrawn' WHERE id=?").run(id);
+    withdrawn=true;
+   }
+   return prepare(sql);
+  };
+  const result=await f.call('score',score(id,'final'));
+  assert.equal(withdrawn,true);
+  assert.equal(result.status,409);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM e2e_live_scores WHERE application_id=?').get(id).n,0);
+ }finally{f.close()}
+});
+
+test('D1 rolls back the final score and status together if the transaction fails',async()=>{
+ const f=fixture();
+ try{
+  const id=f.ids[1];
+  f.setFail(true);
+  assert.equal((await f.call('score',score(id,'final'))).status,503);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM e2e_live_scores WHERE application_id=?').get(id).n,0);
+  assert.equal(f.sqlite.prepare('SELECT status FROM e2e_applications WHERE id=?').get(id).status,'shortlisted');
+  f.setFail(false);
+  assert.equal((await f.call('score',score(id,'final'))).status,200);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM e2e_live_scores WHERE application_id=?').get(id).n,1);
+ }finally{f.close()}
+});

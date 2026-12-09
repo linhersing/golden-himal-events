@@ -11,7 +11,7 @@ import {validSongLanguage} from './song-language.js';
 import {handleV2Route} from './staging-v2-flow.js';
 import {onlineJudgingPolicy,earlierOnlineJudging,judgingPhaseGuard} from './online-judging-policy.js';
 import {parseProfileInput,profileReady,attachProfiles,profileInsert,profileUpsert} from './entrant-profile.js';
-import {approvalRequired,approvalSchemaReady,approvalColumn,approvalGuard,pendingGuard} from './test-application-approval.js';
+import {approvalRequired,approvalSchemaReady,approvalColumn,approvalGuard,pendingGuard,reviewablePaymentSQL} from './test-application-approval.js';
 import {parseLocation,entrantLocationsReady,entrantLocationFields,entrantLocationJoin,insertEntrantLocation,updateEntrantLocation} from './entrant-location.js';
 import {legacyAffiliationExpression,agePolicyEnabled,maximumBirthDate,parseFrontline2027,frontline2027Ready,frontlineSource,insertFrontline2027,frontlineSelect,frontlineJoin} from './frontline-2027.js';
 import {MUSE_FIELDS,museHasFields,parseMuseAudition,museAuditionReady,insertMuseAudition,updateMuseAudition,attachMuseAudition} from './muse-audition.js';
@@ -19,7 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
-import {googleFormVideoReady, handleGoogleFormVideo, openGoogleFormVideo, verifiedFormVideos} from './google-form-video.js';
+import {googleFormVideoReady, googleFormVideoURL, handleGoogleFormVideo, isFormVideoURL, openGoogleFormVideo, retainedFormVideoLinks, verifiedFormVideos} from './google-form-video.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -324,7 +324,15 @@ async function submitApplication(request,env,a){
  const formVideo=hasGoogleVideo
   ?await verifiedFormVideos(env,new URL(request.url).origin,a,b,id,await fiveDemoReady(env))
   :{statements:[]};
- if(formVideo.error)return deny(formVideo.error,422);
+ if(formVideo.error){
+  // A previous successful submission may have consumed the receipt while
+  // the browser lost its response. Report the existing entry, not a missing video.
+  if(formVideo.error==='form_video_required'&&await env.DB.prepare('SELECT 1 FROM e2e_applications WHERE account_id=? AND round_code=?')
+   .bind(a.id,b.round_code).first())return deny('duplicate_round',409);
+  return deny(formVideo.error,422);
+ }
+ if(!hasGoogleVideo&&[b.demo_url,...(Array.isArray(b.demo_entries)?b.demo_entries.map(row=>row?.demo_url):[])]
+   .some(link=>isFormVideoURL(new URL(request.url).origin,link)))return deny('invalid_demo_url',422);
  const url=String(b.demo_url||'').trim();
  if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
  const five=parseFiveDemos(b,validPerformanceLink);
@@ -400,6 +408,8 @@ async function updateApplication(request,env,a,supplements){
  const app=await selectApplication(env.DB,id,a.id);
  if(!app)return deny('application_not_found',404);
  if(fiveEditing&&fiveDemoRehearsal(env)&&app.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
+ if(!await retainedFormVideoLinks(env.DB,new URL(request.url).origin,app.id,
+   five.entries?five.entries.map(row=>row.demo_url):[values[3]]))return deny('invalid_demo_url_or_fields',422);
  const affiliation=Object.hasOwn(b,'affiliation')?(typeof b.affiliation==='string'?b.affiliation.trim():''):null;
  if(affiliation!==null){
   const usesLegacy=await legacyAffiliationExpression(env.DB,'p');
@@ -572,14 +582,22 @@ async function streamMedia(request,env,a){
  return new Response(obj.body,{headers:{...secureHeaders,'Content-Type':obj.httpMetadata?.contentType||'application/octet-stream','Content-Disposition':'attachment; filename="staging-'+kind+'"','Content-Security-Policy':'sandbox'}});
 }
 async function googleFormVideoPlayback(request,env,a){
+ if(!['member','organizer','reviewer'].includes(a.role))return deny('not_found',404);
  const review=a.role==='reviewer', reviewerGate=review&&approvalRequired(env);
+ const reviewable=reviewerGate?reviewablePaymentSQL(fiveDemoRehearsal(env)&&await fiveDemoReady(env)):null;
+ const origin=new URL(request.url).origin;
  return openGoogleFormVideo(request,env,async (id,position)=>{
   const owner=a.role==='member'?' AND p.account_id=?':'';
+  const current=googleFormVideoURL(origin,id,position);
   return env.DB.prepare(`SELECT v.drive_file_id FROM e2e_google_form_videos v
-   JOIN e2e_applications p ON p.id=v.application_id WHERE p.id=? AND v.position=?${owner}
+   JOIN e2e_applications p ON p.id=v.application_id AND v.account_id=p.account_id AND v.round_code=p.round_code
+   LEFT JOIN e2e_demo_2027_videos d ON d.application_id=p.id AND d.position=v.position
+   WHERE p.id=? AND v.position=?${owner}
+   AND COALESCE(d.demo_url,CASE WHEN v.position=1 THEN p.demo_url END)=?
+   AND (v.position<>1 OR p.demo_url=?)
    AND p.status NOT IN ('withdrawn','rejected')${approvalGuard(reviewerGate,'p')}
-   ${reviewerGate?" AND p.payment_status='simulated_paid'":''}${review?judgingPhaseGuard(env):''}`)
-   .bind(id,position,...(owner?[a.id]:[])).first();
+   ${reviewable?' AND '+reviewable:''}${review?judgingPhaseGuard(env):''}`)
+   .bind(id,position,...(owner?[a.id]:[]),current,current).first();
  },secureHeaders,deny);
 }
 async function googleFormVideoPosition(env,a,round,position){

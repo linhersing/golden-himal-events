@@ -5,7 +5,7 @@ import {profileReady} from './entrant-profile.js';
 import {adminManagementReady} from './staging-admin-registration.js';
 import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} from './january-demo-test.js';
 import {attachFiveDemos,fiveDemoReady,fiveDemoRehearsal} from './demo-five-2027.js';
-import {approvalColumn,approvalGuard,hasTestApproval,approveTestApplication} from './test-application-approval.js';
+import {approvalColumn,approvalGuard,reviewablePaymentSQL,hasTestApproval,approveTestApplication} from './test-application-approval.js';
 import {rejectTestApplication,testRejectionGuard} from './test-application-rejection.js';
 import {entrantLocationsReady,entrantLocationFields,entrantLocationJoin} from './entrant-location.js';
 import {frontline2027Ready,frontlineJoin,frontlineSource} from './frontline-2027.js';
@@ -60,10 +60,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   if(!perVideo)return deny('january_video_scoring_unavailable',503);
   return januaryRoster(request,env,a,context);
  }
- const reviewablePayment=freeJanuary
-  ? `(p.payment_status='simulated_paid' OR (p.phase='demo' AND p.round_code='2027-01' AND p.payment_status='unpaid'
-     AND EXISTS(SELECT 1 FROM e2e_demo_2027_videos v WHERE v.application_id=p.id)))`
-  : "p.payment_status='simulated_paid'";
+ const reviewablePayment=reviewablePaymentSQL(freeJanuary);
  if(path==='/api/e2e/approve-test-application'&&post&&approval){
   if(forbidden('organizer'))return forbidden('organizer');
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r
@@ -119,14 +116,25 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   const demo=app.phase==='demo',caps=demo?[60,40]:[40,30,20,10];
   const inputs=demo?[b.technique,b.interpretation]:[b.technique,b.interpretation,b.stage_presence,b.appearance];
   if(inputs.some((v,i)=>!Number.isInteger(v)||v<0||v>caps[i]))return deny('invalid_stage_scores',422);
+  // Recheck the same eligibility in the transaction that saves the score.
+  const now=NOW();
+  const eligible=`FROM e2e_applications p WHERE p.id=? AND p.account_id=? AND p.phase=?
+   AND ${reviewablePayment} AND ${evidence}${approved} AND p.status NOT IN ('withdrawn','rejected')`;
+  const insert=demo
+   ?db.prepare(`INSERT INTO e2e_judge_scores(application_id,reviewer_id,technique,interpretation,conflict_checked,created_at)
+      SELECT p.id,?,?,?,1,? ${eligible}
+      ON CONFLICT(application_id,reviewer_id) DO NOTHING`)
+   :db.prepare(`INSERT INTO e2e_live_scores(application_id,reviewer_id,stage,technique,interpretation,stage_presence,appearance,conflict_checked,created_at)
+      SELECT p.id,?,p.phase,?,?,?,?,1,? ${eligible}
+      ON CONFLICT(application_id,reviewer_id,stage) DO NOTHING`);
+  const update=db.prepare("UPDATE e2e_applications SET status='scored',updated_at=MAX(updated_at+1,?) WHERE id=? AND changes()=1")
+   .bind(now,app.id);
+  let saved,marked;
   try{
-   if(demo)await db.prepare('INSERT INTO e2e_judge_scores(application_id,reviewer_id,technique,interpretation,conflict_checked,created_at) VALUES(?,?,?,?,1,?)')
-    .bind(app.id,a.id,...inputs,NOW()).run();
-   else await db.prepare('INSERT INTO e2e_live_scores(application_id,reviewer_id,stage,technique,interpretation,stage_presence,appearance,conflict_checked,created_at) VALUES(?,?,?,?,?,?,?,1,?)')
-    .bind(app.id,a.id,app.phase,...inputs,NOW()).run();
-  }catch{return deny('already_scored_or_unavailable',409)}
-  await db.prepare("UPDATE e2e_applications SET status='scored',updated_at=? WHERE id=? AND phase=? AND status NOT IN ('withdrawn','rejected')")
-   .bind(NOW(),app.id,app.phase).run();
+   [saved,marked]=await db.batch([insert.bind(a.id,...inputs,now,app.id,app.account_id,app.phase),update]);
+  }catch{return deny('temporary_service_error',503)}
+  if(saved.meta?.changes!==1)return deny('already_scored_or_unavailable',409);
+  if(marked.meta?.changes!==1)return deny('temporary_service_error',503);
   return json({ok:true,phase:app.phase,score:inputs.reduce((x,y)=>x+y,0),storedIn:'cloudflare-d1-staging',official:false});
  }
  if(organizerExport||(path==='/api/e2e/organizer-queue'&&!post)){

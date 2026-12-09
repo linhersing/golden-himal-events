@@ -8,7 +8,7 @@ async function syncMockChecks(sync){
   withExclusiveSync:async fn=>{locked=true;try{return await fn()}finally{locked=false}},
   loadAuthorizedSnapshot:async()=>{ok(locked);loaded++;return {completeSnapshot:mode!=="incomplete",entries:[1],receipts:[]}},
   project:()=>[row],batch:()=>({requests:[{updateCells:{fields:"userEnteredValue,textFormatRuns"}}]}),
-  fetcher:async(url,options)=>{ok(locked&&options.redirect==="error"&&options.headers.Authorization==="Bearer fixture-only");
+  fetcher:async(url,options)=>{ok(locked&&options.redirect==="manual"&&options.headers.Authorization==="Bearer fixture-only");
    let data;
    if(url.includes("/drive/v3/"))data={id,name:title,mimeType:"application/vnd.google-apps.spreadsheet",trashed:false,shared:mode==="shared",permissions:[{type:"user",role:"owner",emailAddress:mode==="owner"?"wrong@example.invalid":email}]};
    else if(url.includes("?fields="))data={spreadsheetId:id,properties:{title},sheets:[{properties:{sheetId:0,title:"Works",sheetType:"GRID",gridProperties:{rowCount:20,columnCount:mode==="structure"?12:11}}}]};
