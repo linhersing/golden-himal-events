@@ -2315,3 +2315,22 @@ body[data-page="back"] .organizer-mobile-nav{display:none}
 }
 
 #member-code-mailbox{font-weight:700;overflow-wrap:anywhere}
+
+/* Tactile buttons: retain the site's existing warm gold/brown palette and semantics. */
+body[data-page] .btn:not(:disabled):not([aria-disabled=true]),body[data-page=member] .entry-steps button:not(:disabled),.ghp-shared-locale button:not(:disabled){
+ border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 2px 0 rgba(101,73,47,.17),0 4px 8px rgba(73,48,30,.10);transition:box-shadow .14s ease,transform .14s ease;
+}
+body[data-page] .btn-primary:not(:disabled):not([aria-disabled=true]),body[data-page=member] .entry-steps button[aria-current=step]{
+ background-image:linear-gradient(180deg,rgba(255,255,255,.11),rgba(0,0,0,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.23),0 2px 0 rgba(62,39,26,.24),0 4px 9px rgba(73,48,30,.18);
+}
+body[data-page] .btn-soft:not(:disabled):not([aria-disabled=true]),body[data-page=member] .entry-steps button:not([aria-current=step]){background-image:linear-gradient(180deg,#fffefa,#f8f1e5)}
+body[data-page] .btn:not(:disabled):not([aria-disabled=true]):active,body[data-page=member] .entry-steps button:not(:disabled):active,.ghp-shared-locale button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 1px 3px rgba(70,45,25,.18)}
+body[data-page] .btn:disabled,body[data-page] .btn[aria-disabled=true]{box-shadow:none;transform:none;cursor:not-allowed}
+body[data-page=member] .entry-steps button,body[data-page=member] #application-form .btn{min-height:48px}
+body[data-page] .btn:focus-visible,body[data-page=member] .entry-steps button:focus-visible,.ghp-shared-locale button:focus-visible{outline:3px solid #9b722f;outline-offset:3px}
+body[data-page=member] .application-panel{box-shadow:0 4px 18px rgba(74,46,24,.08);border-radius:15px}
+body[data-page=member] .entry-steps{padding-bottom:5px}
+.ghv-draft-panel{border:1px solid #d8c8aa;border-radius:12px;padding:13px;background:linear-gradient(180deg,#fffdf8,#f8f3e9);box-shadow:0 2px 7px rgba(73,48,30,.08);min-width:0}
+.ghv-draft-panel[hidden]{display:none!important}.ghv-draft-panel .inline-actions{display:flex;flex-wrap:wrap;gap:9px}.ghv-draft-panel .inline-actions button{flex:1 1 135px;white-space:normal}
+.ghv-design-credit{display:block;max-width:1200px;margin:0 auto;padding:10px 20px 20px;color:#6d6256;font-size:.8rem;text-align:right;line-height:1.5}
+@media(prefers-reduced-motion:reduce){body[data-page] .btn,body[data-page=member] .entry-steps button,.ghp-shared-locale button{transition:none}}
