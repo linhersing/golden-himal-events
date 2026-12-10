@@ -2,6 +2,13 @@
 // provider permission and end-to-end acceptance. No public signup or registration mutation.
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {makeStreamIntentService} from './stream-intent-service-TEST.js';
+export async function streamMemberReady(env,actor){
+ if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||env.STAGING_STREAM_REGISTRATION_TEST_ENABLED!=='true'||!env.DB)return false;
+ if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return false;
+ if(!makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN}))return false;
+ if(!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(env.STAGING_STREAM_PLAYER_HOST||''))return false;
+ try{const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_intents_test','e2e_stream_receipts_test')").first();return Number(row?.n)===2;}catch{return false;}
+}
 export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal}){
  if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||!env.DB)return deny('stream_test_unavailable',503);
  if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return deny('stream_test_invite_required',403);
