@@ -10,9 +10,13 @@ test('registration drafts retain steps, recover after reload, isolate members an
  await page.locator('.ghp-shared-locale [data-lang=zh]').click();
  await activate('draft-fixture-A');
  const form=page.locator('#application-form'),panel=form.locator('.ghv-draft-panel');
- await expect(panel).toBeHidden();
+ await expect(panel).toBeVisible();
+ await expect(form.locator('#entry-stage-0 .ghv-draft-panel')).toBeVisible();
+ await expect(panel.getByRole('button',{name:'儲存草稿到此裝置'})).toBeDisabled();
+ await expect(panel.getByRole('button',{name:'恢復草稿'})).toBeHidden();
  await form.locator('[name=stage_name]').fill('TEST Singer');
  await expect(panel).toBeVisible();
+ await expect(panel.getByRole('button',{name:'儲存草稿到此裝置'})).toBeEnabled();
  await expect(form.locator('#entry-stage-0 .ghv-draft-panel')).toBeVisible();
  expect(await panel.evaluate(el=>el.nextElementSibling?.matches('.entry-stage-actions'))).toBe(true);
  await form.locator('[data-entry-go="1"]').click();
@@ -34,7 +38,7 @@ test('registration drafts retain steps, recover after reload, isolate members an
  await page.reload();await page.waitForFunction(()=>!!window.GHVMemberDraft);await activate('draft-fixture-A');
  await expect(form.locator('[name=song_title]')).toHaveValue('TEST Song');
  await form.locator('[data-entry-go="0"]').click();await expect(form.locator('[name=stage_name]')).toHaveValue('TEST Singer');
- await activate('draft-fixture-B');await expect(form.locator('[name=stage_name]')).toHaveValue('');await expect(panel).toBeHidden();
+ await activate('draft-fixture-B');await expect(form.locator('[name=stage_name]')).toHaveValue('');await expect(panel).toBeVisible();await expect(panel.getByRole('button',{name:'儲存草稿到此裝置'})).toBeDisabled();await expect(panel.getByRole('button',{name:'恢復草稿'})).toBeHidden();
  await activate('draft-fixture-A');await expect(form.locator('[name=stage_name]')).toHaveValue('TEST Singer');
  await page.evaluate(()=>window.GHVMemberDraft.complete());
  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ghv-member-draft-v1:')).length)).toBe(0);
