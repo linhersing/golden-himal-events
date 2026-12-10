@@ -63,7 +63,7 @@ test('link-only participant entry has required URL guidance and no raw file cont
  await expect(page.locator('#workspace')).toBeVisible();
  await expect(page.locator('#demo')).toHaveAttribute('required','');
  await expect(page.locator('#demo')).toHaveAttribute('maxlength','2048');
- await expect(page.locator('#demo-help')).toContainText('Google Drive');
+ await expect(page.locator('#demo-help')).toContainText('YouTube');
  await expect(page.locator('#applications a')).toHaveAttribute('href',url);
  await expect(page.locator('#applications input[type="file"]')).toHaveCount(0);
  await expect(page.locator('#applications')).toContainText('not collected');
