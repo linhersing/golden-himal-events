@@ -2,6 +2,10 @@
 // provider permission and end-to-end acceptance. No public signup or registration mutation.
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {makeStreamIntentService} from './stream-intent-service-TEST.js';
+import {makePrivateClipAdapter} from './stream-private-clip-v2-TEST.js';
+import {makeV2Intake} from './stream-intake-v2-TEST.js';
+export async function streamV2Schema(db){try{return Number((await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_sources_v2_test','e2e_stream_receipts_v2_test')").first())?.n)===2}catch{return false}}
+export async function streamV2Ready(env,actor){return env.STAGING_STREAM_V2_TEST_ENABLED==='true'&&await streamMemberReady(env,actor)&&await streamV2Schema(env.DB);}
 export async function streamMemberReady(env,actor){
  if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||env.STAGING_STREAM_REGISTRATION_TEST_ENABLED!=='true'||!env.DB)return false;
  if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return false;
@@ -17,7 +21,7 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
  const schema=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_intents_test'").first();
  if(!schema)return deny('stream_test_unavailable',503);
  const body=await bodyJSON(request);
- if(!body||!['start','check'].includes(body.action))return deny('invalid_stream_request',422);
+ if(!body||!['start','check','trim'].includes(body.action))return deny('invalid_stream_request',422);
  const authorizeSlot=async(a,round,position)=>{
   if(!registrationWindow(env).testSubmissionsAllowed)return false;
   if(round!=='2027-01')return false; // Pilot January only. April/supplements not connected.
@@ -25,6 +29,15 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=? LIMIT 1').bind(a.id,round).first();
   return !existing; // New application draft only; no overwrite of submitted work.
  };
+ const v2=await streamV2Ready(env,actor);
+ if(body.version===2){
+  if(!v2)return deny('stream_test_unavailable',503);
+  const clipper=makePrivateClipAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+  const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW});
+  const result=body.action==='start'?await service.start(actor,body):body.action==='trim'?await service.trim(actor,body):await service.check(actor,body.id);
+  return result.ok?json({...result,testOnly:true},200,{'Cache-Control':'no-store'}):deny(result.error,409);
+ }
+ if(body.action==='trim'||(v2&&body.action==='start'))return deny('stream_refresh_required',409);
  const service=makeStreamIntentService({db:env.DB,provider,enabled:true,authorizeSlot,clock:NOW});
  const result=body.action==='start'?await service.start(actor,{round:body.round_code,position:body.position,bytes:body.bytes,mime:body.mime}):await service.check(actor,body.id);
  if(!result.ok)return deny(result.error,['not_available','not_found'].includes(result.error)?403:['usage_unavailable','provider_reconciliation_required'].includes(result.error)?503:409);

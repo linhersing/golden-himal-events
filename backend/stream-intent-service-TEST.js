@@ -21,12 +21,15 @@ export function makeStreamIntentService({db,provider,enabled=false,authorizeSlot
   const plan=planStreamUpload({enabled:true,authorized:true,editable:true,slot:position,existingWorks:0,replacing:false,pendingForAccount:0,reservedOrStoredSeconds:0,budgetSeconds:budget,bytes,contentType:mime,nowSeconds:now});
   if(!plan.ok)return reject(plan.error);
   // One statement is the concurrency boundary, reinforced by unique partial indexes.
+  const hasV2=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind('e2e_stream_sources_v2_test').first();
+  const v2Capacity=hasV2?"+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_sources_v2_test WHERE state!='deleted'),0)":"";
+  const v2Guard=hasV2?" AND NOT EXISTS(SELECT 1 FROM e2e_stream_sources_v2_test WHERE account_id=? AND ((round_code=? AND position=?) OR state NOT IN ('ready','deleted')) AND state!='deleted')":"";
   const reserve=await db.prepare(`INSERT OR IGNORE INTO ${T}
    (id,account_id,round_code,position,created_at,expires_at,state,reserved_seconds,bytes,mime)
    SELECT ?,?,?,?,?,?,'provisioning',90,?,?
-   WHERE COALESCE((SELECT SUM(reserved_seconds) FROM ${T} WHERE state!='deleted'),0)+90<=?
-   AND (SELECT COUNT(*) FROM ${T} WHERE account_id=? AND created_at>=?)<15`)
-   .bind(id,actor.id,round,position,now,now+P.expirySeconds,bytes,mime,budget,actor.id,now-86400).run();
+   WHERE COALESCE((SELECT SUM(reserved_seconds) FROM ${T} WHERE state!='deleted'),0)${v2Capacity}+90<=?
+   AND (SELECT COUNT(*) FROM ${T} WHERE account_id=? AND created_at>=?)<15${v2Guard}`)
+   .bind(id,actor.id,round,position,now,now+P.expirySeconds,bytes,mime,budget,actor.id,now-86400,...(hasV2?[actor.id,round,position]:[])).run();
   if(!changes(reserve))return reject('reservation_unavailable');
   let result;try{result=await provider.provisionTus({plan,reservationConfirmed:true,nowSeconds:now});}catch{result=null;}
   if(!result?.ok||!validUid(result.uid)||typeof result.uploadURL!=='string'){
