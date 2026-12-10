@@ -15,7 +15,7 @@ export function videoPlatform(value){
 
 const copy={
  en:{label:'Video platform',auto:'Choose a platform (optional)',other:'Another video platform',open:'Open video to test playback',
-  entryHelp:'Platform and sharing settings',access:'Public posting is not required. Anyone with the link may watch. Test in a private window: the video must play without signing in, entering a password or requesting access.',
+  entryHelp:'Platform and sharing settings',access:'Public posting is not required. Anyone with the link may watch. Test in a private window: the video must play without signing in, entering a password or requesting access. You are responsible for keeping each submitted video link viewable during the review period. Before submitting, test it in a private/incognito browser without signing in, or ask a trusted friend who has no special access to test it. If your privacy settings, deleted video, incorrect link or access restrictions prevent the organizer from viewing your entry, you are responsible for correcting the link under the applicable supplement rules. The organizer is not responsible for access problems caused by your link or settings.',
   waiting:'Paste the link to one singing video.',format:'Link format accepted; playback not checked.',invalid:'Use a public HTTPS video link.',
   help:{auto:'Upload your singing video to a platform, then copy its share link here. No video file is uploaded to this website.',
    youtube:'Choose Unlisted, not Public. Copy the video share link, not a channel link. Anyone with the link may watch.',
@@ -25,7 +25,7 @@ const copy={
    instagram:'Copy the link to one public singing Reel or video post, not your profile. If it asks viewers to sign in, use YouTube Unlisted or a viewable Google Drive link instead.',
    other:'Paste the share link to one video. Vimeo, Dropbox and OneDrive are examples.'}},
  zh:{label:'影片平台',auto:'選擇影片平台（選填）',other:'其他影片平台',open:'開啟影片試播',
-  entryHelp:'影片平台與分享設定',access:'不需公開發布，任何取得連結的人仍可觀看。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。',
+  entryHelp:'影片平台與分享設定',access:'不需公開發布，任何取得連結的人仍可觀看。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。 參賽者須自行確保每支提交的影片連結於評審期間均可觀看。送出前請用無痕視窗免登入試播，或請沒有特別存取權限的可信任朋友協助測試。若因個人隱私設定、影片刪除、網址錯誤或存取限制，導致主辦方無法觀看，參賽者須依適用補件規則自行修正；主辦方不負責因參賽者連結或設定所造成的觀看問題。',
   waiting:'請貼上單支演唱影片的分享連結。',format:'連結格式可用；尚未驗證實際播放。',invalid:'請使用公開的 HTTPS 影片連結。',
   help:{auto:'先把演唱影片上傳至平台，再將分享連結貼在下方。本站目前不接收影片檔案。',
    youtube:'YouTube 請選「不公開」，不要選「公開」。複製單支影片連結，不要貼頻道首頁。任何取得連結的人仍可觀看。',
@@ -35,7 +35,7 @@ const copy={
    instagram:'複製單支公開演唱 Reel 或影片貼文連結，不要貼個人首頁。若觀看時要求登入，請改用 YouTube 不公開影片或可檢視的 Google Drive 連結。',
    other:'Vimeo、Dropbox、OneDrive 等皆可。請貼單支影片的分享連結。'}},
  ne:{label:'भिडियो प्लेटफर्म',auto:'प्लेटफर्म छान्नुहोस् (ऐच्छिक)',other:'अन्य भिडियो प्लेटफर्म',open:'भिडियो खोलेर चलाउनुहोस्',
-  entryHelp:'भिडियो प्लेटफर्म र लिङ्क साझा गर्ने सेटिङ',access:'भिडियो सार्वजनिक गर्न आवश्यक छैन। लिङ्क पाउने जोसुकैले हेर्न सक्छन्। निजी ब्राउजरमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्।',
+  entryHelp:'भिडियो प्लेटफर्म र लिङ्क साझा गर्ने सेटिङ',access:'भिडियो सार्वजनिक गर्न आवश्यक छैन। लिङ्क पाउने जोसुकैले हेर्न सक्छन्। निजी ब्राउजरमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्। प्रतियोगीले बुझाएका प्रत्येक भिडियो लिङ्क मूल्याङ्कन अवधिभर हेर्न मिल्ने बनाइराख्ने जिम्मेवारी स्वयं लिनुपर्छ। बुझाउनुअघि लगइन नगरी निजी (Incognito) ब्राउजरमा चलाएर हेर्नुहोस् वा विशेष पहुँच अनुमति नभएका विश्वासिला साथीलाई जाँच्न भन्नुहोस्। आफ्नो गोपनीयता सेटिङ, मेटाइएको भिडियो, गलत लिङ्क वा पहुँच प्रतिबन्धका कारण आयोजकले भिडियो हेर्न नसकेमा लागू हुने पूरक सामग्री बुझाउने नियमअनुसार लिङ्क सच्याउने जिम्मेवारी प्रतियोगीकै हुनेछ। प्रतियोगीको लिङ्क वा सेटिङका कारण हुने पहुँच समस्याको जिम्मेवारी आयोजकले लिने छैन।',
   waiting:'आफ्नो एउटा गायन भिडियोको साझा लिङ्क राख्नुहोस्।',format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'सार्वजनिक HTTPS भिडियो लिङ्क प्रयोग गर्नुहोस्।',
   help:{auto:'गायन भिडियो प्लेटफर्ममा अपलोड गरी यसको साझा लिङ्क तल राख्नुहोस्। यस वेबसाइटमा भिडियो फाइल अपलोड हुँदैन।',
    youtube:'YouTube मा Public होइन, Unlisted छान्नुहोस्। च्यानल होइन, एउटा भिडियोको लिङ्क राख्नुहोस्। लिङ्क पाउने जोसुकैले हेर्न सक्छन्।',

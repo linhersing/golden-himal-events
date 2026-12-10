@@ -109,3 +109,25 @@ test('contestants can read and reopen the phone submission guide before signing 
  await expect(page).toHaveURL(/#phone-video-guide$/);
  await expect(steps.first()).toBeVisible();
 });
+
+
+test('video-link responsibility is explicit in all three languages, without mandatory public posting',async({page})=>{
+ await form(page);
+ const access=page.locator('.video-platform-access').first();
+ for(const [lang,friend,responsibility] of [
+ ['en','trusted friend','organizer is not responsible'],
+ ['zh-Hant','可信任朋友','主辦方不負責'],
+ ['ne','विश्वासिला साथी','आयोजकले लिने छैन']
+ ]){
+  await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
+  await expect(access).toContainText(friend);
+  await expect(access).toContainText(responsibility);
+ }
+ await page.route('**/api/**',route=>route.fulfill({status:503,json:{ok:false}}));
+ await page.goto('/member.html');
+ const notice=page.locator('[data-l="entryLinkResponsibility"]');
+ for(const [lang,friend] of [['en','trusted friend'],['zh','可信任朋友'],['ne','विश्वासिला साथी']]){
+  await page.locator('.ghp-shared-locale [data-lang="'+lang+'"]').click();
+  await expect(notice).toContainText(friend);
+ }
+});
