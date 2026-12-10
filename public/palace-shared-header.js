@@ -23,3 +23,6 @@
  });
  window.addEventListener('ghv:languagechange',event=>apply(event.detail?.lang));
 })();
+
+// Low-key attribution, independent site first Git commit: 2026-10-06.
+(()=>{const footer=document.querySelector('.ghp-universal-footer-brand');if(!footer||document.body.dataset.page==='back'||document.querySelector('.ghv-design-credit'))return;const credit=document.createElement('small');credit.className='ghv-design-credit';credit.textContent='Leo鶴昇設計 · 開發時間 2026年10月6日';footer.after(credit);})();
