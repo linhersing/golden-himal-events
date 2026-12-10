@@ -184,6 +184,7 @@ function songLanguageValue(select){
 }
 
 const staff=page==='back',prefix=staff?'back':'member';
+let streamMemberUI=null;
 let busy=false,challenge=null,role=staff?'organizer':'member',account=null,profileEnabled=false,frontlineFormEnabled=false,museFormEnabled=false,fiveDemoEnabled=false,fiveDemoJanuaryOnly=false,eligibilityUploadEnabled=false;
 let staffJudgingPolicy={mode:'final_only'};
 const statusBox=$(prefix+'-status');
@@ -424,6 +425,7 @@ function authUI(signedIn){
  }
  else{
   $('member-panel').hidden=!signedIn;
+  if(!signedIn)streamMemberUI?.clear();
   if(!signedIn){
    const heading=document.querySelector('.page-heading');
    if(heading){heading.dataset.l='memberTitle';heading.textContent=mt('memberTitle');}
@@ -602,6 +604,10 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFrontlineForm(v.frontline_form_enabled===true,v.birth_date_max);
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
+  if(v.stream_video_enabled===true){
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'));}
+   streamMemberUI.configure(true,account.id);
+  }else streamMemberUI?.clear();
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
   eligibilityUploadEnabled=v.eligibility_upload_enabled===true;
   const nationwide=v.nepal_locations_enabled===true,location=$('entrant-location-detail'),field=location.querySelector('input');
@@ -2255,6 +2261,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  const submitButton=application.querySelector('button[type="submit"]');
  if(submitButton?.dataset.entriesBlocked==='true'){status(memberRecoveryText('failed'),true);return;}
  if(submitButton?.dataset.windowBlocked==='true'){status(mt('registrationWindowClosed'),true);return;}
+ let streamReceipts=[];try{streamReceipts=streamMemberUI?.receipts()||[]}catch(e){status(friendlyError(e),true);return;}
  const selectedDemos=collectDemoEntries(application);
  const multiAllowed=fiveDemoEnabled&&(!fiveDemoJanuaryOnly||application.elements.namedItem('round_code')?.value==='2027-01');
  if(selectedDemos.length>1&&!multiAllowed){
@@ -2267,7 +2274,10 @@ const application=$('application-form'),details=$('application-details'),start=$
  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
  if(multiAllowed)data.demo_entries=selectedDemos;
- const saved=await api('applications',data);application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
+ if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}
+ const saved=await api('applications',data);
+ if(streamReceipts.length){const verified=await api('applications');if(!verified.applications?.some(a=>a.id===saved.application_id))throw Error('readback_mismatch');}
+ application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
  status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
