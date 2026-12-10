@@ -137,7 +137,7 @@ for(const l of ['en','ne','zh'])Object.assign(dict[l],mobileCopy[l]);
 
 const linkCopy={
  en:{demo:'Performance link (required)',linkMode:'LINK SUBMISSIONS · No file uploads. Eligibility documents and payment receipts are not collected or verified in this test.',
- demoHelp:'Paste a YouTube, Google Drive, TikTok, Douyin or other external HTTPS performance link. Allow judges to view it without requesting access; check it in a signed-out browser. Do not share IDs or payment documents here.',
+ demoHelp:'Paste a YouTube, TikTok, Douyin or other external HTTPS performance link. Allow judges to view it without requesting access; check it in a signed-out browser. Do not share IDs or payment documents here.',
  openWork:'Open performance',invalidWorkLink:'Enter a valid external HTTPS performance link (up to 2,048 characters).',
  documentsPending:'TEST ONLY: eligibility documents and payment receipts are not collected or verified. Scoring tests performance workflow only.',
  checking:'Checking your test session…',safetyTitle:'INVITED TEST · NOT OFFICIAL REGISTRATION',
@@ -147,7 +147,7 @@ const linkCopy={
  signinText:'Use your invited TEST email. A real one-time code can be sent once the email service is configured.',
  deleteText:'Erase this test account and its D1 applications, scores and votes. Externally hosted videos are not deleted.'},
  ne:{demo:'प्रस्तुतिको लिंक (अनिवार्य)',linkMode:'लिंकबाट आवेदन · फाइल अपलोड हुँदैन। यो परीक्षणमा योग्यता कागजात वा भुक्तानी रसिद लिइँदैन वा प्रमाणित गरिँदैन।',
- demoHelp:'YouTube, Google Drive, TikTok, Douyin वा अन्य HTTPS प्रस्तुति लिंक राख्नुहोस्। निर्णायकले अनुमति नमागी हेर्न सक्नुपर्छ; लगआउट गरेर जाँच्नुहोस्। परिचयपत्र वा भुक्तानी कागजात नराख्नुहोस्।',
+ demoHelp:'YouTube, TikTok, Douyin वा अन्य HTTPS प्रस्तुति लिंक राख्नुहोस्। निर्णायकले अनुमति नमागी हेर्न सक्नुपर्छ; लगआउट गरेर जाँच्नुहोस्। परिचयपत्र वा भुक्तानी कागजात नराख्नुहोस्।',
  openWork:'प्रस्तुति खोल्नुहोस्',invalidWorkLink:'सही बाह्य HTTPS प्रस्तुति लिंक राख्नुहोस् (२,०४८ अक्षरसम्म)।',
  documentsPending:'परीक्षण मात्र: योग्यता कागजात र भुक्तानी रसिद लिइएको वा प्रमाणित गरिएको छैन। यो प्रस्तुति मूल्याङ्कन प्रक्रियाको परीक्षण हो।',
  checking:'परीक्षण सत्र जाँच्दै…',safetyTitle:'निमन्त्रित परीक्षण · आधिकारिक दर्ता होइन',
@@ -156,7 +156,7 @@ const linkCopy={
  university:'विश्वविद्यालय',community:'सामाजिक',bagmati:'बागमती प्रदेश',gandaki:'गण्डकी प्रदेश',residence:'बसोबास',study:'अध्ययन',work:'काम',
  deleteText:'यस परीक्षण खाताको D1 आवेदन, स्कोर र मत मेटाइन्छ। अन्य वेबसाइटका भिडियो मेटिँदैनन्।'},
  zh:{demo:'作品連結（必填）',linkMode:'連結報名測試 · 不上傳原始檔；本階段不收集或驗證資格文件與繳費證明。',
- demoHelp:'貼上 YouTube、Google Drive、TikTok／抖音或其他 HTTPS 作品連結。請允許評審直接觀看、不必申請權限，並先用登出狀態確認能開啟。不要填寫身分證件或付款文件的連結。',
+ demoHelp:'貼上 YouTube、TikTok／抖音或其他 HTTPS 作品連結。請允許評審直接觀看、不必申請權限，並先用登出狀態確認能開啟。不要填寫身分證件或付款文件的連結。',
  openWork:'開啟作品',invalidWorkLink:'請填寫有效的外部 HTTPS 作品連結，長度不超過2,048字元。',
  documentsPending:'僅供測試：尚未收集或驗證資格文件與繳費證明；評分只驗收作品評審流程。',
  checking:'正在檢查測試登入狀態…',safetyTitle:'受邀測試 · 非正式報名',

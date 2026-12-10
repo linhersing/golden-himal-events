@@ -424,6 +424,7 @@ function authUI(signedIn){
  }
  else{
   $('member-panel').hidden=!signedIn;
+  if(!signedIn)window.GHVMemberDraft?.detach();
   if(!signedIn){
    const heading=document.querySelector('.page-heading');
    if(heading){heading.dataset.l='memberTitle';heading.textContent=mt('memberTitle');}
@@ -624,6 +625,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   return false;
  }
  if(authenticatedMember){
+  if(!$('application-details')?.hidden)window.GHVMemberDraft?.activate(account.id);
   const save=$('application-form')?.querySelector('button[type="submit"]');
   if(save){delete save.dataset.entriesBlocked;save.disabled=save.dataset.windowBlocked==='true';}
   const retry=$('member-retry-load');if(retry)retry.hidden=true;
@@ -2267,7 +2269,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
  if(multiAllowed)data.demo_entries=selectedDemos;
- const saved=await api('applications',data);application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
+ const saved=await api('applications',data);window.GHVMemberDraft?.complete();application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
  status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
