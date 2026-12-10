@@ -413,7 +413,14 @@ async function downloadStaffExcel(scope,button){
 function clearStaffContact(){
  document.querySelectorAll('[data-staff-contact]').forEach(item=>item.remove());
 }
+function setStreamGuide(ready){
+ const el=document.querySelector('#phone-video-guide [data-stream-guide]');
+ if(!el)return;
+ el.dataset.l=ready?'phoneVideoGuideReady':'phoneVideoGuideAccess';
+ el.textContent=mt(el.dataset.l);
+}
 function authUI(signedIn){
+ if(!staff&&!signedIn)setStreamGuide(false);
  if(staff)document.body.classList.toggle('staff-authenticated',signedIn);
  if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();}
  (staff?$('back-signin'):$('signin-panel')).hidden=signedIn;
@@ -607,8 +614,8 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
    if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'));}
-   streamMemberUI.configure(true,account.id);
-  }else streamMemberUI?.clear();
+   streamMemberUI.configure(true,account.id);setStreamGuide(true);
+  }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
   eligibilityUploadEnabled=v.eligibility_upload_enabled===true;
   const nationwide=v.nepal_locations_enabled===true,location=$('entrant-location-detail'),field=location.querySelector('input');
