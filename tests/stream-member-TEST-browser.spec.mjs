@@ -30,7 +30,9 @@ test('Stream member upload panel: synthetic provider, real browser UI, progress 
  await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]');
  await expect(card).toBeVisible();
- await card.getByRole('button',{name:'從手機直接上傳'}).click();
+ // First demo is direct upload by default once the authenticated TEST capability is enabled.
+ await expect(card.getByRole('button',{name:'改用影片連結'})).toBeVisible();
+ await expect(card.locator('input[type=file]')).toBeVisible();
  await card.locator('input[type=file]').setInputFiles({name:'synthetic-test.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
  await card.screenshot({path:testInfo.outputPath('stream-01-mobile-selected-zh.png')});
  await card.getByRole('button',{name:'開始上傳'}).click();
