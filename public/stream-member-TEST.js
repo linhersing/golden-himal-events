@@ -55,6 +55,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
  }
  function refreshPending(){form.dataset.streamPending=String(cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
  function refresh(){
+  document.body.dataset.streamMemberReady=String(enabled&&form.elements.round_code.value==='2027-01');
   for(const c of cards){
    const show=enabled&&form.elements.round_code.value==='2027-01';
    c.box.hidden=!show;
@@ -68,7 +69,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
  form.addEventListener('click',event=>{const b=event.target.closest('[data-demo-remove]');if(b){const p=Number(b.dataset.demoRemove);for(const c of cards.filter(v=>v.position>=p))c.reset();refresh()}});
  window.addEventListener('ghv:languagechange',refresh);
  return {
-  configure(value,accountId){if(owner!==accountId){cards.forEach(c=>c.reset());owner=accountId}enabled=value===true;refresh()},
+  configure(value,accountId){if(owner!==accountId){cards.forEach(c=>c.reset());owner=accountId;if(value===true&&cards[0])cards[0].direct=true}enabled=value===true;refresh()},
   receipts(){return cards.filter(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)).map(c=>{if(c.state!=='ready'||!c.intent)throw Error('stream_video_not_ready');return {position:c.position,intent_id:c.intent.id}})},
   clear(){enabled=false;owner=null;cards.forEach(c=>c.reset());refresh()}
  };
