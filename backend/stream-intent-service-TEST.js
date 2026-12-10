@@ -21,7 +21,7 @@ export function makeStreamIntentService({db,provider,enabled=false,authorizeSlot
   const plan=planStreamUpload({enabled:true,authorized:true,editable:true,slot:position,existingWorks:0,replacing:false,pendingForAccount:0,reservedOrStoredSeconds:0,budgetSeconds:budget,bytes,contentType:mime,nowSeconds:now});
   if(!plan.ok)return reject(plan.error);
   // One statement is the concurrency boundary, reinforced by unique partial indexes.
-  const hasV2=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_sources_v2_test'").first();
+  const hasV2=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind('e2e_stream_sources_v2_test').first();
   const v2Capacity=hasV2?"+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_sources_v2_test WHERE state!='deleted'),0)":"";
   const v2Guard=hasV2?" AND NOT EXISTS(SELECT 1 FROM e2e_stream_sources_v2_test WHERE account_id=? AND ((round_code=? AND position=?) OR state NOT IN ('ready','deleted')) AND state!='deleted')":"";
   const reserve=await db.prepare(`INSERT OR IGNORE INTO ${T}
