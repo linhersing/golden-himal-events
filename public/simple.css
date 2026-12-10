@@ -2335,6 +2335,34 @@ body[data-page=member] .entry-steps{padding-bottom:5px}
 .ghv-design-credit{display:block;max-width:1200px;margin:0 auto;padding:10px 20px 20px;color:#6d6256;font-size:.8rem;text-align:right;line-height:1.5}
 @media(prefers-reduced-motion:reduce){body[data-page] .btn,body[data-page=member] .entry-steps button,.ghp-shared-locale button{transition:none}}
 
-/* 2026-12-10: draft footer controls only. */
+
+/* 2026-12-10: member entry actions must be obvious without relying on disclosure arrows. */
+body[data-page="member"] .entry-disclosure>summary,
+body[data-page="member"] .phone-video-guide>summary,
+body[data-page="member"] .audition-technical>summary,
+body[data-page="member"] .entrant-profile-more>summary,
+body[data-page="member"] .entry-platform-options>summary,
+body[data-page="member"] .password-legacy>summary{
+ list-style:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:48px;padding:10px 12px;border:1px solid #b08b58;border-radius:9px;background:#fffaf1;color:#4d3324;cursor:pointer;font-weight:700;box-shadow:0 2px 3px #4d33241a;
+}
+body[data-page="member"] details>summary::-webkit-details-marker{display:none}
+body[data-page="member"] details>summary::marker{content:""}
+body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"Show details";display:inline-block;border:1px solid currentColor;border-radius:6px;padding:4px 8px;font-size:.85em;font-weight:700;white-space:normal}
+body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"Hide details"}
+html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"點此查看"}
+html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"收起內容"}
+html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"विवरण हेर्नुहोस्"}
+html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"विवरण बन्द गर्नुहोस्"}
+body[data-page="member"] details>summary:focus-visible{outline:3px solid #9b6d31;outline-offset:3px}
 .ghv-draft-panel button[hidden]{display:none!important}
 .ghv-draft-panel{margin-top:8px}
+.ghv-visible-choices{width:100%;height:auto;min-height:144px;padding:4px!important;background-image:none!important}
+.ghv-visible-choices option{padding:10px 12px;min-height:44px}
+.ghv-clear-select{cursor:pointer;min-height:48px}
+.ghv-date-hint{font-size:.9em;color:#5b4436}
+.ghv-date-hint span{display:none}
+.ghv-date-hint span[lang="en"]{display:inline}
+html[lang^="zh"] .ghv-date-hint span,html[lang^="ne"] .ghv-date-hint span{display:none}
+html[lang^="zh"] .ghv-date-hint span[lang="zh"],html[lang^="ne"] .ghv-date-hint span[lang="ne"]{display:inline}
+
+.ghv-draft-panel .btn:disabled{opacity:.65;background:#f4efe6;color:#594d40;cursor:not-allowed}
