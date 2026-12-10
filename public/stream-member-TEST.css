@@ -2,3 +2,5 @@
 #application-form label[hidden]+.video-platform-picker{display:none!important}
 
 body[data-stream-member-ready=true] #phone-video-guide,body[data-stream-member-ready=true] [data-l=phoneVideoGuideJump],body[data-stream-member-ready=true] [data-l=videoPlatformSimpleNote],body[data-stream-member-ready=true] .entry-video-privacy,body[data-stream-member-ready=true] [data-l=videoTechAccess]{display:none!important}
+
+.stream-member-status[data-state=startBlocked],.stream-member-status[data-state=unknownStart]{background:#fce7e7;color:#9d2020;overflow-wrap:anywhere}

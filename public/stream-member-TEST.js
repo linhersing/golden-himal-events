@@ -6,6 +6,10 @@ const COPY={
  ne:{title:'गायन भिडियो अपलोड गर्नुहोस्',hint:'MP4 वा MOV · ६०–९० सेकेन्ड · अधिकतम 100 MB',pick:'फोनबाट भिडियो छान्नुहोस्',send:'भिडियो अपलोड',retry:'अपलोड जारी राख्नुहोस्',check:'भिडियो स्थिति जाँच',link:'भिडियो लिंक प्रयोग गर्नुहोस्',direct:'फोनबाट अपलोड',idle:'आफ्नो मूल गायन भिडियो छान्नुहोस्।',sending:'भिडियो अपलोड हुँदैछ…',processing:'फाइल पठाइयो। भिडियोको अवधि र गोपनीयता जाँच हुँदैछ।',ready:'भिडियो प्रमाणित भयो। दर्ता समीक्षा गर्न अगाडि बढ्नुहोस्।',error:'अपलोड पुष्टि भएन। फेरि जाँच वा जारी गर्नुहोस्; दोहोर्‍याएर नपठाउनुहोस्।',invalid:'100 MB सम्मको MP4 वा MOV भिडियो छान्नुहोस्।',pending:'अगाडि बढ्नुअघि भिडियो पुष्टि गर्नुहोस्।',fallback:'पहिलेको भिडियो लिंक पनि प्रयोग गर्न सकिन्छ।'}
 };
 const V2_COPY={en:{hint:'Choose your original recording · common video formats · up to 1 GB / 5 min · final 60–90 seconds',invalid:'Choose a supported video up to 1 GB. Ask the organizer for help with larger files.',trim:'Your video is longer than 90 seconds. Choose the start of a continuous 90-second excerpt and confirm.',trimLabel:'Start time in seconds',trimButton:'Confirm 90-second excerpt',processing:'Video received. The system is converting and checking it.',fallback:'No manual compression or conversion needed. Video links remain an alternative.'},zh:{hint:'直接選擇原始影片｜常見格式｜原檔最多1 GB、5分鐘｜作品60–90秒',invalid:'請選擇1 GB以內的常見影片格式。更大的影片請聯絡主辦方協助。',trim:'影片超過90秒。請選擇連續90秒演唱的起點並確認。',trimLabel:'從第幾秒開始',trimButton:'確認保留90秒',processing:'已收到影片，系統正在轉碼及檢查。',fallback:'不需自行壓縮或轉檔，也可使用影片連結。'},ne:{hint:'मूल भिडियो छान्नुहोस् · 1 GB / ५ मिनेटसम्म · अन्तिम ६०–९० सेकेन्ड',invalid:'1 GB सम्मको समर्थित भिडियो छान्नुहोस्। ठूलो फाइलका लागि आयोजकसँग सहयोग माग्नुहोस्।',trim:'भिडियो ९० सेकेन्डभन्दा लामो छ। लगातार ९० सेकेन्डको सुरु समय छानेर पुष्टि गर्नुहोस्।',trimLabel:'सुरु हुने सेकेन्ड',trimButton:'९० सेकेन्ड पुष्टि गर्नुहोस्',processing:'भिडियो प्राप्त भयो। रूपान्तरण र जाँच भइरहेको छ।',fallback:'आफैँ फाइल सानो बनाउन वा ढाँचा बदल्नुपर्दैन। भिडियो लिङ्क पनि प्रयोग गर्न सकिन्छ।'}};
+// Explicit pre-provisioning rejections only; ambiguous requests stay locked.
+const safeStartErrors=new Set(['not_available','source_size','unsupported_source','usage_unavailable','capacity_limit','reservation_unavailable','stream_test_unavailable','stream_test_invite_required','stream_refresh_required']);
+const supportErrors=new Set([...safeStartErrors,'provider_reconciliation_required','too_short','source_duration_limit','video_invalid','not_found','clip_range','clip_state']);
+const FAIL={en:{startBlocked:'Upload did not start. Check the support code below; you may retry after the problem is resolved.',unknownStart:'Creation of the upload could not be confirmed. Contact the organizer before trying another upload.',code:'Support code',reservation_unavailable:'An unfinished upload, existing work or capacity limit may be blocking this request.',usage_unavailable:'Video service capacity could not be verified.',not_available:'This entry is not eligible for a new upload.'},zh:{startBlocked:'影片尚未開始上傳。請確認下方原因，排除問題後可重試。',unknownStart:'系統尚未確認是否建立上傳。請聯絡主辦方協助，不要重複上傳。',code:'問題代碼',reservation_unavailable:'可能有尚未完成的上傳、已存在的作品或容量限制。',usage_unavailable:'目前無法確認影片服務容量。',not_available:'此報名目前不符合新增影片條件。'},ne:{startBlocked:'अपलोड सुरु भएन। समस्या समाधान भएपछि फेरि प्रयास गर्नुहोस्।',unknownStart:'अपलोड सिर्जना भएको पुष्टि भएन। आयोजकसँग सहयोग माग्नुहोस्।',code:'समस्या कोड',reservation_unavailable:'अधुरो अपलोड, पहिलेको गीत वा क्षमता सीमा हुन सक्छ।',usage_unavailable:'भिडियो सेवा क्षमता जाँच हुन सकेन।',not_available:'यस दर्ताका लागि नयाँ अपलोड उपलब्ध छैन।'}};
 const supported=new Set('mp4 m4v mov qt mkv avi flv ts mts m2ts mpg mpeg vob mxf lxf gxf 3gp webm'.split(' '));
 const ext=f=>f?.name?.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -13,7 +17,7 @@ const endpoint='/api/e2e/stream-intake-test';
 async function request(body){const r=await fetch(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok||j.ok!==true)throw Error(j.error||'stream_failed');return j}
 export function mountStreamMember(form,{api=request,transfer=transferStreamFile,locale=()=>window.GHVLocale?.lang||document.documentElement.lang||'en'}={}){
  const cards=[];let enabled=false,owner=null,working=false,version=1;
- const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return version===2?{...COPY[lang],...V2_COPY[lang]}:COPY[lang]};
+ const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return {...COPY[lang],...(version===2?V2_COPY[lang]:{}),...FAIL[lang]}};
  for(let position=1;position<=5;position++){
   const url=form.querySelector('[name="'+(position===1?'demo_url':'demo_'+position+'_url')+'"]');if(!url)continue;
   const label=url.closest('label');if(!label)continue;
@@ -27,10 +31,10 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const status=el('p',null,'stream-member-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const trimBox=el('div'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimButton.type='button';trimLabel.append(trimText,trimStart);trimBox.append(trimLabel,trimButton);trimBox.hidden=true;
   const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,actions,meter,status,trimBox,fallback);box.append(title,hint,toggle,content);label.before(box);
-  const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,timer:null};
+  const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,timer:null,failure:null};
   cards.push(c);
   function draw(){
-   const t=tr();file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;title.textContent=t.title;hint.textContent=t.hint;toggle.textContent=c.direct?t.link:t.direct;fileText.textContent=t.pick;send.textContent=c.intent?t.retry:t.send;check.textContent=t.check;fallback.textContent=t.fallback;status.textContent=t[c.state]||t.idle;status.dataset.state=c.state;
+   const t=tr();file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;title.textContent=t.title;hint.textContent=t.hint;toggle.textContent=c.direct?t.link:t.direct;fileText.textContent=t.pick;send.textContent=c.intent?t.retry:t.send;check.textContent=t.check;fallback.textContent=t.fallback;status.textContent=(t[c.state]||t.idle)+(c.failure?' '+(t[c.failure]||'')+' ('+t.code+': '+c.failure+')':'');status.dataset.state=c.state;
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
@@ -40,7 +44,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   function repaint(){cards.forEach(v=>v.draw());refreshPending()}
   c.draw=draw;
   toggle.addEventListener('click',()=>{if(working)return;c.direct=!c.direct;draw();refreshPending()});
-  file.addEventListener('change',()=>{if(c.intent||c.attempted)return;c.selected=file.files?.[0]||null;c.state='idle';progress.value=0;percent.textContent='0%';draw()});
+  file.addEventListener('change',()=>{if(c.intent||c.attempted)return;c.selected=file.files?.[0]||null;c.failure=null;c.state='idle';progress.value=0;percent.textContent='0%';draw()});
   const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
   async function checkStatus(){const j=await api({action:'check',id:c.intent.id,...(version===2?{version:2}:{})});if(j.state==='ready'&&j.id===c.intent.id)c.state='ready';else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;c.state='trim'}else c.state='processing'}
   function poll(){clearTimeout(c.timer);if(version!==2||c.state!=='processing'||!c.intent)return;c.timer=setTimeout(async()=>{if(working){poll();return}working=true;repaint();try{await checkStatus()}catch{c.state='error'}finally{working=false;repaint();poll()}},8000)}
@@ -48,15 +52,15 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   send.addEventListener('click',async()=>{
    if(working||!c.direct||c.state==='ready')return;
    const f=c.selected;if(!f||f.size<1||(version===2?(!supported.has(ext(f))||f.size>1000000000):(!['video/mp4','video/quicktime'].includes(f.type)||f.size>100000000))){c.state='invalid';draw();return}
-   working=true;c.active=true;c.controller=new AbortController();c.state='sending';repaint();
+   working=true;c.active=true;c.controller=new AbortController();c.failure=null;c.state='sending';repaint();
    try{
     if(!c.intent){c.attempted=true;const result=await api({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
     await transfer({file:f,uploadURL:c.intent.uploadURL,signal:c.controller.signal,onProgress:updateProgress,originalV2:version===2});
     c.state='processing';repaint();await checkStatus();
-   }catch{c.state='error'}finally{working=false;c.active=false;c.controller=null;repaint();poll()}
+   }catch(e){const code=String(e?.message||'');c.failure=supportErrors.has(code)?code:null;if(!c.intent){if(safeStartErrors.has(code)){c.attempted=false;c.state='startBlocked'}else c.state='unknownStart'}else c.state='error'}finally{working=false;c.active=false;c.controller=null;repaint();poll()}
   });
   check.addEventListener('click',async()=>{if(working||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch{c.state='error'}finally{working=false;c.active=false;repaint();poll()}});
-  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.attempted=false;c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
+  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.attempted=false;c.failure=null;c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
  function refreshPending(){form.dataset.streamPending=String(cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
