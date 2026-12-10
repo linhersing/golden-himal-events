@@ -33,6 +33,18 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    const v=verifyStreamReadback({expectedUid,video:r.result});
    return v.ok?v:failure(v.error);
   },
+  async signedPlayback(expectedUid,nowSeconds){
+   if(!validUid(expectedUid)||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return failure('invalid_uid');
+   const video=await read('/'+expectedUid);
+   if(!video.ok||!verifyStreamReadback({expectedUid,video:video.result}).ok)return failure('video_not_ready');
+   try{
+    const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'error',cache:'no-store'});
+    if(!r.ok)return failure('playback_unavailable');
+    const j=await r.json(),token=j?.result?.token;
+    if(j.success!==true||typeof token!=='string'||token.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return failure('playback_unavailable');
+    return {ok:true,token};
+   }catch{return failure('playback_unavailable')}
+  },
   async provisionTus({plan,reservationConfirmed,nowSeconds}={}){
    // reservationConfirmed is a caller contract, not an authorization primitive.
    // No route may accept it from the browser. A failed/ambiguous response is never retried here.
