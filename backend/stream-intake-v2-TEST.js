@@ -13,7 +13,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
  async function start(actor,b){
   if(b.round_code!=='2027-01'||!await authorizeSlot(actor,b.round_code,b.position))return fail('not_available');
   const file=sourceFileHint({name:'original.'+String(b.extension||''),bytes:b.bytes});if(!file.ok)return file;
-  const usage=await provider.storageUsage();if(!usage?.ok||!Number.isSafeInteger(usage.paidSeconds)||!Number.isSafeInteger(usage.occupiedSeconds)||usage.occupiedSeconds<0)return fail('usage_unavailable');
+  const usage=await provider.storageUsage();if(!usage?.ok||!Number.isSafeInteger(usage.paidSeconds)||!Number.isSafeInteger(usage.occupiedSeconds)||usage.occupiedSeconds<0){const reason=String(usage?.reason||'');console.warn(JSON.stringify({event:'stream_v2_start_rejected',stage:'capacity_read',reason:/^provider_(?:http_[1-5][0-9]{2}|invalid_usage|invalid_response|unavailable)$/.test(reason)?reason:'invalid_usage'}));return fail('usage_unavailable');}
   const now=clock(),id=newId();
   const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true});if(!reserve.ok)return reserve;
   const expiresAt=new Date((now+7200)*1000).toISOString();let r;

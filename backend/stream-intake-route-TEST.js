@@ -35,6 +35,7 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   const clipper=makePrivateClipAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
   const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW});
   const result=body.action==='start'?await service.start(actor,body):body.action==='trim'?await service.trim(actor,body):await service.check(actor,body.id);
+  if(!result.ok&&body.action==='start')console.warn(JSON.stringify({event:'stream_v2_start_rejected',stage:'start',reason:result.error}));
   return result.ok?json({...result,testOnly:true},200,{'Cache-Control':'no-store'}):deny(result.error,409);
  }
  if(body.action==='trim'||(v2&&body.action==='start'))return deny('stream_refresh_required',409);
