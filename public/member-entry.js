@@ -31,6 +31,10 @@ function reportEntryField(field){
 }
 
 function advanceEntryStage(){
+ if(current===1&&form.dataset.streamPending==='true'){
+  const active=[...panels[current].querySelectorAll('.stream-member-card:not([hidden])')].find(c=>!c.closest('fieldset')?.hidden&&c.querySelector('.stream-member-content:not([hidden])')&&c.querySelector('[role="status"]')?.dataset.state!=='ready');
+  if(active){active.scrollIntoView({block:'center'});active.querySelector('button:not(:disabled)')?.focus();return;}
+ }
  const invalid=firstInvalid(panels[current].querySelectorAll('input,select,textarea'));
  if(invalid)reportEntryField(invalid);
  else showEntryStage(current+1,true);
