@@ -33,9 +33,9 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    file.disabled=!c.direct||c.active||!!c.intent||c.attempted; // intent is bound to the originally selected file
    send.disabled=working||c.state==='ready'||c.state==='processing'||(c.attempted&&!c.intent);check.disabled=working||!c.intent||c.state==='ready';toggle.disabled=working;
   }
-  function repaint(){cards.forEach(v=>v.draw())}
+  function repaint(){cards.forEach(v=>v.draw());refreshPending()}
   c.draw=draw;
-  toggle.addEventListener('click',()=>{if(working)return;c.direct=!c.direct;draw()});
+  toggle.addEventListener('click',()=>{if(working)return;c.direct=!c.direct;draw();refreshPending()});
   file.addEventListener('change',()=>{if(c.intent||c.attempted)return;c.selected=file.files?.[0]||null;c.state='idle';progress.value=0;percent.textContent='0%';draw()});
   const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
   async function checkStatus(){const j=await api({action:'check',id:c.intent.id});if(j.state==='ready'&&j.id===c.intent.id)c.state='ready';else c.state='processing'}
@@ -53,6 +53,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   c.reset=()=>{c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.attempted=false;c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
+ function refreshPending(){form.dataset.streamPending=String(cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
  function refresh(){
   for(const c of cards){
    const show=enabled&&form.elements.round_code.value==='2027-01';
@@ -60,6 +61,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(!show){if(c.direct)c.reset();c.file.disabled=true;c.file.setCustomValidity('');c.label.hidden=false;c.url.disabled=false; if(c.position>1&&c.url.closest('fieldset')?.hidden)c.url.required=false;}
    else c.draw();
   }
+  refreshPending();
  }
  form.addEventListener('change',event=>{if(event.target.name==='round_code')refresh()});
  form.addEventListener('reset',()=>{cards.forEach(c=>c.reset());refresh()});
