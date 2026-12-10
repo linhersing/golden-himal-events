@@ -267,7 +267,8 @@ export default {
     const memberChallenge=['/member','/member.html'].includes(pathname)&&
       (env.STAGING_PUBLIC_SIGNUP_ENABLED==='true'||env.STAGING_PASSWORD_SIGNUP_ENABLED==='true');
     const staffChallenge=['/backoffice','/backoffice.html'].includes(pathname)&&env.STAGING_STAFF_TURNSTILE_REQUIRED==='true';
-    if(!memberChallenge&&!staffChallenge)
+    const streamChallenge=['/member','/member.html'].includes(pathname)&&env.STAGING_STREAM_INTAKE_TEST_ENABLED==='true'&&env.STAGING_STREAM_REGISTRATION_TEST_ENABLED==='true';
+    if(!memberChallenge&&!staffChallenge&&!streamChallenge)
       return env.ASSETS.fetch(request);
     // The asset ETag identifies the HTML, not the flag-dependent CSP.
     const headers=new Headers(request.headers);
@@ -280,8 +281,10 @@ export default {
     const turnstile='https://challenges.cloudflare.com';
     const response=new Response(asset.body,asset);
     response.headers.set('Cache-Control','no-store');
-    response.headers.set('Content-Security-Policy',policy.replace("script-src 'self';",
-      "script-src 'self' "+turnstile+"; frame-src "+turnstile+";"));
+    let nextPolicy=policy;
+    if(memberChallenge||staffChallenge)nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self' "+turnstile+"; frame-src "+turnstile+";");
+    if(streamChallenge)nextPolicy=nextPolicy.replace("connect-src 'self';","connect-src 'self' https://upload.videodelivery.net https://videodelivery.net https://upload.cloudflarestream.com;");
+    response.headers.set('Content-Security-Policy',nextPolicy);
     return response;
   }
 };
