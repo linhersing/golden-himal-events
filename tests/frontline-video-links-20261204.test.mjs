@@ -8,9 +8,9 @@ test('frontline platform URL examples pass existing syntax guard; playback is se
 test('existing guard rejects dangerous or internal link formats',()=>{
  for(const link of ['javascript:alert(1)','http://facebook.com/reel/123','https://user:pass@tiktok.com/video/123','https://127.0.0.1/a','https://host.internal/a','https://www.facebook.com:8443/a']) assert.equal(validPerformanceLink(link),false,link);
 });
-test('member guidance removes Drive instructions and identifies direct upload as pending',()=>{
+test('member guidance removes Drive instructions and identifies direct upload as invite-only',()=>{
  const html=readFileSync(new URL('../public/member.html',import.meta.url),'utf8');
  const locale=readFileSync(new URL('../public/page-locale.js',import.meta.url),'utf8');
  for(const name of ['YouTube']){assert.ok(html.includes(name));assert.ok(locale.includes(name));}
- assert.ok(locale.includes('Cloudflare direct upload is being prepared.'));assert.ok(!html.includes('Google Drive'));assert.ok(!locale.includes('Google Drive'));
+ assert.ok(locale.includes('Direct upload is limited to invited test accounts.'));assert.ok(!html.includes('Google Drive'));assert.ok(!locale.includes('Google Drive'));
 });
