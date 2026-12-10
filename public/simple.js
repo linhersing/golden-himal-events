@@ -2276,7 +2276,15 @@ const application=$('application-form'),details=$('application-details'),start=$
  if(multiAllowed)data.demo_entries=selectedDemos;
  if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}
  const saved=await api('applications',data);
- if(streamReceipts.length){const verified=await api('applications');if(!verified.applications?.some(a=>a.id===saved.application_id))throw Error('readback_mismatch');}
+ if(streamReceipts.length){
+  const verified=await api('applications'),record=verified.applications?.find(a=>a.id===saved.application_id);
+  if(!record)throw Error('readback_mismatch');
+  for(const receipt of streamReceipts){
+   const actual=record.demo_entries?.[receipt.position-1]?.demo_url||(receipt.position===1?record.demo_url:null);
+   const expected=new URL('/api/e2e/stream-playback-test',location.origin);expected.searchParams.set('application',saved.application_id);expected.searchParams.set('position',String(receipt.position));
+   if(actual!==expected.href)throw Error('readback_mismatch');
+  }
+ }
  application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
  status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
