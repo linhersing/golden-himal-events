@@ -30,6 +30,7 @@ test('Stream member upload panel: synthetic provider, real browser UI, progress 
  await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]');
  await expect(card).toBeVisible();
+ await expect(page.locator('[data-stream-guide]')).toContainText('此測試帳號已啟用影片直傳');
  // First demo is direct upload by default once the authenticated TEST capability is enabled.
  await expect(card.getByRole('button',{name:'改用影片連結'})).toBeVisible();
  await expect(card.locator('input[type=file]')).toBeVisible();

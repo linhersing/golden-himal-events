@@ -93,7 +93,7 @@ test('contestants can read and reopen the phone submission guide before signing 
  await summary.press('Enter');
  await expect(steps).toHaveCount(4);
  await expect(steps.first()).toBeVisible();
- await expect(steps.nth(1)).toContainText('not open yet');
+ await expect(steps.nth(1)).toContainText('invited test accounts');
  await expect(steps.nth(2)).toContainText('MP4 or MOV');
  await expect(steps.nth(3)).toContainText('registration confirmation');
  for(const [lang,heading,step] of [['zh','手機直接上傳演唱影片','MP4 或 MOV'],['ne','फोनबाट गायन भिडियो अपलोड','MP4 वा MOV']]){
