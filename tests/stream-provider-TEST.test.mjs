@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeStreamTestAdapter} from '../backend/stream-provider-TEST.js';
+import {planStreamUpload} from '../backend/stream-intake-policy-TEST.js';
+const id='a'.repeat(32),uid='b'.repeat(32),now=1796860000;
+const plan=planStreamUpload({enabled:true,authorized:true,editable:true,slot:1,existingWorks:0,replacing:false,pendingForAccount:0,reservedOrStoredSeconds:0,budgetSeconds:6000,bytes:12345,contentType:'video/mp4',nowSeconds:now});
+const json=result=>Response.json({success:true,result});
+const adapter=fetcher=>makeStreamTestAdapter({accountId:id,apiToken:'synthetic-token',fetcher});
+test('storage read uses fixed provider path, rounds conservatively and never exposes token',async()=>{
+ const a=adapter(async(url,opts)=>{assert.equal(url,'https://api.cloudflare.com/client/v4/accounts/'+id+'/stream/storage-usage');assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return json({totalStorageMinutes:12.345,totalStorageMinutesLimit:1000,videoCount:5});});
+ assert.deepEqual(await a.storageUsage(),{ok:true,occupiedSeconds:741,paidSeconds:60000,videoCount:5});
+ assert.equal(await adapter(async()=>json({totalStorageMinutes:-1,totalStorageMinutesLimit:1000})).storageUsage().then(x=>x.ok),false);
+});
+test('video readback requires expected private ready UID and duration',async()=>{
+ const a=adapter(async()=>json({uid,requireSignedURLs:true,status:{state:'ready'},readyToStream:true,duration:75}));
+ assert.equal((await a.videoStatus(uid)).chargedSeconds,75);
+ assert.equal((await a.videoStatus('../secret')).ok,false);
+ assert.equal((await adapter(async()=>json({uid,requireSignedURLs:false,status:{state:'ready'},readyToStream:true,duration:75})).videoStatus(uid)).ok,false);
+});
+test('tus preflight requires reservation, controls headers and disallows redirect',async()=>{
+ let calls=0;const a=adapter(async(url,opts)=>{calls++;assert.match(url,/stream\?direct_user=true$/);assert.equal(opts.redirect,'error');assert.equal(opts.headers['Upload-Length'],'12345');assert.match(opts.headers['Upload-Metadata'],/maxDurationSeconds OTA=,requiresignedurls,expiry /);assert.equal(opts.headers['Upload-Defer-Length'],undefined);return new Response(null,{status:201,headers:{location:'https://upload.videodelivery.net/'+uid,'stream-media-id':uid}});});
+ assert.equal((await a.provisionTus({plan,nowSeconds:now})).ok,false);assert.equal(calls,0);
+ assert.equal((await a.provisionTus({plan,nowSeconds:now,reservationConfirmed:true})).uid,uid);assert.equal(calls,1);
+});
+test('ambiguous provider failure and malicious location never return upload URL',async()=>{
+ for(const f of [async()=>{throw Error('synthetic-token');},async()=>new Response(null,{status:503}),async()=>new Response(null,{status:201,headers:{location:'https://upload.videodelivery.net.evil.invalid/x','stream-media-id':uid}})]){
+  const r=await adapter(f).provisionTus({plan,nowSeconds:now,reservationConfirmed:true});assert.equal(r.ok,false);assert.equal(r.ambiguous,true);assert.equal(r.uploadURL,undefined);assert.doesNotMatch(JSON.stringify(r),/synthetic-token/);
+ }
+});

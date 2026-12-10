@@ -19,6 +19,9 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
+import {handleStreamTestIntake,streamMemberReady} from './stream-intake-route-TEST.js';
+import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from './stream-submission-TEST.js';
+import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -317,6 +320,9 @@ async function submitApplication(request,env,a){
  // not a credential; the verified member session determines ownership.
  if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);
  if(!validSongLanguage(values[4]))return deny('invalid_song_language',422);
+ const id=uuid(),now=NOW();
+ const stream=await prepareStreamSubmission({env,actor:a,body:b,application:id,origin:new URL(request.url).origin});
+ if(stream.error)return deny(stream.error,422);
  const url=String(b.demo_url||'').trim();
  if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
  const five=parseFiveDemos(b,validPerformanceLink);
@@ -336,14 +342,13 @@ async function submitApplication(request,env,a){
  if(prior&&prior.category!==category)return deny('annual_category_locked',409);
  const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
- const id=uuid(),now=NOW();
  try{
   const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
   // Save the actual province and optional profile in the same transaction as the entry.
-  if(profile||location.location||frontline.entry||muse.profile||five.entries){
+  if(profile||location.location||frontline.entry||muse.profile||five.entries||stream.statements.length){
    if(typeof env.DB.batch!=='function')return deny('frontline_transaction_unavailable',503);
-   const statements=[createApp];
+   const statements=[createApp,...stream.statements];
    if(profile)statements.push(profileInsert(env.DB,id,profile,now));
    if(location.location)statements.push(insertEntrantLocation(env.DB,id,location.location));
    if(frontline.entry)statements.push(insertFrontline2027(env.DB,id,frontline.entry,now));
@@ -374,10 +379,10 @@ async function updateApplication(request,env,a,supplements){
  if(Object.keys(b).some(k=>!allowed.includes(k)))return deny('update_fields_only',422);
  const id=String(b.application_id||'');
  const values=['stage_name','song_title','original_artist','demo_url'].map(k=>typeof b[k]==='string'?b[k].trim():'');
- if(values.some((v,i)=>!v||v.length>(i===3?1000:100))||!validPerformanceLink(values[3]))
+ if(values.some((v,i)=>!v||v.length>(i===3?1000:100))||!externalStreamLink(values[3]))
    return deny('invalid_demo_url_or_fields',422);
  const fiveEditing=Object.hasOwn(b,'demo_entries');
- const five=fiveEditing?parseFiveDemos(b,validPerformanceLink):{entries:null};
+ const five=fiveEditing?parseFiveDemos(b,externalStreamLink):{entries:null};
  if(five.error)return deny(five.error,422);
  if(fiveEditing&&!await fiveDemoReady(env))return deny('five_demo_not_enabled',503);
  const museEditing=museHasFields(b);
@@ -668,6 +673,29 @@ async function eraseMember(env,a){
  await env.DB.prepare('DELETE FROM e2e_accounts WHERE id=?').bind(a.id).run();
  return json({ok:true,deletedTestData:true},200,{'Set-Cookie':cookie('',0)});
 }
+async function playStreamTest(request,env,a){
+ if(env.STAGING_STREAM_REGISTRATION_TEST_ENABLED!=='true'||env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true')return deny('not_found',404);
+ const host=env.STAGING_STREAM_PLAYER_HOST||'';
+ if(!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(host))return deny('stream_test_unavailable',503);
+ const u=new URL(request.url),application=u.searchParams.get('application'),position=Number(u.searchParams.get('position'));
+ const receipt=await streamPlaybackReceipt(env.DB,a,application,position,u.origin,async(actor,app)=>{
+  if(actor.role==='member')return actor.id===app.account_id;
+  if(actor.role==='organizer')return true;
+  if(actor.role!=='reviewer')return false;
+  // Reuse the same authoritative workbench visibility predicate; no extra eligibility.
+  const q=new URL('/api/e2e/reviewer-queue?view=workbench',u.origin);q.searchParams.set('id',app.id);
+  const r=await handleV2Route(new Request(q,{headers:request.headers}),env,actor,{json,deny,uuid,NOW,bodyJSON,ownsApplication,attachProfiles,approval:approvalRequired(env),supplements:await videoSupplementsReady(env,approvalRequired(env))});
+  if(!r?.ok)return false;
+  const data=await r.json();return data.queue?.some(v=>v.id===app.id)===true;
+ });
+ if(!receipt)return deny('not_found',404);
+ const provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+ if(!provider)return deny('stream_test_unavailable',503);
+ const signed=await provider.signedPlayback(receipt.uid,NOW());if(!signed.ok)return deny('stream_test_unavailable',503);
+ const src='https://'+host+'/'+signed.token+'/iframe';
+ return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private TEST video</title><body><h1>Private TEST video</h1><iframe src="'+src+'" width="100%" height="360" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="origin" title="Private singing video"></iframe></body></html>',{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'origin','Content-Security-Policy':"default-src 'none'; frame-src https://"+host+"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+}
+
 export async function handleE2E(request,env){
  if(!configured(env)){
   if(new URL(request.url).pathname==='/api/e2e/request-code')otpTrace('configuration_blocked');
@@ -694,6 +722,8 @@ export async function handleE2E(request,env){
   if(pathname==='/api/e2e/verify-code'&&isPost)return await verifyCode(request,env);
   const a=await account(request,env);
   if(!a)return deny('login_required',401);
+  if(pathname==='/api/e2e/stream-playback-test'&&!isPost)return await playStreamTest(request,env,a);
+  if(pathname==='/api/e2e/stream-intake-test'&&isPost)return await handleStreamTestIntake(request,env,a,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal});
   if(pathname==='/api/e2e/organizer-traffic'){
    if(a.role!=='organizer')return deny('organizer_only',403);
    if(isPost)return deny('method_not_allowed',405);
@@ -723,6 +753,7 @@ export async function handleE2E(request,env){
    const v2=await handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,ownsApplication,attachProfiles,approval,supplements});
   if(v2)return v2;
    if(pathname==='/api/e2e/me'&&!isPost)return json({ok:true,account:publicAccount(a,env),judging_policy:onlineJudgingPolicy(env),session_expires_at:a.sessionExpiresAt,session_expires_in_seconds:Math.max(0,a.sessionExpiresAt-NOW()),profile_enabled:await profileReady(env),testOnly:true,
+    ...(await streamMemberReady(env,a)?{stream_video_enabled:true}:{}),
     ...(a.role==='member'&&await entrantLocationsReady(env.DB)?{nepal_locations_enabled:true}:{}),
     ...(a.role==='member'&&(agePolicyEnabled(env)||env.STAGING_FRONTLINE_2027_ENABLED==='true')&&await entrantLocationsReady(env.DB)&&await frontline2027Ready(env.DB)?{frontline_form_enabled:true}:{}),
     ...(a.role==='member'&&agePolicyEnabled(env)?{birth_date_max:maximumBirthDate()}:{}),

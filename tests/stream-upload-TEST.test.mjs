@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {transferStreamFile} from '../public/stream-upload-TEST.js';
+const url='https://upload.videodelivery.net/test',file=new Blob([new Uint8Array(9*1024*1024)],{type:'video/mp4'});
+test('network failure after committed PATCH resumes at authoritative offset',async()=>{
+ let at=0,patches=0;const progress=[];
+ const result=await transferStreamFile({file,uploadURL:url,wait:async()=>{},onProgress:n=>progress.push(n),fetcher:async(u,o)=>{
+  assert.equal(u,url);assert.equal(o.credentials,'omit');assert.equal(o.redirect,'error');
+  if(o.method==='HEAD')return new Response(null,{status:200,headers:{'Upload-Offset':String(at),'Upload-Length':String(file.size)}});
+  assert.equal(Number(o.headers['Upload-Offset']),at);at+=o.body.size;patches++;
+  if(patches===1)throw Error('connection lost after commit');
+  return new Response(null,{status:204,headers:{'Upload-Offset':String(at)}});
+ }});
+ assert.equal(patches,2);assert.equal(result.state,'processing');assert.equal(result.bytes,file.size);assert.deepEqual(progress,[0,8*1024*1024,file.size]);
+});
+test('rejects unsafe destination and malformed or backwards offsets',async()=>{
+ let calls=0;
+ await assert.rejects(transferStreamFile({file,uploadURL:'https://upload.videodelivery.net.evil.invalid/x',fetcher:async()=>{calls++;}}),/invalid_upload_endpoint/);
+ assert.equal(calls,0);
+ await assert.rejects(transferStreamFile({file,uploadURL:url,fetcher:async()=>new Response(null,{status:200})}),/invalid_upload_offset/);
+ await assert.rejects(transferStreamFile({file,uploadURL:url,fetcher:async(u,o)=>new Response(null,{status:o.method==='HEAD'?200:204,headers:{'Upload-Offset':'0'}})}),/invalid_upload_offset/);
+});
+test('aborted requests never contact provider',async()=>{
+ const c=new AbortController();c.abort();let calls=0;
+ await assert.rejects(transferStreamFile({file,uploadURL:url,signal:c.signal,fetcher:async()=>{calls++}}),/upload_cancelled/);assert.equal(calls,0);
+});

@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {assessStreamCapacity as assess} from '../backend/stream-capacity-alert-TEST.js';
+const base={paidSeconds:60000,appLimitSeconds:60000,occupiedSeconds:0,remainingSlots:0,deliveredSeconds:0,deliveryBudgetSeconds:60000};
+test('100 entrants x 5 x 90 sec forecast 750 minutes, early notice without blocking',()=>{const r=assess({...base,remainingSlots:500});assert.equal(r.forecastSeconds,45000);assert.equal(r.level,'notice');assert.equal(r.pauseNewUploads,false);assert.equal(r.automaticPurchase,false)});
+test('forecast warning does not block; actual quota does',()=>{const r=assess({...base,occupiedSeconds:30000,remainingSlots:200});assert.equal(r.level,'warning');assert.equal(r.notifyOwner,true);assert.equal(r.pauseNewUploads,false);assert.equal(assess({...base,occupiedSeconds:59911}).pauseNewUploads,true);assert.equal(assess({...base,occupiedSeconds:59910}).pauseNewUploads,false)});
+test('pilot cap independently enforced; invalid data fails closed',()=>{assert.equal(assess({...base,appLimitSeconds:6000,occupiedSeconds:6000}).pauseNewUploads,true);assert.equal(assess({...base,paidSeconds:null}).ok,false)});
+test('delivery independently warns; no automatic purchase',()=>{const r=assess({...base,deliveredSeconds:54000});assert.equal(r.deliveryLevel,'urgent');assert.equal(r.notifyOwner,true);assert.equal(r.estimatedDeliveryUsd,0.9);assert.equal(r.automaticPurchase,false)});
