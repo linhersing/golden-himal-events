@@ -3,12 +3,12 @@ async function form(page){
  await page.route('**/video-link-harness',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/video-platforms.css"></head><body><form id="application-form"><label>Video link<input name="demo_url" type="url" required></label><fieldset data-demo-slot="2"><label>Demo 2<input name="demo_2_url" type="url"></label></fieldset></form><script type="module" src="/video-platforms.js"></script></body></html>'}));
  await page.goto('/video-link-harness');
 }
-test('each work offers the five sources without adding registration payload fields',async({page})=>{
+test('each work offers temporary link sources without adding registration payload fields',async({page})=>{
  await form(page);await expect(page.locator('.video-platform-source')).toHaveCount(2);
  const source=page.locator('.video-platform-source').first();
- await expect(source.locator('option')).toHaveCount(7);
- for(const name of ['YouTube','TikTok','Facebook','Google Drive','Instagram'])await expect(source).toContainText(name);
- await source.selectOption('drive');await expect(page.locator('.video-platform-help').first()).toContainText('Anyone with the link');
+ await expect(source.locator('option')).toHaveCount(6);
+ for(const name of ['YouTube','TikTok','Facebook','Instagram'])await expect(source).toContainText(name);
+ await expect(source.locator('option[value=drive]')).toHaveCount(0);await expect(source).not.toContainText('Google Drive');
  await page.locator('[name=demo_url]').fill('https://vm.tiktok.com/ABC/');await expect(source).toHaveValue('tiktok');
  const saved=await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));assertPayload(saved);
 });
@@ -86,15 +86,15 @@ test('contestants can read and reopen the phone submission guide before signing 
  const steps=guide.locator('ol > li');
  const summary=guide.locator('summary');
  await page.locator('.ghp-shared-locale [data-lang=en]').click();
- await expect(summary).toHaveText('First time submitting a video from your phone?');
+ await expect(summary).toHaveText('Upload your singing video');
  await expect(steps.first()).toBeHidden();
  await summary.press('Enter');
  await expect(steps).toHaveCount(4);
  await expect(steps.first()).toBeVisible();
- await expect(steps.nth(1)).toContainText('Anyone with the link');
- await expect(steps.nth(2)).toContainText('Copy link');
- await expect(steps.nth(3)).toContainText('private browser tab');
- for(const [lang,heading,step] of [['zh','第一次用手機交件？','複製連結'],['ne','पहिलो पटक फोनबाट भिडियो बुझाउँदै हुनुहुन्छ?','लिङ्क कपी गर्नुहोस्']]){
+ await expect(steps.nth(1)).toContainText('not open yet');
+ await expect(steps.nth(2)).toContainText('MP4 or MOV');
+ await expect(steps.nth(3)).toContainText('registration confirmation');
+ for(const [lang,heading,step] of [['zh','手機直接上傳演唱影片','MP4 或 MOV'],['ne','फोनबाट गायन भिडियो अपलोड','MP4 वा MOV']]){
   await page.locator('.ghp-shared-locale [data-lang="'+lang+'"]').click();
   await expect(summary).toHaveText(heading);
   await expect(steps.nth(2)).toContainText(step);
