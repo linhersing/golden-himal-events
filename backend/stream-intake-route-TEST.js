@@ -1,0 +1,25 @@
+// Default-off, invite-only TEST endpoint. Do not set its flag before isolated D1,
+// provider permission and end-to-end acceptance. No public signup or registration mutation.
+import {makeStreamTestAdapter} from './stream-provider-TEST.js';
+import {makeStreamIntentService} from './stream-intent-service-TEST.js';
+export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal}){
+ if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||!env.DB)return deny('stream_test_unavailable',503);
+ if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return deny('stream_test_invite_required',403);
+ const provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+ if(!provider)return deny('stream_test_unavailable',503);
+ const schema=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_intents_test'").first();
+ if(!schema)return deny('stream_test_unavailable',503);
+ const body=await bodyJSON(request);
+ if(!body||!['start','check'].includes(body.action))return deny('invalid_stream_request',422);
+ const authorizeSlot=async(a,round,position)=>{
+  if(!registrationWindow(env).testSubmissionsAllowed)return false;
+  if(round!=='2027-01')return false; // Pilot January only. April/supplements not connected.
+  if(position>1&&(!await fiveDemoReady(env)||!fiveDemoRehearsal(env)))return false;
+  const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=? LIMIT 1').bind(a.id,round).first();
+  return !existing; // New application draft only; no overwrite of submitted work.
+ };
+ const service=makeStreamIntentService({db:env.DB,provider,enabled:true,authorizeSlot,clock:NOW});
+ const result=body.action==='start'?await service.start(actor,{round:body.round_code,position:body.position,bytes:body.bytes,mime:body.mime}):await service.check(actor,body.id);
+ if(!result.ok)return deny(result.error,['not_available','not_found'].includes(result.error)?403:['usage_unavailable','provider_reconciliation_required'].includes(result.error)?503:409);
+ return json({...result,testOnly:true},200,{'Cache-Control':'no-store'});
+}
