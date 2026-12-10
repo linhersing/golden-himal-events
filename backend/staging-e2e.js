@@ -19,6 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
+import {handleStreamTestIntake} from './stream-intake-route-TEST.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -694,6 +695,7 @@ export async function handleE2E(request,env){
   if(pathname==='/api/e2e/verify-code'&&isPost)return await verifyCode(request,env);
   const a=await account(request,env);
   if(!a)return deny('login_required',401);
+  if(pathname==='/api/e2e/stream-intake-test'&&isPost)return await handleStreamTestIntake(request,env,a,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal});
   if(pathname==='/api/e2e/organizer-traffic'){
    if(a.role!=='organizer')return deny('organizer_only',403);
    if(isPost)return deny('method_not_allowed',405);
