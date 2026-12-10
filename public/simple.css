@@ -2334,3 +2334,7 @@ body[data-page=member] .entry-steps{padding-bottom:5px}
 .ghv-draft-panel[hidden]{display:none!important}.ghv-draft-panel .inline-actions{display:flex;flex-wrap:wrap;gap:9px}.ghv-draft-panel .inline-actions button{flex:1 1 135px;white-space:normal}
 .ghv-design-credit{display:block;max-width:1200px;margin:0 auto;padding:10px 20px 20px;color:#6d6256;font-size:.8rem;text-align:right;line-height:1.5}
 @media(prefers-reduced-motion:reduce){body[data-page] .btn,body[data-page=member] .entry-steps button,.ghp-shared-locale button{transition:none}}
+
+/* 2026-12-10: draft footer controls only. */
+.ghv-draft-panel button[hidden]{display:none!important}
+.ghv-draft-panel{margin-top:8px}

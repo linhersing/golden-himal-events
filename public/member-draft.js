@@ -8,8 +8,11 @@ const ttl=7*86400000,prefix='ghv-member-draft-v1:';
 let owner=null,round=null,persistent=false,restoring=false,state=11,dirty=false;
 const section=document.createElement('section');section.className='full ghv-draft-panel';section.hidden=true;section.style.cssText='display:grid;gap:8px';
 const title=document.createElement('strong'),line=document.createElement('p'),hint=document.createElement('small'),actions=document.createElement('div');line.setAttribute('role','status');line.setAttribute('aria-live','polite');line.style.margin='0';actions.className='inline-actions';
-const buttons=[1,2,3].map(()=>{const b=document.createElement('button');b.type='button';b.className='btn btn-soft';actions.append(b);return b});section.append(title,line,actions,hint);form.querySelector('.entry-steps').after(section);
-function draw(){section.style.display=owner?'grid':'none';section.hidden=!owner;title.textContent=t()[0];buttons.forEach((b,i)=>b.textContent=t()[i+1]);line.textContent=t()[state];hint.textContent=t()[10]}
+const buttons=[1,2,3].map(()=>{const b=document.createElement('button');b.type='button';b.className='btn btn-soft';actions.append(b);return b});section.append(title,line,actions,hint);const stages=[...form.querySelectorAll('[data-entry-stage]')];
+function position(){const active=form.querySelector('[data-entry-go][aria-current=step]');const stage=stages.find(x=>x.dataset.entryStage===active?.dataset.entryGo)||stages.find(x=>!x.hidden)||stages[0];const actions=stage?.querySelector('.entry-stage-actions');if(actions&&section.nextElementSibling!==actions)actions.before(section)}
+position();
+new MutationObserver(position).observe(form,{subtree:true,attributes:true,attributeFilter:['aria-current','hidden']});
+function draw(){position();const saved=!!owner&&!!(read('sessionStorage')||read('localStorage'));const visible=!!owner&&(dirty||saved);section.style.display=visible?'grid':'none';section.hidden=!visible;title.textContent=t()[0];buttons.forEach((b,i)=>b.textContent=t()[i+1]);buttons[0].hidden=!dirty;buttons[1].hidden=!saved;buttons[2].hidden=!saved;line.textContent=t()[state];hint.textContent=t()[10]}
 const key=()=>prefix+encodeURIComponent(owner)+':'+round;
 function store(type){try{return window[type]}catch{return null}}
 function read(type){try{const s=store(type),raw=s?.getItem(key());if(!raw)return null;const d=JSON.parse(raw);if(d.version!==1||d.owner!==owner||d.round!==round||!Number.isFinite(d.at)||Date.now()-d.at>ttl||d.at>Date.now()+60000||!d.fields||typeof d.fields!=='object'){s.removeItem(key());return null}return d}catch{return null}}
@@ -20,10 +23,10 @@ function restore(d){if(!d)return false;restoring=true;try{const fields=d.fields;
 for(const [n,v] of Object.entries(fields)){if(!permitted(n)||typeof v!=='string'||n==='round_code')continue;const f=form.elements.namedItem(n);if(!f||f.matches(':disabled')||f.type==='checkbox')continue;if(f.tagName==='SELECT'){const opt=[...f.options].find(o=>o.value===v&&!o.disabled);if(opt)f.value=v;else if(f._customLanguageInput){f.value='Other';f._customLanguageInput.value=v.slice(0,60)}else continue;f.dispatchEvent(new Event('change',{bubbles:true}));}else f.value=v.slice(0,f.maxLength>0?f.maxLength:1000)}
 const step=Number(d.step);if([0,1,2].includes(step))form.querySelector('[data-entry-go="'+step+'"]')?.click();state=6;return true}finally{restoring=false;draw()}}
 function clear(){if(owner){remove('sessionStorage');remove('localStorage')}persistent=false;dirty=false;state=7;draw()}
-buttons[0].onclick=()=>{if(!owner||!confirm(t()[9]))return;persistent=true;dirty=true;save()};
+buttons[0].onclick=()=>{if(!owner||!dirty||!confirm(t()[9]))return;persistent=true;dirty=true;save()};
 buttons[1].onclick=()=>{if(!owner)return;const a=read('sessionStorage'),b=read('localStorage');persistent=!!b;const d=[a,b].filter(Boolean).sort((x,y)=>y.at-x.at)[0];if(!restore(d)){state=11;draw()}};
 buttons[2].onclick=()=>{if(!owner)return;clear()};
-const edited=()=>{if(!owner||restoring)return;dirty=true;save()};form.addEventListener('input',edited);form.addEventListener('change',edited);
+const edited=e=>{if(!owner||restoring||!permitted(e.target?.name)||e.target.matches(':disabled'))return;dirty=true;save()};form.addEventListener('input',edited);form.addEventListener('change',edited);
 form.addEventListener('click',e=>{if(e.target.closest('[data-entry-go],[data-entry-next],[data-entry-back],[data-demo-remove],#demo-add')&&!restoring)queueMicrotask(()=>{if(dirty)save()})});
 window.addEventListener('pagehide',save);window.addEventListener('ghv:languagechange',draw);
 window.GHVMemberDraft={activate(id){if(typeof id!=='string'||!id)return;const next=form.elements.round_code.value;if(owner===id&&round===next)return;if(owner&&owner!==id){remove('sessionStorage');restoring=true;form.reset();for(const b of form.querySelectorAll('[data-demo-remove]'))b.click();restoring=false;}owner=id;round=next;dirty=false;const a=read('sessionStorage'),b=read('localStorage');persistent=!!b;const d=[a,b].filter(Boolean).sort((x,y)=>y.at-x.at)[0];state=11;dirty=!!d;restore(d);draw()},detach(){if(owner){remove('sessionStorage');owner=null;round=null;persistent=false;dirty=false;restoring=true;form.reset();for(const b of form.querySelectorAll('[data-demo-remove]'))b.click();restoring=false}draw()},complete(){clear();owner=null;round=null;draw()}};
