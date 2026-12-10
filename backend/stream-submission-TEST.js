@@ -1,6 +1,6 @@
 // Convert only owner-verified one-time receipts to internal player links.
 import {streamReceiptStatement,verifiedStreamReceipt} from './stream-receipt-TEST.js';
-import {streamMemberReady} from './stream-intake-route-TEST.js';
+import {streamMemberReady,streamV2Ready,streamV2Schema} from './stream-intake-route-TEST.js';
 import {validPerformanceLink} from '../public/performance-link.js';
 const path='/api/e2e/stream-playback-test';
 export function isStreamLink(value){try{return decodeURIComponent(new URL(value).pathname).replace(/\/+$/,'').toLowerCase()===path}catch{return false}}
@@ -18,6 +18,13 @@ export async function prepareStreamSubmission({env,actor,body,application,origin
  for(const r of receipts){
   if(!r||!Number.isInteger(r.position)||r.position<1||r.position>rows.length||used.has(r.position)||typeof r.intent_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(r.intent_id)||rows[r.position-1].demo_url.trim()!=='')return {error:'invalid_stream_receipt'};
   used.add(r.position);
+  if(r.version===2){
+   if(!await streamV2Ready(env,actor))return {error:'stream_test_unavailable'};
+   const v=await env.DB.prepare("SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)").bind(r.intent_id,actor.id,body.round_code,r.position).first();
+   if(!v)return {error:'stream_video_not_ready'};
+   statements.push(env.DB.prepare("INSERT INTO e2e_stream_receipts_v2_test(application_id,position,source_id,account_id,round_code) VALUES(?,?,(SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)),?,?)").bind(application,r.position,r.intent_id,actor.id,body.round_code,r.position,actor.id,body.round_code));
+   continue;
+  }
   const row=await env.DB.prepare("SELECT id FROM e2e_stream_intents_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_test r WHERE r.intent_id=e2e_stream_intents_test.id)").bind(r.intent_id,actor.id,body.round_code,r.position).first();
   if(!row)return {error:'stream_video_not_ready'};
   statements.push(streamReceiptStatement(env.DB,{accountId:actor.id,round:body.round_code,position:r.position,intentId:r.intent_id,applicationId:application}));
@@ -27,12 +34,16 @@ export async function prepareStreamSubmission({env,actor,body,application,origin
  return {statements};
 }
 export async function streamPlaybackReceipt(db,actor,application,position,origin,authorize){
- return verifiedStreamReceipt(db,{applicationId:application,position,actor,authorizePlayback:async(a,row)=>{
+ const authorizePlayback=async(a,row)=>{
   const app=await db.prepare("SELECT id,account_id,round_code,status,phase,payment_status,demo_url FROM e2e_applications WHERE id=?").bind(application).first();
   if(!app||app.account_id!==row.account_id||app.round_code!==row.round_code||['withdrawn','rejected'].includes(app.status)||!await authorize(a,app))return false;
   const hasMulti=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_demo_2027_videos'").first();
   const video=hasMulti?await db.prepare("SELECT demo_url FROM e2e_demo_2027_videos WHERE application_id=? AND position=?").bind(application,position).first():null;
   const link=video?.demo_url||(position===1?app.demo_url:null);
   return link===streamPlaybackURL(origin,application,position);
- }});
+ };
+ const old=await verifiedStreamReceipt(db,{applicationId:application,position,actor,authorizePlayback});if(old)return old;
+ if(!await streamV2Schema(db))return null;
+ const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
+ return row&&/^[a-f0-9]{32}$/i.test(row.uid)&&await authorizePlayback(actor,row)?row:null;
 }

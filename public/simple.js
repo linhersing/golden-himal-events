@@ -607,7 +607,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
    if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'));}
-   streamMemberUI.configure(true,account.id);
+   streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);
   }else streamMemberUI?.clear();
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
   eligibilityUploadEnabled=v.eligibility_upload_enabled===true;

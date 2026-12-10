@@ -19,7 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
-import {handleStreamTestIntake,streamMemberReady} from './stream-intake-route-TEST.js';
+import {handleStreamTestIntake,streamMemberReady,streamV2Ready} from './stream-intake-route-TEST.js';
 import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from './stream-submission-TEST.js';
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
@@ -754,6 +754,7 @@ export async function handleE2E(request,env){
   if(v2)return v2;
    if(pathname==='/api/e2e/me'&&!isPost)return json({ok:true,account:publicAccount(a,env),judging_policy:onlineJudgingPolicy(env),session_expires_at:a.sessionExpiresAt,session_expires_in_seconds:Math.max(0,a.sessionExpiresAt-NOW()),profile_enabled:await profileReady(env),testOnly:true,
     ...(await streamMemberReady(env,a)?{stream_video_enabled:true}:{}),
+    ...(await streamV2Ready(env,a)?{stream_video_version:2}:{}),
     ...(a.role==='member'&&await entrantLocationsReady(env.DB)?{nepal_locations_enabled:true}:{}),
     ...(a.role==='member'&&(agePolicyEnabled(env)||env.STAGING_FRONTLINE_2027_ENABLED==='true')&&await entrantLocationsReady(env.DB)&&await frontline2027Ready(env.DB)?{frontline_form_enabled:true}:{}),
     ...(a.role==='member'&&agePolicyEnabled(env)?{birth_date_max:maximumBirthDate()}:{}),

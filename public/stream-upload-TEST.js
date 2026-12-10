@@ -6,8 +6,8 @@ function endpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username
 function offset(response,size){const raw=response.headers.get('Upload-Offset');if(raw===null||!/^\d+$/.test(raw))throw Error('invalid_upload_offset');const n=Number(raw);if(!Number.isSafeInteger(n)||n<0||n>size)throw Error('invalid_upload_offset');return n;}
 function aborted(signal){if(signal?.aborted)throw Error('upload_cancelled');}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{},fetcher=fetch,wait=delay,maxRetries=3}={}){
- if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>100000000||!['video/mp4','video/quicktime'].includes(file.type)||typeof file.slice!=='function')throw Error('invalid_file');
+export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{},fetcher=fetch,wait=delay,maxRetries=3,originalV2=false}={}){
+ if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>(originalV2?1000000000:100000000)||(!originalV2&&!['video/mp4','video/quicktime'].includes(file.type))||typeof file.slice!=='function')throw Error('invalid_file');
  const url=endpoint(uploadURL),size=file.size;
  const headers={'Tus-Resumable':'1.0.0'};
  async function head(){aborted(signal);const r=await fetcher(url,{method:'HEAD',headers,redirect:'error',credentials:'omit',cache:'no-store',signal});if(!r.ok)throw Error('upload_status_unavailable');const len=r.headers.get('Upload-Length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)!==size))throw Error('upload_length_mismatch');return offset(r,size);}
