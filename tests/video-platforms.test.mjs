@@ -9,7 +9,7 @@ test('recognizes real platform boundaries and preserves safe generic video hosts
   ['https://www.facebook.com/reel/123','facebook'],['https://fb.watch/abc/','facebook'],
   ['https://www.instagram.com/reel/ABC/?igsh=sample','instagram'],['https://instagram.com/p/ABC/','instagram'],
   ['https://instagram.com.evil.net/reel/ABC/','other'],['https://notinstagram.com/reel/ABC/','other'],
-  ['https://drive.google.com/file/d/abc/view','drive'],['https://vimeo.com/123','other'],
+  ['https://drive.google.com/file/d/abc/view','other'],['https://vimeo.com/123','other'],
   ['https://youtube.com.evil.net/watch?v=abc','other'],['https://notfacebook.com/video','other']
  ])assert.equal(module.videoPlatform(url),source,url);
 });
