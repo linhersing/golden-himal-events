@@ -37,10 +37,12 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    const v=verifyStreamReadback({expectedUid,video:r.result});
    return v.ok?v:failure(v.error);
   },
-  async signedPlayback(expectedUid,nowSeconds){
+  async signedPlayback(expectedUid,nowSeconds,{originalPreview=false}={}){
    if(!validUid(expectedUid)||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return failure('invalid_uid');
    const video=await read('/'+expectedUid);
-   if(!video.ok||!verifyStreamReadback({expectedUid,video:video.result}).ok)return failure('video_not_ready');
+   if(!video.ok)return failure('video_not_ready');
+   const v=video.result;
+   if(originalPreview?!(v?.uid===expectedUid&&v.requireSignedURLs===true&&v.status?.state==='ready'&&v.readyToStream===true&&Number.isFinite(v.duration)&&v.duration>=60&&v.duration<=V2.maxSourceSeconds):!verifyStreamReadback({expectedUid,video:v}).ok)return failure('video_not_ready');
    try{
     const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'manual',cache:'no-store'});
     if(!r.ok)return failure('playback_unavailable');

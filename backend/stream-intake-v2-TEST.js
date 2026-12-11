@@ -26,7 +26,12 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const r=await row(actor,id);if(!r)return fail('not_found');
   if(r.state==='ready')return {ok:true,id,state:'ready',durationSeconds:r.final_seconds};
   if(r.state==='source_ready')return {ok:true,id,state:'trim',durationSeconds:r.source_seconds};
-  if(!['source_issued','clip_issued'].includes(r.state))return fail(r.state==='invalid'?'video_invalid':'provider_reconciliation_required');
+  if(r.state==='invalid'){
+   // Recover a specific explanation for previously invalidated originals, without reopening them.
+   if(r.source_uid&&!r.clip_uid){const v=await provider.rawVideo(r.source_uid);if(v?.ok){const d=sourceDecision({expectedUid:r.source_uid,video:v.result});if(!d.ok&&['too_short','source_duration_limit','source_privacy_or_uid'].includes(d.error))return fail(d.error)}}
+   return fail('video_invalid');
+  }
+  if(!['source_issued','clip_issued'].includes(r.state))return fail('provider_reconciliation_required');
   const now=clock();const lease=await db.prepare("UPDATE "+T+" SET next_check_at=? WHERE id=? AND account_id=? AND state=? AND next_check_at<=?").bind(now+7,id,actor.id,r.state,now).run();
   if(!changed(lease))return {ok:true,id,state:'processing'};
   if(r.state==='source_issued'){
@@ -57,5 +62,13 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const saved=await db.prepare("UPDATE "+T+" SET state='clip_issued',clip_uid=?,next_check_at=0 WHERE id=? AND account_id=? AND state='clip_provisioning'").bind(v.uid,r.id,actor.id).run();
   return changed(saved)?{ok:true,id:r.id,state:'processing'}:fail('provider_reconciliation_required');
  }
- return {start,check,trim};
+ async function preview(actor,id){
+  const r=await row(actor,id);if(!r||!['ready','source_ready'].includes(r.state))return fail('not_found');
+  const original=r.state==='source_ready',uid=original?r.source_uid:(r.clip_uid||r.source_uid);
+  if(!uidOK(uid))return fail('video_invalid');
+  const signed=await provider.signedPlayback(uid,clock(),{originalPreview:original});
+  if(!signed?.ok)return fail('preview_unavailable');
+  return {ok:true,token:signed.token,kind:original?'original':'final',durationSeconds:original?r.source_seconds:r.final_seconds};
+ }
+ return {start,check,trim,preview};
 }
