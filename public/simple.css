@@ -2303,7 +2303,7 @@ body[data-page="back"] .organizer-mobile-nav{display:none}
 @media(max-width:600px){
  body[data-page="back"] .organizer-mobile-nav{display:inline-flex;min-height:46px;padding:8px 12px}
  #organizer-dashboard[data-mobile-view="summary"]>#organizer-roster-panel{display:none}
- #organizer-dashboard[data-mobile-view="roster"]>:is(.organizer-overview,.staff-tools,.organizer-management-actions){display:none}
+ #organizer-dashboard[data-mobile-view="roster"]>:is(.organizer-overview,.staff-tools,.organizer-management-actions,#organizer-stream-diagnostics){display:none}
  body[data-page="back"] .organizer-overview-header{padding:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
  body[data-page="back"] .organizer-overview-header h2{font-size:1.13rem}
  body[data-page="back"] .organizer-overview .organizer-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -2366,3 +2366,7 @@ html[lang^="zh"] .ghv-date-hint span,html[lang^="ne"] .ghv-date-hint span{displa
 html[lang^="zh"] .ghv-date-hint span[lang="zh"],html[lang^="ne"] .ghv-date-hint span[lang="ne"]{display:inline}
 
 .ghv-draft-panel .btn:disabled{opacity:.65;background:#f4efe6;color:#594d40;cursor:not-allowed}
+
+/* Keep the collapsed roster search and filter on the same row; expanded filters remain full-width. */
+body[data-page="back"] #organizer-roster-panel .organizer-toolbar>.roster-field{grid-column:1;grid-row:1;min-width:0}
+body[data-page="back"] #organizer-roster-panel .organizer-filter-panel:not([open]){grid-column:2;grid-row:1;align-self:end;margin:0}

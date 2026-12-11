@@ -41,7 +41,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
    const video=result.result;
    if(video?.status?.state==='error'){await db.prepare("UPDATE "+T+" SET state='invalid' WHERE id=? AND state='source_issued'").bind(id).run();return fail('video_invalid')}
    const v=sourceDecision({expectedUid:r.source_uid,video});
-   if(!v.ok){if(v.error==='source_not_ready')return {ok:true,id,state:'processing'};await db.prepare("UPDATE "+T+" SET state='invalid' WHERE id=? AND state='source_issued'").bind(id).run();return fail(v.error)}
+   if(!v.ok){if(v.error==='source_not_ready')return {ok:true,id,state:'processing'};await db.prepare("UPDATE "+T+" SET state='invalid',source_seconds=? WHERE id=? AND account_id=? AND state='source_issued'").bind(video?.uid===r.source_uid&&video.requireSignedURLs===true&&video.status?.state==='ready'&&Number.isFinite(video.duration)&&video.duration>=0?video.duration:null,id,actor.id).run();return fail(v.error)}
    const state=v.action==='use_original'?'ready':'source_ready';
    const saved=await db.prepare("UPDATE "+T+" SET state=?,source_seconds=?,final_seconds=? WHERE id=? AND account_id=? AND state='source_issued'").bind(state,v.duration,state==='ready'?v.duration:null,id,actor.id).run();
    if(!changed(saved))return {ok:true,id,state:'processing'};
