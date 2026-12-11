@@ -1623,6 +1623,28 @@ function paintOrganizerOverview(overview){
   row.append(caption,bar);bars.append(row);
  }
 }
+const STREAM_DIAG={
+ zh:{title:'影片上傳與規格檢查（測試）',hint:'包含未送出的草稿。僅主辦方可見；請檢查影片取得最新狀態。不合格草稿不列入評分。',load:'讀取影片紀錄',check:'檢查影片',empty:'目前沒有影片紀錄。',error:'暫時無法讀取影片紀錄。',prev:'上一頁',next:'下一頁',member:'會員識別碼',transfer:'檔案接收',processing:'影片處理',verdict:'規格判定',seconds:'影片長度（秒）',reason:'原因／下一步',received:'已完整接收',unconfirmed:'尚未確認',unknown:'尚未確認',ready:'已完成轉碼',pending:'待確認',invalid:'不符合規定',valid:'符合片長規定',removed:'已刪除',failed:'處理失敗',check_required:'請檢查影片取得最新結果',provider_unavailable:'影片服務暫時無法查詢',video_missing:'找不到影片，請主辦方核對',privacy_unverified:'影片安全驗證未通過',processing_failed:'影片轉碼失敗，請更換影片',processingState:'正在處理影片',duration_unknown:'片長尚未確認',too_short:'影片不足60秒，請更換影片',source_too_long:'原始影片超過5分鐘',trim_required:'影片超過90秒，請裁剪至60–90秒',clip_invalid:'裁剪影片驗證未通過',qualified:'符合60–90秒規格，仍須完成報名',verification_failed:'影片未通過系統驗證',verification_pending:'已接收，尚待報名頁完成驗證',deleted:'影片已刪除',delete_pending:'刪除結果待確認'},
+ en:{title:'Video upload and eligibility (TEST)',hint:'Organizer-only draft records. Check videos for live status. Invalid drafts are not scored.',load:'Load video records',check:'Check video',empty:'No video records.',error:'Video records unavailable.',prev:'Previous',next:'Next',member:'Member reference',transfer:'File received',processing:'Processing',verdict:'Eligibility',seconds:'Duration (seconds)',reason:'Reason / next step',received:'Received',unconfirmed:'Unconfirmed',unknown:'Unknown',ready:'Transcoded',pending:'Pending',invalid:'Not eligible',valid:'Duration eligible',removed:'Deleted',failed:'Processing failed',check_required:'Check video for latest status',provider_unavailable:'Video service unavailable',video_missing:'Video missing; organizer check required',privacy_unverified:'Security check failed',processing_failed:'Transcoding failed; replace video',processingState:'Processing video',duration_unknown:'Duration unverified',too_short:'Shorter than 60 seconds; replace video',source_too_long:'Original exceeds 5 minutes',trim_required:'Over 90 seconds; trim to 60–90 seconds',clip_invalid:'Clip verification failed',qualified:'Meets 60–90 seconds; registration still required',verification_failed:'Video verification failed',verification_pending:'Received; registration validation pending',deleted:'Video deleted',delete_pending:'Deletion unconfirmed'},
+ ne:{title:'भिडियो अपलोड र योग्यता (परीक्षण)',hint:'आयोजकले मात्र हेर्ने अधुरा दर्ता। अयोग्य भिडियोको मूल्याङ्कन हुँदैन।',load:'भिडियो विवरण लोड गर्नुहोस्',check:'भिडियो जाँच गर्नुहोस्',empty:'भिडियो विवरण छैन।',error:'भिडियो विवरण उपलब्ध छैन।',prev:'अघिल्लो',next:'अर्को',member:'सदस्य पहिचान',transfer:'फाइल प्राप्ति',processing:'प्रशोधन',verdict:'योग्यता',seconds:'अवधि (सेकेन्ड)',reason:'कारण / अर्को चरण',received:'प्राप्त भयो',unconfirmed:'पुष्टि छैन',unknown:'अज्ञात',ready:'प्रशोधन पूरा',pending:'प्रतीक्षामा',invalid:'अयोग्य',valid:'अवधि योग्य',removed:'मेटाइयो',failed:'प्रशोधन असफल',check_required:'नयाँ स्थिति जाँच गर्नुहोस्',provider_unavailable:'भिडियो सेवा उपलब्ध छैन',video_missing:'भिडियो भेटिएन',privacy_unverified:'सुरक्षा जाँच असफल',processing_failed:'प्रशोधन असफल; भिडियो बदल्नुहोस्',processingState:'प्रशोधन हुँदैछ',duration_unknown:'अवधि पुष्टि छैन',too_short:'६० सेकेन्डभन्दा छोटो; भिडियो बदल्नुहोस्',source_too_long:'मूल भिडियो पाँच मिनेटभन्दा लामो',trim_required:'९० सेकेन्डभन्दा लामो; ६०–९० सेकेन्ड काट्नुहोस्',clip_invalid:'काटिएको भिडियो जाँच असफल',qualified:'६०–९० सेकेन्ड योग्य; दर्ता पूरा गर्नुहोस्',verification_failed:'भिडियो जाँच असफल',verification_pending:'प्राप्त भयो; पुष्टि बाँकी',deleted:'भिडियो मेटाइयो',delete_pending:'मेटाइएको पुष्टि छैन'}
+};
+function setupStreamDiagnostics(){
+ const panel=$('organizer-stream-diagnostics');if(!panel)return;
+ const lang=window.GHVLocale?.lang||'en',t=STREAM_DIAG[lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en'];
+ const list=$('stream-diagnostics-list'),reload=$('stream-diagnostics-reload'),prev=$('stream-diagnostics-prev'),next=$('stream-diagnostics-next');
+ panel.hidden=false; $('stream-diagnostics-title').textContent=t.title;$('stream-diagnostics-hint').textContent=t.hint;reload.textContent=t.load;prev.textContent=t.prev;next.textContent=t.next;list.replaceChildren();prev.hidden=next.hidden=true;
+ let offset=0,epoch=0;const actor=account?.id;
+ const current=()=>role==='organizer'&&account?.id===actor;
+ function render(item){
+  const box=node('article',null,'panel'),fields=node('dl',null,'organizer-record-fields');
+  const value=k=>t[k==='processing'?'processingState':k]||k;
+  fields.append(staffField(t.member,item.memberRef),staffField(t.transfer,value(item.transfer)),staffField(t.processing,value(item.processing)),staffField(t.verdict,value(item.verdict)),staffField(t.seconds,item.seconds??'—'),staffField(t.reason,value(item.reason)));
+  const check=staffButton(t.check,'btn btn-soft',async()=>{check.disabled=true;try{const v=await api('organizer-stream-diagnostics?id='+encodeURIComponent(item.id));if(current()&&box.isConnected)box.replaceWith(render(v.item))}catch{if(current()&&box.isConnected)box.append(node('p',t.error,'minor'))}finally{check.disabled=false}});
+  box.append(node('h4',item.title),fields,check);return box;
+ }
+ async function load(){const ticket=++epoch;reload.disabled=true;prev.disabled=next.disabled=true;list.replaceChildren(node('p','…'));try{const v=await api('organizer-stream-diagnostics?offset='+offset);if(ticket!==epoch||!current())return;list.replaceChildren(...(v.items.length?v.items.map(render):[node('p',t.empty)]));prev.hidden=offset===0;next.hidden=!v.hasMore}catch{if(ticket===epoch&&current())list.replaceChildren(node('p',t.error))}finally{reload.disabled=false;prev.disabled=next.disabled=false}}
+ reload.onclick=()=>{offset=0;load()};prev.onclick=()=>{offset=Math.max(0,offset-20);load()};next.onclick=()=>{offset+=20;load()};
+}
 async function renderOrganizer(){
  clearStaffWorkspace();
  const dashboard=$('organizer-dashboard');
@@ -1657,7 +1679,7 @@ async function renderOrganizer(){
  };
  let overview=v.overview,batchFilter='',batchOffset=0,reviewReadback;
  if(!account||role!=='organizer')return;
- applyStaffJudgingPolicy(v);staffTabs();
+ applyStaffJudgingPolicy(v);staffTabs();setupStreamDiagnostics();
  showAdminRegistrations(v.registration_management_enabled===true);
  const january=$('january-roster-tools');
  january.hidden=staffJudgingPolicy.mode!=='all_stages_test'||!v.january_roster_enabled;
