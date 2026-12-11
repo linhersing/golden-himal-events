@@ -213,3 +213,30 @@ test('short videos show a localized next step with no technical code',async({pag
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
  await expect(status).toHaveText('很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！');
 });
+
+ test('V2 rejects an oversized local AVI immediately and lets the member reselect without losing form data',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ let starts=0;
+ await page.addInitScript(()=>{const size=Object.getOwnPropertyDescriptor(Blob.prototype,'size').get;Object.defineProperty(File.prototype,'size',{configurable:true,get(){return this.name==='too-big.avi'?1000000001:size.call(this)}})});
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop(),account={id:'size-fixture',role:'member'};
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){const b=route.request().postDataJSON();if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});if(b.action==='start')starts++;return route.fulfill({status:409,json:{ok:false,error:'not_available'}})}
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.goto('/member.html#register');await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]'),input=card.locator('input[type=file]'),title=page.locator('[name="song_title"]');
+ await title.fill('Keep this song');
+ await input.setInputFiles({name:'too-big.avi',mimeType:'video/x-msvideo',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('超過1 GB，尚未上傳');
+ await expect(card.getByRole('button',{name:/重新選擇影片/})).toBeEnabled();
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeHidden();
+ expect(starts).toBe(0);
+ await input.setInputFiles({name:'small.avi',mimeType:'video/x-msvideo',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeEnabled();
+ await expect(card.getByRole('status')).not.toContainText('超過1 GB');
+ await expect(title).toHaveValue('Keep this song');
+ expect(starts).toBe(0);
+ });
