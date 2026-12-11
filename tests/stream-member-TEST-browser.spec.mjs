@@ -61,7 +61,7 @@ test('Stream member upload panel: synthetic provider, real browser UI, progress 
  await expect(page.locator('[name="demo_url"]')).toBeVisible();
 });
 
-test('V2 separates 100% transfer from status failures, private preview and user confirmation',async({page})=>{
+test('V2 verified upload is ready without optional private preview',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const account={id:'stream-v2-fixture',role:'member'},id='fixture-v2-intent',upload='https://upload.videodelivery.net/fixture-v2',previewURL='https://customer-fixture.cloudflarestream.com/aaa.bbb.ccc/iframe';
  let offset=0,checks=0,starts=0,previews=0;
@@ -74,7 +74,7 @@ test('V2 separates 100% transfer from status failures, private preview and user 
    if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});
    if(b.action==='delete')return route.fulfill({json:{ok:true,id,state:'deleted'}});
    if(b.action==='start'){starts++;expect(b.version).toBe(2);return route.fulfill({json:{ok:true,id,uploadURL:upload}})}
-   if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
+   if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});if(previews===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
    checks++;if(checks===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});
    return route.fulfill({json:{ok:true,id,state:'ready',durationSeconds:75}});
   }
@@ -103,14 +103,26 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await expect(card.getByRole('button',{name:'繼續上傳'})).not.toBeVisible();
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
  await expect(card.getByRole('status')).toContainText('已通過系統驗證');
- await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','true');
- await expect(card.getByRole('button',{name:'確認這是我的影片'})).toBeDisabled();
- await card.getByRole('button',{name:'播放我上傳的影片'}).click();
- await expect(card.locator('iframe')).toHaveAttribute('src',previewURL);
- await card.getByRole('button',{name:'確認這是我的影片'}).click();
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+ await expect(card.getByRole('button',{name:'確認這是我的影片'})).toHaveCount(0);
+ await expect(card.locator('iframe')).toBeHidden();
+ expect(previews).toBe(0);
+ await page.locator('[data-lang="en"]').click();
+ await expect(card.getByRole('button',{name:'Preview video (optional)',exact:true})).toBeVisible();
+ await expect(card.getByRole('button',{name:'Confirm this is my video'})).toHaveCount(0);
+ await page.locator('[data-lang="ne"]').click();
+ await expect(card.getByRole('button',{name:'भिडियो हेर्नुहोस् (ऐच्छिक)',exact:true})).toBeVisible();
+ await page.locator('[data-lang="zh"]').click();
+ const preview=card.getByRole('button',{name:'預覽影片（選用）',exact:true});
+ await preview.click();
+ await expect(card.locator('.stream-review p')).toContainText('暫時無法預覽');
  await expect(card.getByRole('status')).toContainText('影片上傳成功');
  await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
- expect(starts).toBe(1);expect(previews).toBe(1);
+ await preview.click();
+ await expect(card.locator('iframe')).toHaveAttribute('src',previewURL);
+ await expect(card.getByRole('status')).toContainText('影片上傳成功');
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+ expect(starts).toBe(1);expect(previews).toBe(2);
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'刪除影片',exact:true}).click();await expect(card.getByRole('status')).toContainText('影片已刪除');await expect(card.locator('input[type=file]')).toBeEnabled();await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();await expect(card.locator('.stream-percent')).toHaveText('0%');await expect(card.locator('iframe')).not.toBeVisible();
  offset=0;await card.locator('input[type=file]').setInputFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});await card.getByRole('button',{name:'2. 開始上傳'}).click();await expect(card.getByRole('status')).toContainText('已通過系統驗證');expect(starts).toBe(2);
 });
