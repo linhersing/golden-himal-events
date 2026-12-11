@@ -148,3 +148,24 @@ test('pasting a supported URL shows a preview without a platform choice or requi
  await input.fill('');
  await expect(box).toBeHidden();
 });
+
+test('optional link confirmation acknowledges only the current URL and never gates submission',async({page})=>{
+ await page.setViewportSize({width:320,height:800});await form(page);
+ const input=page.locator('[name=demo_url]'),box=page.locator('.video-platform-picker').first(),confirm=box.locator('.video-link-confirm'),status=box.getByRole('status');
+ await expect(confirm).toBeHidden();
+ await input.fill('https://vm.tiktok.com/ABC/');
+ await expect(confirm).toHaveText('Confirm this video link (optional)');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ await confirm.click();await expect(confirm).toBeDisabled();await expect(status).toContainText('Video link confirmed for this form');await expect(status).toContainText('playback not checked');
+ await page.evaluate(()=>document.documentElement.lang='zh-Hant');await expect(confirm).toHaveText('已確認影片連結');
+ await input.fill('https://www.facebook.com/share/v/NEW/');
+ await expect(confirm).toBeEnabled();await expect(confirm).toHaveText('確認使用此影片連結（選用）');await expect(status).toContainText('尚未驗證實際播放');
+ await confirm.click();
+ await page.evaluate(()=>document.documentElement.lang='ne');await expect(confirm).toHaveText('भिडियो लिङ्क पुष्टि भयो');
+ expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)))).toEqual({demo_url:'https://www.facebook.com/share/v/NEW/',demo_2_url:''});
+ await input.fill('javascript:alert(1)');await expect(confirm).toBeHidden();
+ await input.fill('https://vm.tiktok.com/ABC/');await expect(confirm).toBeEnabled();
+ await confirm.click();await page.locator('form').evaluate(f=>f.reset());await expect(confirm).toBeHidden();
+ await input.fill('https://vm.tiktok.com/ABC/');await expect(confirm).toBeEnabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
