@@ -57,9 +57,9 @@ test('mobile organizer preview packs search and filters into one line and two-co
   const search=page.locator('#organizer-search');
   const filters=page.locator('.organizer-filter-panel');
   await expect(search).toBeVisible();await expect(filters).toBeVisible();
-  const searchTop=await search.evaluate(el=>el.getBoundingClientRect().top);
-  const filterTop=await filters.evaluate(el=>el.getBoundingClientRect().top);
-  expect(Math.abs(searchTop-filterTop),'search and filter close at '+width).toBeLessThan(65);
+  // Measure both elements in one browser task, so scrolling between protocol calls cannot distort their separation.
+  const distance=await page.locator('.organizer-toolbar').evaluate(el=>Math.abs(el.querySelector('#organizer-search').getBoundingClientRect().top-el.querySelector('.organizer-filter-panel').getBoundingClientRect().top));
+  expect(distance,'search and filter close at '+width).toBeLessThan(65);
   await filters.evaluate(el=>{el.open=true});
   const fields=await page.locator('.organizer-filter-grid .roster-field').evaluateAll(els=>els.map(el=>el.getBoundingClientRect()));
   if(width>=320)expect(Math.abs(fields[0].top-fields[1].top),'two filters in row at '+width).toBeLessThan(2);

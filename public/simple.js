@@ -1669,13 +1669,13 @@ async function renderOrganizer(){
   dashboard.dataset.mobileView='roster';
   const heading=$('organizer-roster-heading');
   heading.focus({preventScroll:true});
-  heading.scrollIntoView({block:'start'});
+  heading.scrollIntoView({block:'start',behavior:'instant'});
   return true;
  }
  $('organizer-summary-back').onclick=()=>{
   dashboard.dataset.mobileView='summary';
   rosterTrigger?.focus({preventScroll:true});
-  $('organizer-overview-title').scrollIntoView({block:'nearest'});
+  $('organizer-overview-title').scrollIntoView({block:'nearest',behavior:'instant'});
  };
  let overview=v.overview,batchFilter='',batchOffset=0,reviewReadback;
  if(!account||role!=='organizer')return;
@@ -1963,7 +1963,7 @@ async function renderOrganizer(){
   statusFilter.value=next;
   if(trigger){search.value='';language.value='';category.value=''}
   pageNo=1;paint();
-  if(trigger&&!mobileRoster(trigger)){statusFilter.focus({preventScroll:true});summary.scrollIntoView({block:'nearest'});}
+  if(trigger&&!mobileRoster(trigger)){statusFilter.focus({preventScroll:true});summary.scrollIntoView({block:'nearest',behavior:'instant'});}
  }
  $('organizer-roster-open').onclick=()=>run(()=>showFilter('',$('organizer-roster-open')));
  statusFilter.onchange=()=>run(()=>showFilter(statusFilter.value));
