@@ -111,3 +111,24 @@ test('contestants can read and reopen the phone submission guide before signing 
  await expect(page).toHaveURL(/#phone-video-guide$/);
  await expect(steps.first()).toBeVisible();
 });
+
+test('link automatically embeds supported video without requiring a platform choice or playback',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await page.route(/https:\/\/www\.(instagram\.com|youtube-nocookie\.com|tiktok\.com|facebook\.com)\//,r=>r.fulfill({contentType:'text/html',body:'<p>Provider fixture</p>'}));
+ await form(page);
+ const input=page.locator('[name=demo_url]'),select=page.locator('.video-platform-source').first(),frame=page.locator('.video-link-frame').first();
+ await expect(select).toHaveValue('auto');
+ await input.fill('https://www.instagram.com/reel/ABC_123/?igsh=sample');
+ await expect(select).toHaveValue('instagram');await expect(frame).toBeVisible();await expect(frame).toHaveAttribute('src','https://www.instagram.com/reel/ABC_123/embed/');
+ await expect(page.locator('.video-platform-optional').first()).toContainText('optional');
+ await select.selectOption('auto');await expect(select).toHaveValue('instagram');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ await expect(page.locator('.video-platform-status').first()).toContainText('not checked');
+ await input.fill('https://youtu.be/dQw4w9WgXcQ');await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+ await input.fill('https://vm.tiktok.com/ABC/');await expect(frame).toBeHidden();await expect(frame).not.toHaveAttribute('src');
+ await expect(page.locator('.video-link-preview').first()).toContainText('still submit');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ await input.fill('https://instagram.com.evil.net/reel/ABC/');await expect(frame).not.toHaveAttribute('src');
+ await input.fill('');await expect(page.locator('.video-link-preview').first()).toBeHidden();await expect(select).toHaveValue('auto');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});

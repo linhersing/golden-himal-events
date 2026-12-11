@@ -16,3 +16,10 @@ body[data-page=member] #application-form>*,body[data-page=member] #application-f
 .phone-video-guide li+li{margin-top:.4rem}
 .phone-video-guide>p{margin:.75rem 1rem 1rem;line-height:1.55}
 .phone-video-guide-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#654219}
+
+.video-platform-optional{margin:.35rem 0;line-height:1.5;overflow-wrap:anywhere}
+.video-link-preview{box-sizing:border-box;width:100%;min-width:0;border:1px solid #dbc7ab;border-radius:12px;background:#fffaf0;padding:.7rem;margin:.5rem 0;color:#513a2b;overflow-wrap:anywhere}
+.video-link-preview[hidden],.video-link-frame[hidden]{display:none!important}
+.video-link-frame{display:block;width:100%;max-width:100%;border:0;border-radius:8px;background:#f5efe3;aspect-ratio:16/9;margin:.5rem auto}
+.video-link-frame[data-shape=portrait]{max-width:420px;aspect-ratio:9/16;min-height:330px}
+.video-link-preview p{margin:.4rem 0;line-height:1.55}

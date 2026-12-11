@@ -1,6 +1,6 @@
 import {validPerformanceLink} from './performance-link.js';
 
-// Syntax and source identification only. Never fetch, embed or certify a URL.
+// Recognize link syntax; build previews only from fixed provider origins and validated media IDs. Never certify playback.
 export function videoPlatform(value){
  if(!validPerformanceLink(value))return null;
  const host=new URL(value).hostname.toLowerCase();
@@ -13,6 +13,31 @@ export function videoPlatform(value){
  return 'other';
 }
 
+ // No arbitrary URLs, redirects, server-side fetching, third-party scripts, or profile embeds.
+ export function videoPreview(value){
+  const platform=videoPlatform(value);if(!platform)return null;
+  const u=new URL(value),host=u.hostname.toLowerCase(),p=u.pathname.split('/').filter(Boolean);
+  const result=(src,shape='wide')=>({src,shape});
+  if(platform==='youtube'&&['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host)){
+   const id=host==='youtu.be'&&p.length===1?p[0]:p.length===1&&p[0]==='watch'?u.searchParams.get('v'):p.length===2&&['shorts','embed','live'].includes(p[0])?p[1]:null;
+   if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))return result('https://www.youtube-nocookie.com/embed/'+id);
+  }
+  if(platform==='instagram'&&['instagram.com','www.instagram.com','m.instagram.com'].includes(host)&&p.length===2&&['reel','p','tv'].includes(p[0])&&/^[A-Za-z0-9_-]{1,64}$/.test(p[1]))return result('https://www.instagram.com/'+p[0]+'/'+p[1]+'/embed/','portrait');
+  if(platform==='tiktok'&&['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(host)&&p.length===3&&/^@[A-Za-z0-9_.-]+$/.test(p[0])&&p[1]==='video'&&/^\d{5,25}$/.test(p[2]))return result('https://www.tiktok.com/player/v1/'+p[2]+'?autoplay=0','portrait');
+  if(platform==='facebook'&&['facebook.com','www.facebook.com','m.facebook.com'].includes(host)){
+   let id=null,kind='watch';
+   if(p.length===2&&p[0]==='reel'){id=p[1];kind='reel'}
+   else if(p.length===3&&p[1]==='videos')id=p[2];
+   else if(p.length===1&&['watch','video.php'].includes(p[0]))id=u.searchParams.get('v');
+   if(id&&/^\d{1,25}$/.test(id)){const url=kind==='reel'?'https://www.facebook.com/reel/'+id+'/':'https://www.facebook.com/watch/?v='+id;return result('https://www.facebook.com/plugins/video.php?'+new URLSearchParams({href:url,show_text:'false',autoplay:'false'}),kind==='reel'?'portrait':'wide')}
+  }
+  return null;
+ }
+const previewCopy={
+ en:{optional:'Platform selection is optional. We identify it from your link automatically.',title:'Video preview (optional)',hint:'Preview is provided by the original platform. If it does not play here, open the original video and check that judges can watch without signing in. Preview is not required to submit.',fallback:'This link cannot be previewed here. Open the original video to check playback. You can still submit a valid link.',format:'Link format accepted; playback not checked.'},
+ zh:{optional:'平台不必選擇，貼上影片連結後會自動辨識，不影響報名。',title:'影片預覽（選用）',hint:'播放器由原影片平台提供。若無法在此播放，請開啟原影片，確認評審不須登入即可觀看。不預覽也可送出報名。',fallback:'這個連結暫不支援站內預覽，請開啟原影片試播；有效連結仍可送出報名。',format:'連結格式可用；尚未驗證實際播放。'},
+ ne:{optional:'प्लेटफर्म छान्न अनिवार्य छैन। लिङ्कबाट स्वतः पहिचान हुन्छ।',title:'भिडियो पूर्वावलोकन (ऐच्छिक)',hint:'प्लेयर मूल प्लेटफर्मबाट आउँछ। यहाँ नचले मूल भिडियो खोलेर निर्णायकले लगइन बिना हेर्न सक्छन् कि जाँच्नुहोस्। दर्ताका लागि पूर्वावलोकन अनिवार्य छैन।',fallback:'यो लिङ्क यहाँ हेर्न मिल्दैन। मूल भिडियो खोलेर जाँच्नुहोस्। मान्य लिङ्क दर्तामा पठाउन सक्नुहुन्छ।',format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।'}
+};
 const copy={
  en:{label:'Video platform',auto:'Choose a platform (optional)',other:'Another video platform',open:'Open video to test playback',
   entryHelp:'Platform and sharing settings',access:'Public posting is not required. Anyone with the link may watch. Test in a private window: the video must play without signing in, entering a password or requesting access.',
@@ -51,9 +76,9 @@ if(typeof document!=='undefined'){
  const node=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el};
  const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  function update(s,detect=false){
-  const t=copy[language()],value=s.input.value.trim(),platform=videoPlatform(value);
+  const t=copy[language()],pc=previewCopy[language()],value=s.input.value.trim(),platform=videoPlatform(value);
   if(!sources.includes(s.select.value))s.select.value='auto';
-  if(detect&&platform)s.select.value=platform;
+  if(platform)s.select.value=platform;
   else if(detect&&!value)s.select.value='auto';
   if(s.summary)text(s.summary,t.entryHelp);
   text(s.label,t.label);text(s.select.options[sources.indexOf('auto')],t.auto);text(s.select.options[sources.indexOf('other')],t.other);
@@ -63,6 +88,14 @@ if(typeof document!=='undefined'){
   if(platform&&!disabled){s.open.href=value;s.open.removeAttribute('aria-disabled');s.open.removeAttribute('tabindex')}
   else{s.open.removeAttribute('href');s.open.setAttribute('aria-disabled','true');s.open.tabIndex=-1}
   text(s.status,!value?t.waiting:platform?t.format:t.invalid);
+  text(s.optional,pc.optional);text(s.previewTitle,pc.title);s.frame.title=pc.title;
+  const spec=platform&&!disabled?videoPreview(value):null;
+  const visible=!!platform&&!disabled;
+  if(s.preview.hidden!==!visible)s.preview.hidden=!visible;
+  text(s.previewNote,spec?pc.hint:pc.fallback);
+  if(s.frame.hidden!==!spec)s.frame.hidden=!spec;
+  if(spec){if(s.frame.dataset.shape!==spec.shape)s.frame.dataset.shape=spec.shape;if(s.frame.getAttribute('src')!==spec.src)s.frame.src=spec.src;}
+  else if(s.frame.hasAttribute('src'))s.frame.removeAttribute('src');
   if(s.summary){
    const hideStatus=!value,hideOpen=!platform||disabled;
    if(s.status.hidden!==hideStatus)s.status.hidden=hideStatus;
@@ -78,6 +111,8 @@ if(typeof document!=='undefined'){
   for(const source of sources){const option=node('option');option.value=source;option.textContent=({youtube:'YouTube',tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram'})[source]||source;select.append(option)}
   const help=node('p','video-platform-help minor'),status=node('p','video-platform-status minor'),open=node('a','video-platform-open small-link');
   const access=node('p','video-platform-access');
+  const optional=node('p','video-platform-optional minor'),preview=node('section','video-link-preview'),previewTitle=node('strong'),frame=node('iframe','video-link-frame'),previewNote=node('p','minor');
+  preview.hidden=true;frame.hidden=true;frame.loading='lazy';frame.referrerPolicy='origin';frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');preview.append(previewTitle,frame,previewNote);box.append(optional,preview);
   help.id=select.id+'-help';access.id=select.id+'-access';
   select.setAttribute('aria-describedby',help.id+' '+access.id);
   input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),access.id].filter(Boolean).join(' '));status.setAttribute('role','status');status.setAttribute('aria-live','polite');
@@ -87,9 +122,9 @@ if(typeof document!=='undefined'){
   if(summary){
    const options=node('details','entry-platform-options');
    options.append(summary,label,select,help,access);box.append(options);original.after(box);
-  }else{box.append(label,select,help,access);original.before(box);}
+  }else{box.append(label,select,help,access);original.after(box);}
   original.append(status,open);
-  const state={input,box,label,select,help,access,status,open,summary};states.add(state);
+  const state={input,box,label,select,help,access,status,open,summary,optional,preview,previewTitle,frame,previewNote};states.add(state);
   select.addEventListener('change',()=>update(state));input.addEventListener('input',()=>update(state,true));input.addEventListener('change',()=>update(state,true));
   update(state,true);
  }
