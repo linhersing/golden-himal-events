@@ -28,6 +28,7 @@ test('frontline TEST form shows one group with distinct A/B competition region w
  await page.locator('[name=song_language]').selectOption('Nepali');
  await page.locator('[name=song_key]').selectOption('Unknown');
  await page.locator('[name=demo_url]').fill('https://youtu.be/dQw4w9WgXcQ');
+ await page.locator('[data-work-position="1"] .video-link-confirm').click();
  await page.locator('[name=video_confirmed]').check();
  await expect(page.locator('[name=adult_confirmed]')).toBeHidden();
  await page.locator('[data-entry-go="2"]').click();
