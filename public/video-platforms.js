@@ -38,6 +38,11 @@ const previewCopy={
  zh:{title:'影片預覽（選用）',hint:'播放器由原影片平台提供。若無法在此播放，請開啟原影片，確認評審不須登入即可觀看。不預覽也可送出報名。',fallback:'這個連結暫不支援站內預覽，請開啟原影片試播；有效連結仍可送出報名。'},
  ne:{title:'भिडियो पूर्वावलोकन (ऐच्छिक)',hint:'प्लेयर मूल प्लेटफर्मबाट आउँछ। यहाँ नचले मूल भिडियो खोलेर निर्णायकले लगइन बिना हेर्न सक्छन् कि जाँच्नुहोस्। दर्ताका लागि पूर्वावलोकन अनिवार्य छैन।',fallback:'यो लिङ्क यहाँ हेर्न मिल्दैन। मूल भिडियो खोलेर जाँच्नुहोस्। मान्य लिङ्क दर्तामा पठाउन सक्नुहुन्छ।'}
 };
+const confirmationCopy={
+ en:{action:'Confirm this video link (optional)',done:'Video link confirmed',hint:'Confirm that you want to use this link. You can also continue without pressing confirm.',status:'Video link confirmed for this form. You can continue registration; playback not checked.'},
+ zh:{action:'確認使用此影片連結（選用）',done:'已確認影片連結',hint:'確認要使用這個連結即可。未按確認也可繼續報名。',status:'已確認使用此影片連結，可以繼續報名；尚未驗證實際播放。'},
+ ne:{action:'यो भिडियो लिङ्क पुष्टि गर्नुहोस् (ऐच्छिक)',done:'भिडियो लिङ्क पुष्टि भयो',hint:'यो लिङ्क प्रयोग गर्न चाहनुहुन्छ भने पुष्टि गर्नुहोस्। पुष्टि नगरी पनि दर्ता जारी राख्न सक्नुहुन्छ।',status:'यस फारामका लागि भिडियो लिङ्क पुष्टि भयो। दर्ता जारी राख्न सक्नुहुन्छ; भिडियो चलेको जाँचिएको छैन।'}
+};
 const copy={
  en:{open:'Open video to test playback',
   access:'Public posting is not required. Anyone with the link may watch. Test in a private window: the video must play without signing in, entering a password or requesting access.',
@@ -75,7 +80,8 @@ if(typeof document!=='undefined'){
  const hide=(el,value)=>{if(el.hidden!==value)el.hidden=value};
 
  function update(s){
-  const lang=language(),t=copy[lang],pc=previewCopy[lang],value=s.input.value.trim();
+  const lang=language(),t=copy[lang],pc=previewCopy[lang],cc=confirmationCopy[lang],value=s.input.value.trim();
+  if(s.confirmedValue!==value)s.confirmedValue=null;
   const disabled=s.input.matches(':disabled')||!!s.input.closest('[hidden]');
   const platform=disabled?null:videoPlatform(value);
   const spec=platform?videoPreview(value):null;
@@ -87,7 +93,14 @@ if(typeof document!=='undefined'){
   if(platform){
    if(s.open.getAttribute('href')!==value)s.open.href=value;
   }else if(s.open.hasAttribute('href'))s.open.removeAttribute('href');
-  text(s.status,!value||disabled?'':platform?t.format:t.invalid);
+  const confirmed=!!platform&&s.confirmedValue===value;
+  hide(s.confirmBox,!platform);
+  if(s.confirm.disabled!==confirmed)s.confirm.disabled=confirmed;
+  text(s.confirm,confirmed?cc.done:cc.action);
+  text(s.confirmHint,confirmed?'':cc.hint);
+  hide(s.confirmHint,confirmed);
+  if(s.status.dataset.confirmed!==String(confirmed))s.status.dataset.confirmed=String(confirmed);
+  text(s.status,!value||disabled?'':platform?(confirmed?cc.status:t.format):t.invalid);
   text(s.open,t.open);
   text(s.title,spec?pc.title:'');
   text(s.note,spec?pc.hint:pc.fallback);
@@ -109,6 +122,8 @@ if(typeof document!=='undefined'){
   const status=node('p','video-platform-status minor'),open=node('a','video-platform-open small-link');
   const preview=node('section','video-link-preview'),title=node('strong'),frame=node('iframe','video-link-frame'),note=node('p','minor');
   const help=node('p','video-platform-help minor'),access=node('p','video-platform-access');
+  const confirmBox=node('div','video-link-confirm-box'),confirm=node('button','btn btn-primary video-link-confirm'),confirmHint=node('p','minor');
+  confirm.type='button';confirmBox.append(confirm,confirmHint);confirmBox.hidden=true;
   status.id='video-link-status-'+(++sequence);
   input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),status.id].filter(Boolean).join(' '));
   status.setAttribute('role','status');
@@ -116,8 +131,9 @@ if(typeof document!=='undefined'){
   frame.loading='lazy';frame.referrerPolicy='origin';frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   preview.append(title,frame,note);
-  box.append(status,preview,open,help,access);original.after(box);
-  const state={input,box,status,open,preview,title,frame,note,help,access};states.add(state);
+  box.append(status,preview,open,confirmBox,help,access);original.after(box);
+  const state={input,box,status,open,preview,title,frame,note,help,access,confirmBox,confirm,confirmHint,confirmedValue:null};states.add(state);
+  confirm.addEventListener('click',()=>{const value=input.value.trim();if(input.matches(':disabled')||input.closest('[hidden]')||!videoPlatform(value))return;state.confirmedValue=value;update(state)});
   for(const event of ['input','change'])input.addEventListener(event,()=>update(state));
   update(state);
  }
@@ -135,5 +151,5 @@ if(typeof document!=='undefined'){
   if(!scheduled){scheduled=true;queueMicrotask(scan)}
  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- window.addEventListener('ghv:languagechange',refresh);document.addEventListener('reset',()=>queueMicrotask(refresh));scan();
+ window.addEventListener('ghv:languagechange',refresh);document.addEventListener('reset',event=>{for(const state of states)if(state.input.form===event.target)state.confirmedValue=null;queueMicrotask(refresh)});scan();
 }
