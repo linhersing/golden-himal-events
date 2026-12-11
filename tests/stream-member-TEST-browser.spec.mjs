@@ -112,3 +112,65 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'刪除影片',exact:true}).click();await expect(card.getByRole('status')).toContainText('影片已刪除');await expect(card.locator('input[type=file]')).toBeEnabled();await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();await expect(card.locator('.stream-percent')).toHaveText('0%');await expect(card.locator('iframe')).not.toBeVisible();
  offset=0;await card.locator('input[type=file]').setInputFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});await card.getByRole('button',{name:'2. 開始上傳'}).click();await expect(card.getByRole('status')).toContainText('已通過系統驗證');expect(starts).toBe(2);
 });
+
+for(const draftPosition of [0,1,2])test('V2 recovers a lost start response in slot '+draftPosition,async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ const id='fixture-recovered-intent',upload='https://upload.videodelivery.net/recover-fixture';
+ let lists=0,starts=0,deletes=0;
+ await page.route('**/api/e2e/**',async route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  const account={id:'recover-fixture',role:'member'};
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2,five_demo_enabled:true}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   const action=route.request().postDataJSON().action;
+   if(action==='list')return route.fulfill({json:{ok:true,items:++lists>1&&draftPosition?[{id,position:draftPosition,state:'source_issued'}]:[]}});
+   if(action==='start'&&++starts===1)return route.abort('failed');
+   if(action==='start')return route.fulfill({json:{ok:true,id,uploadURL:upload}});
+   if(action==='delete'){deletes++;return route.fulfill({json:{ok:true,id,state:'deleted'}})}
+   return route.fulfill({json:{ok:true,id,state:'ready',durationSeconds:75}});
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ let offset=0;
+ await page.route(upload,route=>{
+  const m=route.request().method();
+  if(m==='PATCH')offset+=route.request().postDataBuffer().length;
+  return route.fulfill({status:m==='HEAD'?200:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'HEAD,PATCH,OPTIONS','access-control-allow-headers':'Tus-Resumable,Upload-Offset,Content-Type','access-control-expose-headers':'Upload-Offset,Upload-Length','Upload-Offset':String(offset),'Upload-Length':'4096'}});
+ });
+ await page.goto('/member.html#register');
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]'),picker=card.getByRole('button',{name:/選擇我的影片/});
+ const setClip=()=>card.locator('input[type=file]').setInputFiles({name:'test-retry.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ const title=page.locator('[name="song_title"]');
+ await title.fill('TEST song kept');
+ await expect(picker).toBeEnabled();await setClip();
+ await card.getByRole('button',{name:'2. 開始上傳'}).click();
+ await expect(card.getByRole('button',{name:'重新載入我的影片'})).toBeEnabled();
+ await expect(picker).not.toBeVisible();
+ if(!draftPosition){
+  await page.locator('[data-lang="en"]').click();
+  await expect(card.getByRole('button',{name:'Reload my videos'})).toBeVisible();
+  await page.locator('[data-lang="ne"]').click();
+  await expect(card.getByRole('button',{name:'मेरा भिडियो फेरि लोड गर्नुहोस्'})).toBeVisible();
+  await page.locator('[data-lang="zh"]').click();
+ }
+ await card.getByRole('button',{name:'重新載入我的影片'}).click();
+ if(draftPosition){
+  const recovered=page.locator('[data-stream-position="'+draftPosition+'"]');
+  await expect(recovered.getByRole('button',{name:'更換影片'})).toBeEnabled();
+  expect(starts).toBe(1);
+  page.once('dialog',d=>d.accept());await recovered.getByRole('button',{name:'更換影片'}).click();
+ }
+ await expect(picker).toBeEnabled();
+ const opening=page.waitForEvent('filechooser');await picker.click();
+ await (await opening).setFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await card.getByRole('button',{name:'2. 開始上傳'}).click();
+ await expect(card.getByRole('status')).toContainText('已通過系統驗證');
+ await expect(title).toHaveValue('TEST song kept');
+ expect(starts).toBe(2);
+ expect(deletes).toBe(draftPosition?1:0);
+ await card.screenshot({path:info.outputPath('upload-recovered-zh.png')});
+});
