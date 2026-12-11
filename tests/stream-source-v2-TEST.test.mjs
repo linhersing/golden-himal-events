@@ -26,7 +26,7 @@ test('duration, privacy and confirmed continuous selection',()=>{
 test('provider posts private clip only after source readback and reservation; never claims ready',async()=>{
  let calls=0;
  const adapter=makePrivateClipAdapter({accountId:uid,apiToken:'test-fixture',fetcher:async(url,opts)=>{
- calls++;if(opts.method==='GET')return Response.json({success:true,result:source});
+ calls++;assert.equal(opts.redirect,'manual');if(opts.method==='GET')return Response.json({success:true,result:source});
  assert.ok(url.endsWith('/stream/clip'));assert.deepEqual(JSON.parse(opts.body),{clippedFromVideoUID:uid,startTimeSeconds:30,endTimeSeconds:110,requireSignedURLs:true,allowedOrigins:['goldenhimalpalace.com']});
  return Response.json({success:true,result:{uid:clip,requireSignedURLs:true}});
  }});
@@ -37,4 +37,9 @@ test('ambiguous clip response requires reconciliation without retry',async()=>{
  let posts=0;const a=makePrivateClipAdapter({accountId:uid,apiToken:'test-fixture',fetcher:async(url,opts)=>{if(opts.method==='GET')return Response.json({success:true,result:source});posts++;return new Response('',{status:503})}});
  const result=await a.create({expectedUid:uid,start:30,end:110,confirmed:true,reservationConfirmed:true});
  assert.equal(result.ambiguous,true);assert.equal(posts,1);
+});
+
+test('clip adapter refuses redirect response without forwarding credentials',async()=>{
+ let calls=0;const a=makePrivateClipAdapter({accountId:uid,apiToken:'test-fixture',fetcher:async(url,opts)=>{calls++;assert.equal(opts.redirect,'manual');return new Response(null,{status:302,headers:{location:'https://redirect.invalid/'}})}});
+ assert.equal((await a.create({expectedUid:uid,start:30,end:110,confirmed:true,reservationConfirmed:true})).ok,false);assert.equal(calls,1);
 });
