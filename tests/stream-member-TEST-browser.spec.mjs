@@ -174,3 +174,39 @@ for(const draftPosition of [0,1,2])test('V2 recovers a lost start response in sl
  expect(deletes).toBe(draftPosition?1:0);
  await card.screenshot({path:info.outputPath('upload-recovered-zh.png')});
 });
+
+test('short videos show a localized next step with no technical code',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ const id='short-video-fixture',account={id:'short-video-member',role:'member'};
+ let cause='too_short';
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   if(route.request().postDataJSON().action==='list')return route.fulfill({json:{ok:true,items:[{id,position:1,state:'invalid'}]}});
+   return route.fulfill({status:409,json:{ok:false,error:cause}});
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.goto('/member.html#register');
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]'),status=card.getByRole('status');
+ await card.getByRole('button',{name:'查詢影片狀態'}).click();
+ await expect(status).toHaveText('影片不到 60 秒。請按「更換影片」，選擇一支 60–90 秒的演唱影片。');
+ await expect(card.getByRole('button',{name:'更換影片'})).toBeEnabled();
+ await card.screenshot({path:info.outputPath('short-video-notice-zh.png')});
+ for(const [lang,expected] of [['en','Your video is shorter than 60 seconds. Tap “Replace video” and choose a 60–90-second performance.'],['ne','तपाईंको भिडियो ६० सेकेन्डभन्दा छोटो छ। “भिडियो बदल्नुहोस्” थिचेर ६०–९० सेकेन्डको गायन भिडियो छान्नुहोस्।']]){
+  await page.locator('[data-lang="'+lang+'"]').click();
+  await expect(status).toHaveText(expected);
+ }
+ await page.locator('[data-lang="zh"]').click();
+ cause='not_found';
+ await page.reload();
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ await card.getByRole('button',{name:'查詢影片狀態'}).click();
+ await expect(status).toHaveText('找不到先前的影片。請按「更換影片」重新選擇檔案，或聯絡主辦方協助。');
+});
