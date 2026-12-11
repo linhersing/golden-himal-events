@@ -60,3 +60,49 @@ test('Stream member upload panel: synthetic provider, real browser UI, progress 
  await card.getByRole('radio',{name:/पहिलेको भिडियो लिंक राख्नुहोस्/}).check();
  await expect(page.locator('[name="demo_url"]')).toBeVisible();
 });
+
+test('V2 separates 100% transfer from status failures, private preview and user confirmation',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const account={id:'stream-v2-fixture',role:'member'},id='fixture-v2-intent',upload='https://upload.videodelivery.net/fixture-v2',previewURL='https://customer-fixture.cloudflarestream.com/aaa.bbb.ccc/iframe';
+ let offset=0,checks=0,starts=0,previews=0;
+ await page.route('**/api/e2e/**',async route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   const b=route.request().postDataJSON();
+   if(b.action==='start'){starts++;expect(b.version).toBe(2);return route.fulfill({json:{ok:true,id,uploadURL:upload}})}
+   if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
+   checks++;if(checks===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});
+   return route.fulfill({json:{ok:true,id,state:'ready',durationSeconds:75}});
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.route(upload,async route=>{
+  const method=route.request().method();
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'HEAD,PATCH,OPTIONS','access-control-allow-headers':'Tus-Resumable,Upload-Offset,Content-Type','access-control-expose-headers':'Upload-Offset,Upload-Length','Upload-Offset':String(offset),'Upload-Length':'4096','Tus-Resumable':'1.0.0'};
+  if(method==='OPTIONS')return route.fulfill({status:204,headers});
+  if(method==='HEAD')return route.fulfill({status:200,headers});
+  offset+=route.request().postDataBuffer().length;return route.fulfill({status:204,headers:{...headers,'Upload-Offset':String(offset)}});
+ });
+ await page.route(previewURL,route=>route.fulfill({contentType:'text/html',body:'<p>Mock player</p>'}));
+ await page.goto('/member.html#register');
+ await page.locator('#application-form').waitFor({state:'visible'});
+ await page.locator('[data-entry-go="1"]').click();await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]');
+ await card.locator('input[type=file]').setInputFiles({name:'test.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await card.getByRole('button',{name:'2. 開始上傳'}).click();
+ await expect(card.locator('.stream-percent')).toHaveText('100%');
+ await expect(card.getByRole('status')).toContainText('暫時無法確認影片狀態');
+ await expect(card.getByRole('button',{name:'繼續上傳'})).not.toBeVisible();
+ await card.getByRole('button',{name:'查詢影片狀態'}).click();
+ await expect(card.getByRole('status')).toContainText('已通過系統驗證');
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','true');
+ await expect(card.getByRole('button',{name:'確認這是我的影片'})).toBeDisabled();
+ await card.getByRole('button',{name:'播放我上傳的影片'}).click();
+ await expect(card.locator('iframe')).toHaveAttribute('src',previewURL);
+ await card.getByRole('button',{name:'確認這是我的影片'}).click();
+ await expect(card.getByRole('status')).toContainText('影片上傳成功');
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+ expect(starts).toBe(1);expect(previews).toBe(1);
+});
