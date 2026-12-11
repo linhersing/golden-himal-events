@@ -197,7 +197,13 @@ test('official Golden Himal Palace phone contact is readable in mobile and deskt
    const panel=page.locator('#contact');
    await expect(panel).toHaveCount(1);
    await expect(panel.locator('h2')).toBeVisible();
-   const call=panel.locator('a.ghv-contact-call');
+   const call=panel.locator('a.ghv-contact-call[href^="tel:"]');
+   await expect(call).toHaveCount(1);
+   if(pathname==='/member.html'){
+    const email=panel.locator('a[href="mailto:goldenhimalpalace@gmail.com"]');
+    await expect(email).toHaveCount(1);await expect(email).toBeVisible();
+    expect((await email.boundingBox()).height).toBeGreaterThanOrEqual(44);
+   }
    await expect(call).toHaveAttribute('href','tel:+9779801199996');
    await expect(call).toContainText('+977 9801199996');
    const measures=await call.evaluate(n=>({height:n.getBoundingClientRect().height,width:n.getBoundingClientRect().width}));

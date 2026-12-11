@@ -93,6 +93,8 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await page.locator('[data-entry-go="1"]').click();await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]');
  await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();
+ await expect(card.locator('a[href="mailto:goldenhimalpalace@gmail.com"]')).toBeVisible();
+ await expect(card.locator('a[href="tel:+9779801199996"]')).toBeVisible();
  expect((await card.getByRole('button',{name:/選擇我的影片/}).boundingBox()).height).toBeGreaterThanOrEqual(60);
  await card.locator('input[type=file]').setInputFiles({name:'test.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
  await card.getByRole('button',{name:'2. 開始上傳'}).click();
