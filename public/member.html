@@ -195,7 +195,7 @@
 <section class="entry-stage full form-grid" data-entry-stage="1" id="entry-stage-1" aria-labelledby="entry-stage-title-1">
 <h3 class="entry-stage-title full" id="entry-stage-title-1" tabindex="-1" data-l="entryPerformance">Song and video</h3>
 <p class="entry-video-brief full" data-l="entryVideoShort">One continuous 60–90-second video of you singing. Keep your face and voice clear.</p>
-<p class="full demo-first-heading" data-l="demoFirstTitle">Demo 1 · 必填：歌曲與影片</p>
+<details class="demo-work-card full" data-work-position="1" open><summary class="demo-first-heading" data-l="demoFirstTitle">Demo 1 · 必填：歌曲與影片</summary><div class="demo-work-body form-grid">
 <label class="field"><span data-l="songTitle">Song title *</span><input name="song_title" maxlength="100" required data-l-placeholder="songTitlePlaceholder" placeholder="Name of your song"></label>
 <label class="field"><span data-l="artist">Original performer *</span><input name="original_artist" maxlength="100" required data-l-placeholder="artistPlaceholder" placeholder="Original singer / artist"></label>
 <label class="field"><span data-l="songLang">Song language *</span><select name="song_language" required id="song-language"><option value="" data-l="chooseLang">Choose language</option><option value="Nepali">Nepali / नेपाली</option><option value="English">English</option><option value="Hindi">Hindi / हिन्दी</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese / 中文</option><option value="Other" data-l="otherLang">Other / another language</option></select><small class="field-hint" data-l="languageHelp">Choose the language you sing in; this keeps the organizer's lists consistent.</small></label>
@@ -220,42 +220,43 @@
 <aside class="entry-video-privacy full" role="note"><strong data-l="entryPrivacyTitle">No public posting required</strong><p data-l="entryPrivacyChoice">Direct upload will not require public posting. For an existing YouTube video, choose Unlisted.</p><p data-l="entryPrivacyLimit">Anyone with an external video link may watch. Do not share it publicly.</p></aside>
 <a class="small-link phone-video-guide-link full" href="#phone-video-guide" data-l="phoneVideoGuideJump">Phone video submission guide →</a>
 <label class="field full"><span data-l="videoUrl">Audition performance video link *</span><input name="demo_url" type="url" inputmode="url" required placeholder="https://..."><small class="field-hint" data-l="videoHelp">Paste your video link. Test that it plays without signing in.</small></label>
+</div></details>
 <section class="demo-multi full" id="demo-multi" aria-labelledby="demo-multi-title">
  <div class="demo-multi-heading"><div><h3 id="demo-multi-title" data-l="demoMultiTitle">海選 Demo 影片｜每人 1–5 支</h3>
  <p class="field-hint" data-l="demoMultiRules">每支 60–90 秒，限本人連續實際演唱。每支填歌曲名稱、原唱、語言、網址；由前線自行評選，平台負責收件；採最高分一支。</p></div><span class="demo-counter" id="demo-counter">1 / 5</span></div>
  <p class="helper-banner" id="demo-storage-notice" data-l="demoMultiPending" role="status">其餘四支可先試填虛構資料，但多支儲存尚未開放，請勿提交真實作品。</p>
  <div id="demo-extra-list" class="demo-extra-list">
  <fieldset class="demo-extra-card" data-demo-slot="2" hidden disabled>
-  <legend>Demo 2</legend><div class="demo-extra-grid">
+  <legend class="demo-work-legend">Demo 2</legend><details class="demo-work-card" data-work-position="2"><summary>Demo 2</summary><div class="demo-extra-grid demo-work-body">
    <label><span data-l="songTitle">歌曲名稱 *</span><input type="text" name="demo_2_title" maxlength="100" autocomplete="off"></label>
    <label><span data-l="artist">原唱 *</span><input type="text" name="demo_2_artist" maxlength="100" autocomplete="off"></label>
    <label><span data-l="songLang">歌曲語言 *</span><select name="demo_2_language"><option value="" data-l="chooseLang">請選擇語言</option><option value="Nepali">Nepali</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese</option><option value="Other">Other</option></select></label>
    <label><span data-l="videoUrl">Demo 連結 *</span><input type="url" name="demo_2_url" maxlength="1000" inputmode="url" placeholder="https://..."></label>
-  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="2" data-l="demoRemove">移除本支</button>
+  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="2" data-l="demoRemove">移除本支</button></details>
  </fieldset>
  <fieldset class="demo-extra-card" data-demo-slot="3" hidden disabled>
-  <legend>Demo 3</legend><div class="demo-extra-grid">
+  <legend class="demo-work-legend">Demo 3</legend><details class="demo-work-card" data-work-position="3"><summary>Demo 3</summary><div class="demo-extra-grid demo-work-body">
    <label><span data-l="songTitle">歌曲名稱 *</span><input type="text" name="demo_3_title" maxlength="100" autocomplete="off"></label>
    <label><span data-l="artist">原唱 *</span><input type="text" name="demo_3_artist" maxlength="100" autocomplete="off"></label>
    <label><span data-l="songLang">歌曲語言 *</span><select name="demo_3_language"><option value="" data-l="chooseLang">請選擇語言</option><option value="Nepali">Nepali</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese</option><option value="Other">Other</option></select></label>
    <label><span data-l="videoUrl">Demo 連結 *</span><input type="url" name="demo_3_url" maxlength="1000" inputmode="url" placeholder="https://..."></label>
-  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="3" data-l="demoRemove">移除本支</button>
+  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="3" data-l="demoRemove">移除本支</button></details>
  </fieldset>
  <fieldset class="demo-extra-card" data-demo-slot="4" hidden disabled>
-  <legend>Demo 4</legend><div class="demo-extra-grid">
+  <legend class="demo-work-legend">Demo 4</legend><details class="demo-work-card" data-work-position="4"><summary>Demo 4</summary><div class="demo-extra-grid demo-work-body">
    <label><span data-l="songTitle">歌曲名稱 *</span><input type="text" name="demo_4_title" maxlength="100" autocomplete="off"></label>
    <label><span data-l="artist">原唱 *</span><input type="text" name="demo_4_artist" maxlength="100" autocomplete="off"></label>
    <label><span data-l="songLang">歌曲語言 *</span><select name="demo_4_language"><option value="" data-l="chooseLang">請選擇語言</option><option value="Nepali">Nepali</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese</option><option value="Other">Other</option></select></label>
    <label><span data-l="videoUrl">Demo 連結 *</span><input type="url" name="demo_4_url" maxlength="1000" inputmode="url" placeholder="https://..."></label>
-  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="4" data-l="demoRemove">移除本支</button>
+  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="4" data-l="demoRemove">移除本支</button></details>
  </fieldset>
  <fieldset class="demo-extra-card" data-demo-slot="5" hidden disabled>
-  <legend>Demo 5</legend><div class="demo-extra-grid">
+  <legend class="demo-work-legend">Demo 5</legend><details class="demo-work-card" data-work-position="5"><summary>Demo 5</summary><div class="demo-extra-grid demo-work-body">
    <label><span data-l="songTitle">歌曲名稱 *</span><input type="text" name="demo_5_title" maxlength="100" autocomplete="off"></label>
    <label><span data-l="artist">原唱 *</span><input type="text" name="demo_5_artist" maxlength="100" autocomplete="off"></label>
    <label><span data-l="songLang">歌曲語言 *</span><select name="demo_5_language"><option value="" data-l="chooseLang">請選擇語言</option><option value="Nepali">Nepali</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Maithili">Maithili</option><option value="Bhojpuri">Bhojpuri</option><option value="Tamang">Tamang</option><option value="Chinese">Chinese</option><option value="Other">Other</option></select></label>
    <label><span data-l="videoUrl">Demo 連結 *</span><input type="url" name="demo_5_url" maxlength="1000" inputmode="url" placeholder="https://..."></label>
-  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="5" data-l="demoRemove">移除本支</button>
+  </div><button type="button" class="demo-remove btn btn-soft" data-demo-remove="5" data-l="demoRemove">移除本支</button></details>
  </fieldset>
  </div>
  <button id="demo-add" type="button" class="btn btn-soft demo-add" data-l="demoAdd">＋ 增加一支 Demo（最多5支）</button>
