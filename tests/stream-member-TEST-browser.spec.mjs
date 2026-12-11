@@ -108,4 +108,5 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
  expect(starts).toBe(1);expect(previews).toBe(1);
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'刪除影片',exact:true}).click();await expect(card.getByRole('status')).toContainText('影片已刪除');await expect(card.locator('input[type=file]')).toBeEnabled();await expect(card.locator('.stream-percent')).toHaveText('0%');await expect(card.locator('iframe')).not.toBeVisible();
+ offset=0;await card.locator('input[type=file]').setInputFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});await card.getByRole('button',{name:'2. 開始上傳'}).click();await expect(card.getByRole('status')).toContainText('已通過系統驗證');expect(starts).toBe(2);
 });

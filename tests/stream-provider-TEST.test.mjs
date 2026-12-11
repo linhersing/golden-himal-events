@@ -33,3 +33,5 @@ test('older Worker redirect compatibility and no credential forwarding on 3xx',a
  assert.deepEqual(await a.storageUsage(),{ok:false,reason:'provider_http_302',ambiguous:false});assert.equal(calls,1);
  assert.deepEqual(await a.provisionTus({plan,nowSeconds:now,reservationConfirmed:true}),{ok:false,reason:'provider_http_302',ambiguous:true});assert.equal(calls,2);
 });
+
+test('delete accepts confirmed success or verified absence, rejects uncertain or invalid requests',async()=>{let calls=0;const a=adapter(async(url,opts)=>{calls++;assert.equal(opts.redirect,'manual');assert.ok(url.endsWith('/'+uid));return new Response(null,{status:204})});assert.equal((await a.deleteVideo('../bad')).ok,false);assert.equal(calls,0);assert.equal((await a.deleteVideo(uid)).ok,true);assert.equal(calls,1);const b=adapter(async()=>new Response(null,{status:404}));assert.equal((await b.deleteVideo(uid)).ok,true);const c=adapter(async()=>new Response(null,{status:403}));assert.equal((await c.deleteVideo(uid)).ok,false);const d=adapter(async()=>new Response(null,{status:302}));assert.equal((await d.deleteVideo(uid)).ok,false);});
