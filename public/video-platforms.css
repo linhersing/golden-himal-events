@@ -26,3 +26,21 @@ body[data-page=member] #application-form>*,body[data-page=member] #application-f
 .video-link-confirm{box-sizing:border-box;width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere}
 .video-link-confirm-box p{margin:.4rem 0;line-height:1.5}
 .video-platform-status[data-confirmed=true]{padding:.65rem .8rem;border-radius:8px;background:#e1f2e3;color:#205b33;font-weight:600}
+
+/* One flat work list: the first and additional demos use the same width.
+   Collapsing a native details element preserves inputs and upload state. */
+body[data-page=member] #application-form .demo-work-card{box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;padding:0;border:1px solid #dac4a4;border-radius:12px;background:#fffdf7;overflow-wrap:anywhere}
+body[data-page=member] #application-form .demo-work-card>summary{display:list-item;min-height:48px;box-sizing:border-box;padding:.85rem .8rem;cursor:pointer;font-weight:750;color:#634128;margin:0;line-height:1.45}
+body[data-page=member] #application-form .demo-work-card>summary:focus-visible{outline:2px solid #795232;outline-offset:2px}
+body[data-page=member] #application-form .demo-work-body{box-sizing:border-box;min-width:0;width:100%;padding:.75rem .8rem;gap:.85rem}
+body[data-page=member] #application-form .demo-multi{box-sizing:border-box;border:0;padding:0;background:transparent;box-shadow:none;margin:0;min-width:0}
+body[data-page=member] #application-form .demo-extra-list{gap:.75rem;min-width:0}
+body[data-page=member] #application-form .demo-extra-card{box-sizing:border-box;border:0;padding:0;margin:0;background:transparent;min-width:0;max-width:100%}
+body[data-page=member] #application-form .demo-work-legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-page=member] #application-form .demo-work-card .demo-remove{margin:0 .8rem .8rem;min-height:44px}
+body[data-page=member] #application-form .demo-work-card .stream-member-card{border:0;background:transparent;padding:0;margin:.35rem 0;box-sizing:border-box;width:100%;min-width:0}
+body[data-page=member] #application-form .demo-work-card .stream-choice{flex-direction:row;align-items:flex-start;padding:.65rem;min-height:0}
+body[data-page=member] #application-form .demo-work-card .stream-choice[data-selected=true]{padding:calc(.65rem - 1px)}
+body[data-page=member] #application-form .demo-work-summary-status{display:block;font-size:.85rem;font-weight:500;color:#645647;margin:.2rem 0 0;overflow-wrap:anywhere}
+body[data-page=member] #application-form #demo-add{width:100%;min-height:48px}
+@media(max-width:600px){body[data-page=member] #application-form .demo-work-body{grid-template-columns:minmax(0,1fr);padding:.6rem}.demo-work-card .stream-review{padding:.5rem}}
