@@ -227,7 +227,7 @@ test('switching English Nepali Chinese never discards an unsaved member edit dra
  await expect(input).toHaveValue('未儲存的重要內容 Test Draft');
  await expect(page.locator('[data-editing] h3')).toContainText('修改測試報名資料');
  await page.screenshot({path:'test-results/ghv-trilingual/05-mobile-unsaved-draft-preserved-after-language-switch.png'});
- await page.locator('[data-editing] button[type=button]').click();
+ await page.locator('[data-editing] button[data-l=cancel]').click();
  await expect(page.locator('[data-editing]')).toHaveCount(0);
 });
 
