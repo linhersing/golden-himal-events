@@ -1,3 +1,5 @@
+// Workers compatibility: manual redirects + reject non-success responses;
+// never forward bearer credentials to a redirect target. Works before 2026-12-22.
 // Unwired server-only TEST adapter. No routes or provider calls on import.
 // Only invoke provisioning after an authenticated, durable atomic D1 reservation.
 // Ambiguous outcomes must retain reservations until provider reconciliation.
@@ -13,7 +15,7 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
  const headers={Authorization:'Bearer '+apiToken};
  async function read(path){
   try{
-   const r=await fetcher(base+path,{method:'GET',headers,redirect:'error',cache:'no-store'});
+   const r=await fetcher(base+path,{method:'GET',headers,redirect:'manual',cache:'no-store'});
    if(!r.ok)return failure('provider_http_'+r.status);
    const j=await r.json();
    if(j.success!==true||!j.result||typeof j.result!=='object')return failure('provider_invalid_response');
@@ -40,7 +42,7 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    const video=await read('/'+expectedUid);
    if(!video.ok||!verifyStreamReadback({expectedUid,video:video.result}).ok)return failure('video_not_ready');
    try{
-    const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'error',cache:'no-store'});
+    const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'manual',cache:'no-store'});
     if(!r.ok)return failure('playback_unavailable');
     const j=await r.json(),token=j?.result?.token;
     if(j.success!==true||typeof token!=='string'||token.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return failure('playback_unavailable');
@@ -56,7 +58,7 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    if(!Number.isFinite(expiry)||expiry<=nowSeconds*1000+120000||expiry>(nowSeconds+expirySeconds)*1000)return failure('invalid_expiry');
    const metadata='maxDurationSeconds '+ascii64(maxSeconds)+',requiresignedurls,expiry '+ascii64(new Date(expiry).toISOString())+',allowedorigins '+ascii64('goldenhimalpalace.com');
    try{
-    const r=await fetcher(base+'?direct_user=true',{method:'POST',headers:{...headers,'Tus-Resumable':'1.0.0','Upload-Length':String(plan.uploadLength),'Upload-Metadata':metadata},redirect:'error'});
+    const r=await fetcher(base+'?direct_user=true',{method:'POST',headers:{...headers,'Tus-Resumable':'1.0.0','Upload-Length':String(plan.uploadLength),'Upload-Metadata':metadata},redirect:'manual'});
     if(r.status!==201)return failure('provider_http_'+r.status,true);
     const uid=r.headers.get('stream-media-id');const location=r.headers.get('location');
     let u;try{u=new URL(location);}catch{return failure('invalid_provider_location',true);}
