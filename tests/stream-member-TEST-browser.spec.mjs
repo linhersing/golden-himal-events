@@ -195,10 +195,10 @@ test('short videos show a localized next step with no technical code',async({pag
  await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]'),status=card.getByRole('status');
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
- await expect(status).toHaveText('影片不到 60 秒。請按「更換影片」，選擇一支 60–90 秒的演唱影片。');
+ await expect(status).toHaveText('謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！');
  await expect(card.getByRole('button',{name:'更換影片'})).toBeEnabled();
  await card.screenshot({path:info.outputPath('short-video-notice-zh.png')});
- for(const [lang,expected] of [['en','Your video is shorter than 60 seconds. Tap “Replace video” and choose a 60–90-second performance.'],['ne','तपाईंको भिडियो ६० सेकेन्डभन्दा छोटो छ। “भिडियो बदल्नुहोस्” थिचेर ६०–९० सेकेन्डको गायन भिडियो छान्नुहोस्।']]){
+ for(const [lang,expected] of [['en','Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!'],['ne','आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!']]){
   await page.locator('[data-lang="'+lang+'"]').click();
   await expect(status).toHaveText(expected);
  }
@@ -208,5 +208,5 @@ test('short videos show a localized next step with no technical code',async({pag
  await expect(page.locator('#application-form')).toBeVisible();
  await page.locator('[data-entry-go="1"]').click();
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
- await expect(status).toHaveText('找不到先前的影片。請按「更換影片」重新選擇檔案，或聯絡主辦方協助。');
+ await expect(status).toHaveText('很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！');
 });
