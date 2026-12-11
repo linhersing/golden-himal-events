@@ -20,3 +20,9 @@ body[data-page=member] #application-form>*,body[data-page=member] #application-f
 .video-link-frame[data-shape=portrait]{max-width:420px;aspect-ratio:9/16;min-height:330px}
 .video-link-preview strong:empty{display:none}
 .video-link-preview p{margin:.4rem 0;line-height:1.55}
+
+.video-link-confirm-box{margin:.5rem 0;min-width:0}
+.video-link-confirm-box[hidden],.video-link-confirm-box p[hidden]{display:none!important}
+.video-link-confirm{box-sizing:border-box;width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.video-link-confirm-box p{margin:.4rem 0;line-height:1.5}
+.video-platform-status[data-confirmed=true]{padding:.65rem .8rem;border-radius:8px;background:#e1f2e3;color:#205b33;font-weight:600}
