@@ -21,10 +21,10 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
  const schema=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_intents_test'").first();
  if(!schema)return deny('stream_test_unavailable',503);
  const body=await bodyJSON(request);
- if(!body||!['start','check','trim'].includes(body.action))return deny('invalid_stream_request',422);
+ if(!body||!['start','check','trim','preview','delete','list'].includes(body.action))return deny('invalid_stream_request',422);
  const authorizeSlot=async(a,round,position)=>{
   if(!registrationWindow(env).testSubmissionsAllowed)return false;
-  if(round!=='2027-01')return false; // Pilot January only. April/supplements not connected.
+  if(!Number.isInteger(position)||position<1||position>5||round!=='2027-01')return false; // Pilot January only. April/supplements not connected.
   if(position>1&&(!await fiveDemoReady(env)||!fiveDemoRehearsal(env)))return false;
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=? LIMIT 1').bind(a.id,round).first();
   return !existing; // New application draft only; no overwrite of submitted work.
@@ -34,11 +34,23 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   if(!v2)return deny('stream_test_unavailable',503);
   const clipper=makePrivateClipAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
   const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW});
+  if(body.action==='list'||body.action==='delete'){
+   if(body.action==='delete'&&body.confirmed!==true)return deny('delete_confirmation_required',422);
+   const v=body.action==='list'?await service.list(actor,body.round_code):await service.remove(actor,body.id);
+   return v.ok?json({...v,testOnly:true},200,{'Cache-Control':'no-store'}):deny(v.error,409);
+  }
+  if(body.action==='preview'){
+   const v=await service.preview(actor,body.id);
+   if(!v.ok)return deny(v.error,409);
+   const host=env.STAGING_STREAM_PLAYER_HOST;
+   if(!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(host||''))return deny('preview_unavailable',503);
+   return json({ok:true,id:body.id,kind:v.kind,durationSeconds:v.durationSeconds,previewURL:'https://'+host+'/'+v.token+'/iframe',testOnly:true},200,{'Cache-Control':'no-store'});
+  }
   const result=body.action==='start'?await service.start(actor,body):body.action==='trim'?await service.trim(actor,body):await service.check(actor,body.id);
   if(!result.ok&&body.action==='start')console.warn(JSON.stringify({event:'stream_v2_start_rejected',stage:'start',reason:result.error}));
   return result.ok?json({...result,testOnly:true},200,{'Cache-Control':'no-store'}):deny(result.error,409);
  }
- if(body.action==='trim'||(v2&&body.action==='start'))return deny('stream_refresh_required',409);
+ if(['trim','preview','delete','list'].includes(body.action)||(v2&&body.action==='start'))return deny('stream_refresh_required',409);
  const service=makeStreamIntentService({db:env.DB,provider,enabled:true,authorizeSlot,clock:NOW});
  const result=body.action==='start'?await service.start(actor,{round:body.round_code,position:body.position,bytes:body.bytes,mime:body.mime}):await service.check(actor,body.id);
  if(!result.ok)return deny(result.error,['not_available','not_found'].includes(result.error)?403:['usage_unavailable','provider_reconciliation_required'].includes(result.error)?503:409);

@@ -284,6 +284,11 @@ export default {
     let nextPolicy=policy;
     if(memberChallenge||staffChallenge)nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self' "+turnstile+"; frame-src "+turnstile+";");
     if(streamChallenge)nextPolicy=nextPolicy.replace("connect-src 'self';","connect-src 'self' https://upload.videodelivery.net https://videodelivery.net https://upload.cloudflarestream.com;");
+    if(streamChallenge&&env.STAGING_STREAM_V2_TEST_ENABLED==='true'&&/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(env.STAGING_STREAM_PLAYER_HOST||'')){
+      const origin='https://'+env.STAGING_STREAM_PLAYER_HOST;
+      if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+origin+';');
+      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src "+origin+";");
+    }
     response.headers.set('Content-Security-Policy',nextPolicy);
     return response;
   }

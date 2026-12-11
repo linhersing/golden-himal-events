@@ -30,6 +30,16 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    // Provider usage is not a substitute for durable pending-reservation accounting.
    return {ok:true,occupiedSeconds:Math.ceil(used*60),paidSeconds:Math.floor(limit*60),videoCount:Number.isSafeInteger(videoCount)&&videoCount>=0?videoCount:null};
   },
+  async deleteVideo(uid){
+   if(!validUid(uid))return failure('invalid_uid');
+   try{
+    const r=await fetcher(base+'/'+uid,{method:'DELETE',headers,redirect:'manual',cache:'no-store'});
+    if(r.status===204)return {ok:true};
+    if(r.status===200){const body=await r.text();if(!body.trim())return {ok:true};try{if(JSON.parse(body).success===true)return {ok:true}}catch{}}
+    if(r.status===404){const absent=await read('/'+uid);if(absent.reason==='provider_http_404')return {ok:true};}
+    return failure('delete_unconfirmed',true);
+   }catch{return failure('delete_unconfirmed',true)}
+  },
   async rawVideo(expectedUid){if(!validUid(expectedUid))return failure('invalid_uid');return read('/'+expectedUid);},
   async videoStatus(expectedUid){
    if(!validUid(expectedUid))return failure('invalid_uid');
@@ -37,10 +47,12 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    const v=verifyStreamReadback({expectedUid,video:r.result});
    return v.ok?v:failure(v.error);
   },
-  async signedPlayback(expectedUid,nowSeconds){
+  async signedPlayback(expectedUid,nowSeconds,{originalPreview=false}={}){
    if(!validUid(expectedUid)||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return failure('invalid_uid');
    const video=await read('/'+expectedUid);
-   if(!video.ok||!verifyStreamReadback({expectedUid,video:video.result}).ok)return failure('video_not_ready');
+   if(!video.ok)return failure('video_not_ready');
+   const v=video.result;
+   if(originalPreview?!(v?.uid===expectedUid&&v.requireSignedURLs===true&&v.status?.state==='ready'&&v.readyToStream===true&&Number.isFinite(v.duration)&&v.duration>=60&&v.duration<=V2.maxSourceSeconds):!verifyStreamReadback({expectedUid,video:v}).ok)return failure('video_not_ready');
    try{
     const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'manual',cache:'no-store'});
     if(!r.ok)return failure('playback_unavailable');
