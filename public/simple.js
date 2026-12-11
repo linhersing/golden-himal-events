@@ -475,14 +475,24 @@ function updateDemoCount(){
  if(counter)counter.textContent=count+' / 5';
  if(add){add.disabled=count>=5;add.setAttribute('aria-disabled',String(count>=5));}
 }
-function addDemoSlot(){
- const card=demoSlots().find(c=>c.hidden);
- if(!card){status(mt('demoLimit'),true);return;}
+function revealDemoSlot(card){
  card.hidden=false;card.disabled=false;
  for(const el of card.querySelectorAll('input,select'))el.required=true;
  card.querySelectorAll('select[name$="_language"]').forEach(select=>select._syncOtherLanguage?.());
+}
+function addDemoSlot(){
+ const card=demoSlots().find(c=>c.hidden);
+ if(!card){status(mt('demoLimit'),true);return;}
+ revealDemoSlot(card);
  updateDemoCount();
  card.querySelector('input')?.focus({preventScroll:true});
+}
+function revealRecoveredVideoSlots(position){
+ if(!fiveDemoEnabled||position<2)return;
+ for(const card of demoSlots()){
+  if(card.hidden&&Number(card.dataset.demoSlot)<=position)revealDemoSlot(card);
+ }
+ updateDemoCount();
 }
 function removeDemoSlot(card){
  // Maintain contiguous demo positions. Removing Demo 3 also removes any Demo 4–5
@@ -613,7 +623,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'));}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
