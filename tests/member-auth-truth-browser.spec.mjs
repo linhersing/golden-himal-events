@@ -305,6 +305,7 @@ test('unavailable private fields do not collect input or block a test entry',asy
  await page.locator('[name=song_language]').selectOption('Nepali');
  await page.locator('[name=song_key]').selectOption('Unknown');
  await page.locator('[name=demo_url]').fill('https://youtu.be/dQw4w9WgXcQ');
+ await page.locator('[data-work-position="1"] .video-link-confirm').click();
  await page.locator('[name=video_confirmed]').check();
  await page.locator('[data-entry-go="2"]').click();
  await page.locator('[name=no_exclusive_contract]').check();
@@ -339,6 +340,7 @@ test('2027 singer may add up to five separately described demo videos without mo
  await expect(page.locator('#demo-counter')).toContainText('5 / 5');
  await expect(page.locator('#demo-add')).toBeDisabled();
  await expect(page.locator('[data-demo-slot="5"]')).toBeVisible();
+ await page.locator('[data-work-position="3"] > summary').click();
  await page.locator('[data-demo-remove="3"]').click();
  await expect(page.locator('#demo-counter')).toContainText('2 / 5');
  await expect(page.locator('[data-demo-slot="3"]')).toBeHidden();
