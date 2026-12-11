@@ -7,6 +7,7 @@ export function describeVideo(row,readback){
  if(row.next_check_at===-1)return {...d,reason:'delete_pending'};
  if(!readback?.ok){
   if(!readback&&row.state==='invalid'&&d.seconds!==null&&d.seconds<60)return {...d,transfer:'received',processing:'ready',verdict:'invalid',reason:'too_short'};
+  if(!readback&&row.state==='invalid')return {...d,verdict:'invalid',reason:'check_required'};
   return {...d,reason:readback?.reason==='provider_http_404'?'video_missing':readback?'provider_unavailable':'check_required'};
  }
  const v=readback.result,uid=row.clip_uid||row.source_uid;
