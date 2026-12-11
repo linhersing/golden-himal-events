@@ -60,7 +60,8 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const reviewBox=el('div',null,'stream-review'),reviewHint=el('p'),previewButton=el('button',null,'btn btn-soft'),confirmButton=el('button',null,'btn btn-primary'),frame=el('iframe');
   previewButton.type=confirmButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame,confirmButton);
   const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-primary'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft');replaceButton.type=deleteButton.type=reload.type='button';manage.append(replaceButton,deleteButton,reload);
-  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,manage,actions,meter,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep);label.before(box);
+  const support=el('p',null,'stream-member-hint'),supportText=el('span'),supportMail=el('a','goldenhimalpalace@gmail.com'),supportPhone=el('a','+977 9801199996');supportMail.href='mailto:goldenhimalpalace@gmail.com';supportPhone.href='tel:+9779801199996';support.append(supportText,document.createTextNode(' '),supportMail,document.createTextNode(' · '),supportPhone);support.hidden=true;
+  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,support,manage,actions,meter,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep);label.before(box);
   const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,timer:null,failure:null,transferred:false,previewLoaded:false};
   cards.push(c);
   function draw(){
@@ -68,6 +69,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const explanation=Object.hasOwn(t,c.failure)?t[c.failure]:null;
    status.textContent=recovering?t.recovering:recoverFailed?t.restoreFailed:(explanation||t[c.state]||t.idle);
    status.dataset.state=c.state;
+   const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';supportText.textContent={zh:'若問題持續發生，歡迎來電或寫信給我們，我們很樂意協助您。',en:'If the problem continues, please call or email us. We are happy to help.',ne:'समस्या समाधान नभए कृपया फोन गर्नुहोस् वा इमेल पठाउनुहोस्। हामी सहयोग गर्न खुसी हुनेछौँ।'}[helpLang];support.hidden=!(recoverFailed||c.failure||['error','invalid','terminal','startBlocked','unknownStart','delete_pending','checkPending'].includes(c.state));
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
