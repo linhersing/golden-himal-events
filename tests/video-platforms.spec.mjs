@@ -128,7 +128,7 @@ test('pasting a supported URL shows a preview without a platform choice or requi
  await expect(frame).toHaveAttribute('src','https://www.instagram.com/reel/ABC_123/embed/');
  await expect(box.locator('.video-platform-open')).toHaveAttribute('href',url);
  await expect(box.getByRole('status')).toContainText('not checked');
- expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(false);
  for(const [lang,heading] of [['zh-Hant','影片預覽（選用）'],['ne','भिडियो पूर्वावलोकन (ऐच्छिक)'],['en','Video preview (optional)']]){
   await page.evaluate(value=>{document.documentElement.lang=value},lang);
   await expect(frame).toHaveAttribute('title',heading);
@@ -141,25 +141,25 @@ test('pasting a supported URL shows a preview without a platform choice or requi
  await input.fill('https://vm.tiktok.com/ABC/');
  await expect(frame).toBeHidden();
  await expect(frame).not.toHaveAttribute('src');
- await expect(box).toContainText('still submit');
- expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ await expect(box).toContainText('Confirm a valid link');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(false);
  await input.fill('https://instagram.com.evil.net/reel/ABC/');
  await expect(frame).not.toHaveAttribute('src');
  await input.fill('');
  await expect(box).toBeHidden();
 });
 
-test('optional link confirmation acknowledges only the current URL and never gates submission',async({page})=>{
+test('required confirmation applies only to the current active video URL',async({page})=>{
  await page.setViewportSize({width:320,height:800});await form(page);
  const input=page.locator('[name=demo_url]'),box=page.locator('.video-platform-picker').first(),confirm=box.locator('.video-link-confirm'),status=box.getByRole('status');
  await expect(confirm).toBeHidden();
  await input.fill('https://vm.tiktok.com/ABC/');
- await expect(confirm).toHaveText('Confirm this video link (optional)');
- expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
- await confirm.click();await expect(confirm).toBeDisabled();await expect(status).toContainText('Video link confirmed for this form');await expect(status).toContainText('playback not checked');
+ await expect(confirm).toHaveText('Confirm this video link');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(false);
+ await confirm.click();expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);await expect(confirm).toBeDisabled();await expect(status).toContainText('Video link confirmed for this form');await expect(status).toContainText('playback not checked');
  await page.evaluate(()=>document.documentElement.lang='zh-Hant');await expect(confirm).toHaveText('已確認影片連結');
  await input.fill('https://www.facebook.com/share/v/NEW/');
- await expect(confirm).toBeEnabled();await expect(confirm).toHaveText('確認使用此影片連結（選用）');await expect(status).toContainText('尚未驗證實際播放');
+ await expect(confirm).toBeEnabled();await expect(confirm).toHaveText('確認使用此影片連結');await expect(status).toContainText('尚未驗證實際播放');
  await confirm.click();
  await page.evaluate(()=>document.documentElement.lang='ne');await expect(confirm).toHaveText('भिडियो लिङ्क पुष्टि भयो');
  expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)))).toEqual({demo_url:'https://www.facebook.com/share/v/NEW/',demo_2_url:''});
@@ -168,4 +168,28 @@ test('optional link confirmation acknowledges only the current URL and never gat
  await confirm.click();await page.locator('form').evaluate(f=>f.reset());await expect(confirm).toBeHidden();
  await input.fill('https://vm.tiktok.com/ABC/');await expect(confirm).toBeEnabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test('each link needs its own confirmation and hiding a wizard step does not clear it',async({page})=>{
+ await form(page);
+ const first=page.locator('[name=demo_url]'),second=page.locator('[name=demo_2_url]');
+ await first.fill('https://www.facebook.com/share/v/ONE/');
+ await second.fill('https://www.facebook.com/share/v/TWO/');
+ const confirms=page.locator('.video-link-confirm');
+ await confirms.first().click();
+ expect(await first.evaluate(el=>el.validity.valid)).toBe(true);
+ expect(await second.evaluate(el=>el.validity.valid)).toBe(false);
+ await confirms.nth(1).click();
+ expect(await page.locator('form').evaluate(el=>el.checkValidity())).toBe(true);
+ await page.locator('form').evaluate(el=>el.hidden=true);
+ expect(await page.locator('form').evaluate(el=>el.checkValidity())).toBe(true);
+ await page.locator('form').evaluate(el=>el.hidden=false);
+ await expect(confirms.nth(1)).toBeDisabled();
+ await second.fill('https://www.facebook.com/share/v/NEW/');
+ expect(await first.evaluate(el=>el.validity.valid)).toBe(true);
+ expect(await second.evaluate(el=>el.validity.valid)).toBe(false);
+ await second.evaluate(el=>el.disabled=true);
+ expect(await page.locator('form').evaluate(el=>el.checkValidity())).toBe(true);
+ await second.evaluate(el=>el.disabled=false);
+ expect(await second.evaluate(el=>el.validity.valid)).toBe(false);
 });
