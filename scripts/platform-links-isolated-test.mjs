@@ -38,18 +38,18 @@ try{
  browser=await chromium.launch({channel:'msedge',headless:true});
  for(const width of [320,1280]){
   const context=await r.injectContext(browser,'public-member-1',{viewport:{width,height:900},locale:'en-US'}),page=await context.newPage();
+  await context.route('https://www.tiktok.com/player/**',route=>route.fulfill({contentType:'text/html',body:'<p>Provider fixture</p>'}));
   await context.addInitScript(()=>localStorage.setItem('ghv_ui_language_v1','en'));
   await page.goto(r.origin+'/member.html#register');const form=page.locator('#application-form');
-  await expect(form).toBeVisible();await expect(form.locator('.video-platform-source')).toHaveCount(5);
+  await expect(form).toBeVisible();await expect(form.locator('.video-platform-picker')).toHaveCount(5);
   await form.locator('[data-entry-go="1"]').click();
-  await form.locator('[name=demo_url]').fill(links[1]);await expect(form.locator('.video-platform-source').first()).toHaveValue('drive');
-  await form.locator('.entry-platform-options summary').first().click();
+  await form.locator('[name=demo_url]').fill(links[1]);await expect(form.locator('.video-platform-open').first()).toHaveAttribute('href',links[1]);
   await expect(form.locator('.video-platform-help').first()).toBeVisible();
-  await expect(form.locator('.video-platform-help').first()).toContainText('Anyone with the link');
+  await expect(form.locator('.video-platform-access').first()).toContainText('Anyone with the link');
   await page.locator('#demo-add').click();await form.locator('[name=demo_2_url]').fill(links[2]);
-  await expect(form.locator('[data-demo-slot="2"] .video-platform-source')).toHaveValue('tiktok');
-  for(const [lang,text] of [['zh','影片平台'],['ne','भिडियो प्लेटफर्म'],['en','Video platform']]){
-   await page.locator('.ghp-shared-locale [data-lang='+lang+']').click();await expect(form.locator('.video-platform-label').first()).toHaveText(text);
+  await expect(form.locator('[data-demo-slot="2"] .video-link-frame')).toHaveAttribute('src','https://www.tiktok.com/player/v1/123456789?autoplay=0');
+  for(const [lang,text] of [['zh','開啟影片試播'],['ne','भिडियो खोलेर चलाउनुहोस्'],['en','Open video to test playback']]){
+   await page.locator('.ghp-shared-locale [data-lang='+lang+']').click();await expect(form.locator('.video-platform-open').first()).toHaveText(text);
   }
   const geometry=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&e.getBoundingClientRect().width>0).slice(0,35).map(e=>({tag:e.tagName,cls:e.className,name:e.getAttribute('name'),width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right}))}));
   assert(geometry.overflow<=1,JSON.stringify(geometry));

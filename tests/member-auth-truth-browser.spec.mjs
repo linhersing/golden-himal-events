@@ -399,7 +399,8 @@ test('guided mobile entry reveals one step and returns to the first invalid fiel
  await expect(song).toBeVisible();
  await expect(name).toBeHidden();
  await url.fill('https://vimeo.com/1234');
- await expect(form.locator('.entry-platform-options').first()).not.toHaveAttribute('open','');
+ await expect(form.locator('.video-platform-source')).toHaveCount(0);
+ await expect(form.locator('.video-platform-open').first()).toHaveAttribute('href','https://vimeo.com/1234');
  await form.locator('[data-entry-go="2"]').click();
  await form.locator('button[type=submit]').click();
  await expect(song).toBeFocused();

@@ -40,5 +40,12 @@ test('Turnstile policy is limited to the main signup page while the flag is on',
   assert.ok(csp.endsWith("connect-src 'self'; frame-ancestors 'none'"));
   assert.equal(headers.get('X-Frame-Options'),'DENY');
  }
+ env.STAGING_STREAM_INTAKE_TEST_ENABLED='true';
+ env.STAGING_STREAM_REGISTRATION_TEST_ENABLED='true';
+ env.STAGING_STREAM_V2_TEST_ENABLED='true';
+ env.STAGING_STREAM_PLAYER_HOST='customer-fixture.cloudflarestream.com';
+ const combined=(await header('/member.html')).get('Content-Security-Policy');
+ assert.match(combined,/frame-src https:\/\/challenges\.cloudflare\.com https:\/\/customer-fixture\.cloudflarestream\.com https:\/\/www\.youtube-nocookie\.com /);
+ assert.match(combined,/script-src 'self' https:\/\/challenges\.cloudflare\.com;/);
  assert.equal((await header('/')).get('Content-Security-Policy'),policy);
 });

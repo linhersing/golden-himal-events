@@ -1,10 +1,7 @@
 .video-platform-picker{grid-column:1/-1;min-width:0;width:100%;margin:0 0 .5rem;contain:inline-size}
-.video-platform-label{display:block;font-weight:700;margin-bottom:.35rem}
-.video-platform-source{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:48px;padding:.65rem .75rem;border:1px solid #d7b998;border-radius:12px;background:#fffdf8;color:#513d31;font:inherit}
 .video-platform-help,.video-platform-status{overflow-wrap:anywhere;margin:.4rem 0;line-height:1.6}
 .video-platform-access{margin:.5rem 0 0;padding:.55rem .7rem;border-inline-start:3px solid #ad8541;border-radius:6px;background:#f7efdc;color:#50391e;line-height:1.55;overflow-wrap:anywhere}
 .video-platform-open{display:inline-flex;align-items:center;min-height:44px;margin:.15rem 0}
-.video-platform-open[aria-disabled=true]{opacity:.55;pointer-events:none;text-decoration:none}
 body[data-page=member] #application-form{grid-template-columns:repeat(2,minmax(0,1fr))}
 body[data-page=member] #application-form>*,body[data-page=member] #application-form fieldset{min-width:0}
 @media(max-width:520px){body[data-page=member] #application-form{grid-template-columns:minmax(0,1fr)}}
@@ -17,9 +14,9 @@ body[data-page=member] #application-form>*,body[data-page=member] #application-f
 .phone-video-guide>p{margin:.75rem 1rem 1rem;line-height:1.55}
 .phone-video-guide-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#654219}
 
-.video-platform-optional{margin:.35rem 0;line-height:1.5;overflow-wrap:anywhere}
 .video-link-preview{box-sizing:border-box;width:100%;min-width:0;border:1px solid #dbc7ab;border-radius:12px;background:#fffaf0;padding:.7rem;margin:.5rem 0;color:#513a2b;overflow-wrap:anywhere}
-.video-link-preview[hidden],.video-link-frame[hidden]{display:none!important}
+.video-platform-picker[hidden],.video-platform-open[hidden],.video-link-preview[hidden],.video-link-frame[hidden]{display:none!important}
 .video-link-frame{display:block;width:100%;max-width:100%;border:0;border-radius:8px;background:#f5efe3;aspect-ratio:16/9;margin:.5rem auto}
 .video-link-frame[data-shape=portrait]{max-width:420px;aspect-ratio:9/16;min-height:330px}
+.video-link-preview strong:empty{display:none}
 .video-link-preview p{margin:.4rem 0;line-height:1.55}
