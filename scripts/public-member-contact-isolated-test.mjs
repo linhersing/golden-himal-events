@@ -41,10 +41,12 @@ try{
   for(const [key,value]of Object.entries({song_title:'TEST Song 1',original_artist:'TEST Artist',demo_url:'https://youtu.be/TEST_012341'}))await form.locator('[name='+key+']').fill(value);
   await form.locator('[name=song_language]').selectOption('Nepali');
   await form.locator('[name=song_key]').selectOption('C major');
+  await form.locator('[data-work-position="1"] .video-link-confirm').click();
   for(let i=2;i<=5;i++){
    await page.locator('#demo-add').click();
    for(const [suffix,value]of Object.entries({title:'TEST Song '+i,artist:'TEST Artist',url:'https://youtu.be/TEST_01234'+i}))await form.locator('[name=demo_'+i+'_'+suffix+']').fill(value);
    await form.locator('[name=demo_'+i+'_language]').selectOption('Nepali');
+   await form.locator(`[data-work-position="${i}"] .video-link-confirm`).click();
   }
   await form.locator('[name=video_confirmed]').check();
   await form.locator('[data-entry-next]:visible').click();
