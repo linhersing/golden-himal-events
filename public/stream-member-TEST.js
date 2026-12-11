@@ -20,15 +20,20 @@ const REVIEW={
  zh:{review:'影片上傳完成，已通過系統驗證。請預覽確認影片。',ready:'影片上傳成功！已確認你的作品，可以繼續報名。',processing:'檔案已收到（100%）。系統正在自動轉碼及檢查，不需要重新上傳。',checkPending:'檔案已收到，暫時無法確認影片狀態。系統將再次查詢，不需要重新上傳。',preview:'播放我上傳的影片',confirm:'確認這是我的影片',previewHint:'請觀看已上傳的影片，確認畫面與聲音正確。',preview_unavailable:'暫時無法預覽影片，請再按一次播放。',too_short:'影片不足60秒。檔案已收到，但不符合比賽長度規定。',source_duration_limit:'原始影片超過5分鐘，請聯絡主辦方協助。',source_privacy_or_uid:'影片無法完成安全驗證，請聯絡主辦方。',video_invalid:'檔案已收到，但未通過影片驗證，請聯絡主辦方。',terminal:'檔案已收到，但未通過驗證。請勿重複上傳。'},
  ne:{review:'भिडियो अपलोड र जाँच पूरा भयो। आफ्नो भिडियो हेर्नुहोस्।',ready:'भिडियो सफलतापूर्वक अपलोड र पुष्टि भयो।',processing:'फाइल प्राप्त भयो (१००%)। स्वतः प्रशोधन र जाँच हुँदैछ। फेरि अपलोड गर्नु पर्दैन।',checkPending:'फाइल प्राप्त भयो। स्थिति फेरि जाँच गरिनेछ। दोहोर्‍याएर अपलोड नगर्नुहोस्।',preview:'मैले अपलोड गरेको भिडियो हेर्नुहोस्',confirm:'यो मेरो भिडियो हो भनी पुष्टि गर्नुहोस्',previewHint:'भिडियो हेरेर चित्र र आवाज जाँच गर्नुहोस्।',preview_unavailable:'अहिले भिडियो हेर्न सकिएन। फेरि प्रयास गर्नुहोस्।',too_short:'भिडियो ६० सेकेन्डभन्दा छोटो छ। फाइल प्राप्त भयो तर प्रतियोगिताको नियम पूरा भएन।',source_duration_limit:'मूल भिडियो पाँच मिनेटभन्दा लामो छ। आयोजकसँग सहयोग माग्नुहोस्।',source_privacy_or_uid:'भिडियो सुरक्षित रूपमा पुष्टि भएन। आयोजकसँग सम्पर्क गर्नुहोस्।',video_invalid:'फाइल प्राप्त भयो तर जाँच सफल भएन। आयोजकसँग सम्पर्क गर्नुहोस्।',terminal:'फाइल प्राप्त भयो तर जाँच सफल भएन। दोहोर्‍याएर नपठाउनुहोस्।'}
 };
-const terminalChecks=new Set(['too_short','source_duration_limit','source_privacy_or_uid','video_invalid','not_found','provider_reconciliation_required']);
+const MANAGE={
+ en:{remove:'Delete video',replace:'Replace video',deleteConfirm:'Delete this video permanently? Your other registration information will be kept.',replaceConfirm:'Delete this video and select a new one? Your other registration information will be kept.',deleted:'Video deleted. Choose another video to upload.',delete_pending:'Deletion is not yet confirmed. Try Delete video again; do not upload a duplicate.',delete_reconciliation_required:'The organizer must resolve this incomplete upload before it can be removed.',deleteBusy:'Deleting video…',restored:'An earlier upload was found. Check its status, preview it when ready, or delete it to start again.',restoreFailed:'Could not load previous uploads. Retry loading before uploading.',reloadDraft:'Reload my videos'},
+ zh:{remove:'刪除影片',replace:'更換影片',deleteConfirm:'確定永久刪除這支影片？其他報名資料會保留。',replaceConfirm:'確定刪除原影片，再選擇新影片？其他報名資料會保留。',deleted:'影片已刪除，可以重新選擇影片上傳。',delete_pending:'尚未確認刪除成功。請再按刪除影片，不要重複上傳。',delete_reconciliation_required:'這筆未完成上傳需要主辦方協助處理，暫時不能刪除。',deleteBusy:'正在刪除影片…',restored:'已找到先前上傳的影片。可查詢狀態、完成後預覽，或刪除後重新上傳。',restoreFailed:'暫時無法讀取先前影片，請先重新載入。',reloadDraft:'重新載入我的影片'},
+ ne:{remove:'भिडियो मेटाउनुहोस्',replace:'भिडियो बदल्नुहोस्',deleteConfirm:'यो भिडियो स्थायी रूपमा मेटाउने? अरू दर्ता विवरण सुरक्षित रहनेछ।',replaceConfirm:'पुरानो भिडियो मेटाएर नयाँ छान्ने? अरू विवरण सुरक्षित रहनेछ।',deleted:'भिडियो मेटियो। अर्को भिडियो छान्नुहोस्।',delete_pending:'मेटाइएको पुष्टि भएन। फेरि मेटाउने बटन थिच्नुहोस्।',delete_reconciliation_required:'यो अधुरो अपलोड हटाउन आयोजकको सहयोग आवश्यक छ।',deleteBusy:'भिडियो मेटाउँदै…',restored:'पहिलेको अपलोड भेटियो। स्थिति जाँच गर्नुहोस् वा मेटाएर फेरि अपलोड गर्नुहोस्।',restoreFailed:'पहिलेका भिडियो लोड भएनन्। फेरि प्रयास गर्नुहोस्।',reloadDraft:'मेरा भिडियो फेरि लोड गर्नुहोस्'}
+};
+const terminalChecks=new Set(['too_short','source_duration_limit','source_privacy_or_uid','video_invalid','not_found','provider_reconciliation_required','delete_pending']);
 const supported=new Set('mp4 m4v mov qt mkv avi flv ts mts m2ts mpg mpeg vob mxf lxf gxf 3gp webm'.split(' '));
 const ext=f=>f?.name?.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const endpoint='/api/e2e/stream-intake-test';
 async function request(body){const r=await fetch(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok||j.ok!==true)throw Error(j.error||'stream_failed');return j}
 export function mountStreamMember(form,{api=request,transfer=transferStreamFile,locale=()=>window.GHVLocale?.lang||document.documentElement.lang||'en'}={}){
- const cards=[];let enabled=false,owner=null,working=false,version=1;
- const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return {...COPY[lang],...(version===2?V2_COPY[lang]:{}),...FAIL[lang],...MODES[lang],...(version===2?REVIEW[lang]:{})}};
+ const cards=[];let enabled=false,owner=null,working=false,version=1,recovering=false,recoverFailed=false,recoveryEpoch=0;
+ const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return {...COPY[lang],...(version===2?V2_COPY[lang]:{}),...FAIL[lang],...MODES[lang],...(version===2?{...REVIEW[lang],...MANAGE[lang]}:{})}};
  for(let position=1;position<=5;position++){
   const url=form.querySelector('[name="'+(position===1?'demo_url':'demo_'+position+'_url')+'"]');if(!url)continue;
   const label=url.closest('label');if(!label)continue;
@@ -46,20 +51,21 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const trimBox=el('div'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimButton.type='button';trimLabel.append(trimText,trimStart);trimBox.append(trimLabel,trimButton);trimBox.hidden=true;
   const reviewBox=el('div',null,'stream-review'),reviewHint=el('p'),previewButton=el('button',null,'btn btn-soft'),confirmButton=el('button',null,'btn btn-primary'),frame=el('iframe');
   previewButton.type=confirmButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame,confirmButton);
-  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,actions,meter,status,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep);label.before(box);
+  const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-soft'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft');replaceButton.type=deleteButton.type=reload.type='button';manage.append(replaceButton,deleteButton,reload);
+  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,actions,meter,status,reviewBox,trimBox,manage,fallback);box.append(title,modes,hint,content,linkStep);label.before(box);
   const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,timer:null,failure:null,transferred:false,previewLoaded:false};
   cards.push(c);
   function draw(){
-   const t=tr();reviewBox.hidden=version!==2||!['review','trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;confirmButton.textContent=t.confirm||'';confirmButton.hidden=c.state!=='review';confirmButton.disabled=working||!c.previewLoaded;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||!enabled;choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct;fileText.textContent=t.fileStep;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;status.textContent=(t[c.state]||t.idle)+(c.failure?' '+(t[c.failure]||'')+' ('+t.code+': '+c.failure+')':'');status.dataset.state=c.state;
+   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!recoverFailed;manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;reviewBox.hidden=version!==2||!['review','trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;confirmButton.textContent=t.confirm||'';confirmButton.hidden=c.state!=='review';confirmButton.disabled=working||!c.previewLoaded;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct;fileText.textContent=t.fileStep;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;status.textContent=(recoverFailed?t.restoreFailed:(t[c.state]||t.idle))+(c.failure?' '+(t[c.failure]||'')+' ('+t.code+': '+c.failure+')':'');status.dataset.state=c.state;
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
-   file.disabled=!c.direct||c.active||!!c.intent||c.attempted; // intent is bound to the originally selected file
-   send.hidden=version===2&&c.transferred;send.disabled=working||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);check.hidden=version===2&&['review','ready','trim','terminal'].includes(c.state);check.disabled=working||!c.intent||c.state==='ready'||c.state==='trim'; 
+   file.disabled=recovering||recoverFailed||!c.direct||c.active||!!c.intent||c.attempted; // intent is bound to the originally selected file
+   send.hidden=version===2&&(c.transferred||(c.intent&&!c.intent.uploadURL));send.disabled=working||recovering||recoverFailed||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);check.hidden=version===2&&['review','ready','trim','terminal'].includes(c.state);check.disabled=working||!c.intent||c.state==='ready'||c.state==='trim'; 
   }
   function repaint(){cards.forEach(v=>v.draw());refreshPending()}
   c.draw=draw;
-  for(const [choice,direct] of [[phone,true],[linkChoice,false]])choice.radio.addEventListener('change',()=>{if(working||!choice.radio.checked)return;c.direct=direct;draw();refreshPending()});
+  for(const [choice,direct] of [[phone,true],[linkChoice,false]])choice.radio.addEventListener('change',()=>{if(working||recovering||!choice.radio.checked||(version===2&&c.intent))return;c.direct=direct;draw();refreshPending()});
   file.addEventListener('change',()=>{if(c.intent||c.attempted)return;c.selected=file.files?.[0]||null;c.failure=null;c.state='idle';progress.value=0;percent.textContent='0%';draw()});
   const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
   async function checkStatus(){const j=await api({action:'check',id:c.intent.id,...(version===2?{version:2}:{})});if(j.state==='ready'&&j.id===c.intent.id){c.failure=null;c.state=version===2?'review':'ready';}else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;c.state='trim'}else {c.failure=null;c.state='processing'}}
@@ -75,8 +81,17 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   });
   confirmButton.addEventListener('click',()=>{if(!working&&c.state==='review'&&c.previewLoaded){c.state='ready';c.failure=null;repaint()}});
   trimButton.addEventListener('click',async()=>{const start=Number(trimStart.value);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
+  async function remove(replace){
+   if(working||recovering||version!==2||!c.intent||!window.confirm(tr()[replace?'replaceConfirm':'deleteConfirm']))return;
+   clearTimeout(c.timer);working=true;c.failure=null;c.state='deleteBusy';frame.hidden=true;frame.removeAttribute('src');repaint();
+   try{const j=await api({action:'delete',version:2,id:c.intent.id,confirmed:true});if(j.id!==c.intent.id||j.state!=='deleted')throw Error('delete_pending');c.reset();c.direct=true;c.state='deleted';}
+   catch(e){c.state='delete_pending';c.failure=e?.message==='delete_reconciliation_required'?'delete_reconciliation_required':null}
+   finally{working=false;repaint();if(replace&&c.state==='deleted')file.focus()}
+  }
+  deleteButton.addEventListener('click',()=>remove(false));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover());
+  c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restored';draw()};
   send.addEventListener('click',async()=>{
-   if(working||!c.direct||c.state==='ready')return;
+   if(working||recovering||recoverFailed||!c.direct||c.state==='ready'||(c.intent&&!c.intent.uploadURL))return;
    const f=c.selected;if(!f||f.size<1||(version===2?(!supported.has(ext(f))||f.size>1000000000):(!['video/mp4','video/quicktime'].includes(f.type)||f.size>100000000))){c.state='invalid';draw();return}
    working=true;c.active=true;c.controller=new AbortController();c.failure=null;c.state='sending';repaint();
    try{
@@ -85,11 +100,11 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     c.transferred=true;c.state='processing';repaint();await checkStatus();
    }catch(e){const code=String(e?.message||'');c.failure=supportErrors.has(code)?code:null;if(!c.intent){if(safeStartErrors.has(code)){c.attempted=false;c.state='startBlocked'}else c.state='unknownStart'}else checkFailure(e)}finally{working=false;c.active=false;c.controller=null;repaint();poll()}
   });
-  check.addEventListener('click',async()=>{if(working||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll()}});
+  check.addEventListener('click',async()=>{if(working||recovering||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll()}});
   c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.attempted=false;c.failure=null;c.transferred=false;c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
- function refreshPending(){form.dataset.streamPending=String(cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
+ function refreshPending(){form.dataset.streamPending=String(recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
  function refresh(){
   document.body.dataset.streamMemberReady=String(enabled&&form.elements.round_code.value==='2027-01');
   for(const c of cards){
@@ -100,13 +115,20 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   }
   refreshPending();
  }
- form.addEventListener('change',event=>{if(event.target.name==='round_code')refresh()});
+ async function recover(){
+  if(!enabled||version!==2||form.elements.round_code.value!=='2027-01'||recovering)return;
+  const epoch=++recoveryEpoch;recovering=true;recoverFailed=false;cards.forEach(c=>c.draw());refreshPending();
+  try{const result=await api({action:'list',version:2,round_code:'2027-01'});if(epoch!==recoveryEpoch)return;if(!Array.isArray(result.items))throw Error('restore_failed');for(const r of result.items){const c=cards.find(x=>x.position===r.position);if(c&&!c.intent&&typeof r.id==='string')c.restore(r)}}
+  catch{if(epoch===recoveryEpoch)recoverFailed=true}finally{if(epoch===recoveryEpoch){recovering=false;refresh()}}
+ }
+ form.addEventListener('change',event=>{if(event.target.name==='round_code'){refresh();recover()}});
+
  form.addEventListener('reset',()=>{cards.forEach(c=>c.reset());refresh()});
  form.addEventListener('click',event=>{const b=event.target.closest('[data-demo-remove]');if(b){const p=Number(b.dataset.demoRemove);for(const c of cards.filter(v=>v.position>=p))c.reset();refresh()}});
  window.addEventListener('ghv:languagechange',refresh);
  return {
-  configure(value,accountId,requestedVersion=1){if(owner!==accountId||version!==requestedVersion){cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0])cards[0].direct=true}enabled=value===true;refresh()},
+  configure(value,accountId,requestedVersion=1){const changed=owner!==accountId||version!==requestedVersion||enabled!==(value===true);if(changed){recoveryEpoch++;recovering=false;recoverFailed=false;cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0])cards[0].direct=true}enabled=value===true;refresh();if(changed)recover()},
   receipts(){return cards.filter(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)).map(c=>{if(c.state!=='ready'||!c.intent)throw Error('stream_video_not_ready');return {position:c.position,intent_id:c.intent.id,...(version===2?{version:2}:{})}})},
-  clear(){enabled=false;owner=null;cards.forEach(c=>c.reset());refresh()}
+  clear(){recoveryEpoch++;recovering=false;recoverFailed=false;enabled=false;owner=null;cards.forEach(c=>c.reset());refresh()}
  };
 }

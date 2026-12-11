@@ -26,6 +26,8 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const r=await row(actor,id);if(!r)return fail('not_found');
   if(r.state==='ready')return {ok:true,id,state:'ready',durationSeconds:r.final_seconds};
   if(r.state==='source_ready')return {ok:true,id,state:'trim',durationSeconds:r.source_seconds};
+  if(r.state==='deleted')return {ok:true,id,state:'deleted'};
+  if(r.state==='invalid'&&r.next_check_at===-1)return fail('delete_pending');
   if(r.state==='invalid'){
    // Recover a specific explanation for previously invalidated originals, without reopening them.
    if(r.source_uid&&!r.clip_uid){const v=await provider.rawVideo(r.source_uid);if(v?.ok){const d=sourceDecision({expectedUid:r.source_uid,video:v.result});if(!d.ok&&['too_short','source_duration_limit','source_privacy_or_uid'].includes(d.error))return fail(d.error)}}
@@ -70,5 +72,26 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   if(!signed?.ok)return fail('preview_unavailable');
   return {ok:true,token:signed.token,kind:original?'original':'final',durationSeconds:original?r.source_seconds:r.final_seconds};
  }
- return {start,check,trim,preview};
+ // A durable invalid/-1 tombstone blocks receipts and new reservations while
+ // provider deletion is incomplete. No schema migration or release on ambiguity.
+ async function remove(actor,id){
+  const r=await row(actor,id);if(!r)return fail('not_found');
+  if(r.state==='deleted')return {ok:true,id,state:'deleted'};
+  if(!['source_issued','source_ready','clip_issued','ready','invalid'].includes(r.state)||!uidOK(r.source_uid)||(r.clip_uid&&!uidOK(r.clip_uid)))return fail('delete_reconciliation_required');
+  const claim=await db.prepare("UPDATE "+T+" SET state='invalid',next_check_at=-1 WHERE id=? AND account_id=? AND state=? AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=?)").bind(id,actor.id,r.state,id).run();
+  if(!changed(claim))return fail('delete_pending');
+  for(const uid of [r.clip_uid,r.source_uid].filter(Boolean)){
+   const result=await provider.deleteVideo(uid);if(!result?.ok)return fail('delete_pending');
+  }
+  const done=await db.prepare("UPDATE "+T+" SET state='deleted',next_check_at=0 WHERE id=? AND account_id=? AND state='invalid' AND next_check_at=-1 AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=?)").bind(id,actor.id,id).run();
+  if(!changed(done)){const latest=await row(actor,id);if(latest?.state!=='deleted')return fail('delete_pending')}
+  return {ok:true,id,state:'deleted'};
+ }
+ async function list(actor,round){
+  if(actor?.role!=='member'||!idOK(actor.id)||round!=='2027-01')return fail('not_available');
+  const rows=await db.prepare("SELECT id,position,state,next_check_at FROM "+T+" WHERE account_id=? AND round_code=? AND state!='deleted' ORDER BY position").bind(actor.id,round).all();
+  const items=[];for(const r of rows.results||[]){if(await authorizeSlot(actor,round,r.position))items.push({id:r.id,position:r.position,state:r.next_check_at===-1?'delete_pending':r.state})}
+  return {ok:true,items};
+ }
+ return {start,check,trim,preview,remove,list};
 }

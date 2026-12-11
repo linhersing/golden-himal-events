@@ -71,6 +71,8 @@ test('V2 separates 100% transfer from status failures, private preview and user 
   if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
   if(path==='stream-intake-test'){
    const b=route.request().postDataJSON();
+   if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});
+   if(b.action==='delete')return route.fulfill({json:{ok:true,id,state:'deleted'}});
    if(b.action==='start'){starts++;expect(b.version).toBe(2);return route.fulfill({json:{ok:true,id,uploadURL:upload}})}
    if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
    checks++;if(checks===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});
@@ -105,4 +107,5 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await expect(card.getByRole('status')).toContainText('影片上傳成功');
  await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
  expect(starts).toBe(1);expect(previews).toBe(1);
+ page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'刪除影片',exact:true}).click();await expect(card.getByRole('status')).toContainText('影片已刪除');await expect(card.locator('input[type=file]')).toBeEnabled();await expect(card.locator('.stream-percent')).toHaveText('0%');await expect(card.locator('iframe')).not.toBeVisible();
 });

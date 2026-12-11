@@ -30,6 +30,16 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    // Provider usage is not a substitute for durable pending-reservation accounting.
    return {ok:true,occupiedSeconds:Math.ceil(used*60),paidSeconds:Math.floor(limit*60),videoCount:Number.isSafeInteger(videoCount)&&videoCount>=0?videoCount:null};
   },
+  async deleteVideo(uid){
+   if(!validUid(uid))return failure('invalid_uid');
+   try{
+    const r=await fetcher(base+'/'+uid,{method:'DELETE',headers,redirect:'manual',cache:'no-store'});
+    if(r.status===204)return {ok:true};
+    if(r.status===200){const body=await r.text();if(!body.trim())return {ok:true};try{if(JSON.parse(body).success===true)return {ok:true}}catch{}}
+    if(r.status===404){const absent=await read('/'+uid);if(absent.reason==='provider_http_404')return {ok:true};}
+    return failure('delete_unconfirmed',true);
+   }catch{return failure('delete_unconfirmed',true)}
+  },
   async rawVideo(expectedUid){if(!validUid(expectedUid))return failure('invalid_uid');return read('/'+expectedUid);},
   async videoStatus(expectedUid){
    if(!validUid(expectedUid))return failure('invalid_uid');
