@@ -17,7 +17,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const now=clock(),id=newId();
   const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true});if(!reserve.ok)return reserve;
   const expiresAt=new Date((now+7200)*1000).toISOString();let r;
-  try{r=await provider.provisionTus({plan:{ok:true,uploadLength:file.bytes,reservationSeconds:390,expiresAt},reservationConfirmed:true,nowSeconds:now,originalV2:true})}catch{}
+  try{r=await provider.provisionTus({plan:{ok:true,uploadLength:file.bytes,reservationSeconds:390,expiresAt,displayName:'GHV-TEST-Demo'+b.position+'-'+id},reservationConfirmed:true,nowSeconds:now,originalV2:true})}catch{}
   if(!r?.ok||!uidOK(r.uid)||typeof r.uploadURL!=='string'){await db.prepare("UPDATE "+T+" SET state='source_ambiguous' WHERE id=? AND state='source_provisioning'").bind(id).run();return fail('provider_reconciliation_required')}
   if(!(await ledger.attachSource({accountId:actor.id,id,uid:r.uid})).ok)return fail('provider_reconciliation_required');
   return {ok:true,id,uploadURL:r.uploadURL,expiresAt};

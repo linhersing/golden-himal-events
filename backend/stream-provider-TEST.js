@@ -68,7 +68,8 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    if(reservationConfirmed!==true||plan?.ok!==true||plan.reservationSeconds!==(originalV2?V2.maxSourceSeconds+V2.maxFinalSeconds:P.maxSeconds)||!Number.isSafeInteger(plan.uploadLength)||plan.uploadLength<1||plan.uploadLength>maxBytes||!Number.isSafeInteger(nowSeconds))return failure('reservation_required');
    const expiry=Date.parse(plan.expiresAt);
    if(!Number.isFinite(expiry)||expiry<=nowSeconds*1000+120000||expiry>(nowSeconds+expirySeconds)*1000)return failure('invalid_expiry');
-   const metadata='maxDurationSeconds '+ascii64(maxSeconds)+',requiresignedurls,expiry '+ascii64(new Date(expiry).toISOString())+',allowedorigins '+ascii64('goldenhimalpalace.com');
+   const label=typeof plan.displayName==='string'&&/^GHV-TEST-Demo[1-5]-[A-Za-z0-9_-]{1,64}$/.test(plan.displayName)?',name '+ascii64(plan.displayName):'';
+   const metadata='maxDurationSeconds '+ascii64(maxSeconds)+',requiresignedurls,expiry '+ascii64(new Date(expiry).toISOString())+',allowedorigins '+ascii64('goldenhimalpalace.com')+label;
    try{
     const r=await fetcher(base+'?direct_user=true',{method:'POST',headers:{...headers,'Tus-Resumable':'1.0.0','Upload-Length':String(plan.uploadLength),'Upload-Metadata':metadata},redirect:'manual'});
     if(r.status!==201)return failure('provider_http_'+r.status,true);
