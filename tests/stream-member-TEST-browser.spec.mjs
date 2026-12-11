@@ -61,7 +61,7 @@ test('Stream member upload panel: synthetic provider, real browser UI, progress 
  await expect(page.locator('[name="demo_url"]')).toBeVisible();
 });
 
-test('V2 separates 100% transfer from status failures, private preview and user confirmation',async({page})=>{
+test('V2 verified upload is ready without optional private preview',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const account={id:'stream-v2-fixture',role:'member'},id='fixture-v2-intent',upload='https://upload.videodelivery.net/fixture-v2',previewURL='https://customer-fixture.cloudflarestream.com/aaa.bbb.ccc/iframe';
  let offset=0,checks=0,starts=0,previews=0;
@@ -74,7 +74,7 @@ test('V2 separates 100% transfer from status failures, private preview and user 
    if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});
    if(b.action==='delete')return route.fulfill({json:{ok:true,id,state:'deleted'}});
    if(b.action==='start'){starts++;expect(b.version).toBe(2);return route.fulfill({json:{ok:true,id,uploadURL:upload}})}
-   if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
+   if(b.action==='preview'){previews++;expect(b).toMatchObject({id,version:2});if(previews===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});return route.fulfill({json:{ok:true,id,kind:'final',previewURL,durationSeconds:75}})}
    checks++;if(checks===1)return route.fulfill({status:503,json:{ok:false,error:'temporary_unavailable'}});
    return route.fulfill({json:{ok:true,id,state:'ready',durationSeconds:75}});
   }
@@ -93,6 +93,8 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await page.locator('[data-entry-go="1"]').click();await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]');
  await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();
+ await expect(card.locator('a[href="mailto:goldenhimalpalace@gmail.com"]')).toBeVisible();
+ await expect(card.locator('a[href="tel:+9779801199996"]')).toBeVisible();
  expect((await card.getByRole('button',{name:/選擇我的影片/}).boundingBox()).height).toBeGreaterThanOrEqual(60);
  await card.locator('input[type=file]').setInputFiles({name:'test.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
  await card.getByRole('button',{name:'2. 開始上傳'}).click();
@@ -101,14 +103,26 @@ test('V2 separates 100% transfer from status failures, private preview and user 
  await expect(card.getByRole('button',{name:'繼續上傳'})).not.toBeVisible();
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
  await expect(card.getByRole('status')).toContainText('已通過系統驗證');
- await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','true');
- await expect(card.getByRole('button',{name:'確認這是我的影片'})).toBeDisabled();
- await card.getByRole('button',{name:'播放我上傳的影片'}).click();
- await expect(card.locator('iframe')).toHaveAttribute('src',previewURL);
- await card.getByRole('button',{name:'確認這是我的影片'}).click();
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+ await expect(card.getByRole('button',{name:'確認這是我的影片'})).toHaveCount(0);
+ await expect(card.locator('iframe')).toBeHidden();
+ expect(previews).toBe(0);
+ await page.locator('[data-lang="en"]').click();
+ await expect(card.getByRole('button',{name:'Preview video (optional)',exact:true})).toBeVisible();
+ await expect(card.getByRole('button',{name:'Confirm this is my video'})).toHaveCount(0);
+ await page.locator('[data-lang="ne"]').click();
+ await expect(card.getByRole('button',{name:'भिडियो हेर्नुहोस् (ऐच्छिक)',exact:true})).toBeVisible();
+ await page.locator('[data-lang="zh"]').click();
+ const preview=card.getByRole('button',{name:'預覽影片（選用）',exact:true});
+ await preview.click();
+ await expect(card.locator('.stream-review p')).toContainText('暫時無法預覽');
  await expect(card.getByRole('status')).toContainText('影片上傳成功');
  await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
- expect(starts).toBe(1);expect(previews).toBe(1);
+ await preview.click();
+ await expect(card.locator('iframe')).toHaveAttribute('src',previewURL);
+ await expect(card.getByRole('status')).toContainText('影片上傳成功');
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+ expect(starts).toBe(1);expect(previews).toBe(2);
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'刪除影片',exact:true}).click();await expect(card.getByRole('status')).toContainText('影片已刪除');await expect(card.locator('input[type=file]')).toBeEnabled();await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();await expect(card.locator('.stream-percent')).toHaveText('0%');await expect(card.locator('iframe')).not.toBeVisible();
  offset=0;await card.locator('input[type=file]').setInputFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});await card.getByRole('button',{name:'2. 開始上傳'}).click();await expect(card.getByRole('status')).toContainText('已通過系統驗證');expect(starts).toBe(2);
 });
@@ -195,10 +209,13 @@ test('short videos show a localized next step with no technical code',async({pag
  await page.locator('[data-lang="zh"]').click();
  const card=page.locator('[data-stream-position="1"]'),status=card.getByRole('status');
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
- await expect(status).toHaveText('影片不到 60 秒。請按「更換影片」，選擇一支 60–90 秒的演唱影片。');
+ await expect(status).toHaveText('謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！');
  await expect(card.getByRole('button',{name:'更換影片'})).toBeEnabled();
+ await expect(card.locator('a[href="mailto:goldenhimalpalace@gmail.com"]')).toBeVisible();
+ await expect(card.locator('a[href="tel:+9779801199996"]')).toBeVisible();
+ await expect(page.locator('#contact a[href="mailto:goldenhimalpalace@gmail.com"]')).toHaveCount(1);
  await card.screenshot({path:info.outputPath('short-video-notice-zh.png')});
- for(const [lang,expected] of [['en','Your video is shorter than 60 seconds. Tap “Replace video” and choose a 60–90-second performance.'],['ne','तपाईंको भिडियो ६० सेकेन्डभन्दा छोटो छ। “भिडियो बदल्नुहोस्” थिचेर ६०–९० सेकेन्डको गायन भिडियो छान्नुहोस्।']]){
+ for(const [lang,expected] of [['en','Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!'],['ne','आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!']]){
   await page.locator('[data-lang="'+lang+'"]').click();
   await expect(status).toHaveText(expected);
  }
@@ -208,5 +225,32 @@ test('short videos show a localized next step with no technical code',async({pag
  await expect(page.locator('#application-form')).toBeVisible();
  await page.locator('[data-entry-go="1"]').click();
  await card.getByRole('button',{name:'查詢影片狀態'}).click();
- await expect(status).toHaveText('找不到先前的影片。請按「更換影片」重新選擇檔案，或聯絡主辦方協助。');
+ await expect(status).toHaveText('很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！');
 });
+
+ test('V2 rejects an oversized local AVI immediately and lets the member reselect without losing form data',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ let starts=0;
+ await page.addInitScript(()=>{const size=Object.getOwnPropertyDescriptor(Blob.prototype,'size').get;Object.defineProperty(File.prototype,'size',{configurable:true,get(){return this.name==='too-big.avi'?1000000001:size.call(this)}})});
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop(),account={id:'size-fixture',role:'member'};
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){const b=route.request().postDataJSON();if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});if(b.action==='start')starts++;return route.fulfill({status:409,json:{ok:false,error:'not_available'}})}
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.goto('/member.html#register');await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]'),input=card.locator('input[type=file]'),title=page.locator('[name="song_title"]');
+ await title.fill('Keep this song');
+ await input.setInputFiles({name:'too-big.avi',mimeType:'video/x-msvideo',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('超過1 GB，尚未上傳');
+ await expect(card.getByRole('button',{name:/重新選擇影片/})).toBeEnabled();
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeHidden();
+ expect(starts).toBe(0);
+ await input.setInputFiles({name:'small.avi',mimeType:'video/x-msvideo',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeEnabled();
+ await expect(card.getByRole('status')).not.toContainText('超過1 GB');
+ await expect(title).toHaveValue('Keep this song');
+ expect(starts).toBe(0);
+ });

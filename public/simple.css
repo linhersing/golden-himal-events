@@ -2370,3 +2370,9 @@ html[lang^="zh"] .ghv-date-hint span[lang="zh"],html[lang^="ne"] .ghv-date-hint 
 /* Keep the collapsed roster search and filter on the same row; expanded filters remain full-width. */
 body[data-page="back"] #organizer-roster-panel .organizer-toolbar>.roster-field{grid-column:1;grid-row:1;min-width:0}
 body[data-page="back"] #organizer-roster-panel .organizer-filter-panel:not([open]){grid-column:2;grid-row:1;align-self:end;margin:0}
+
+/* Keep contact links readable even on narrow phones. */
+.ghv-contact-call{min-width:0;max-width:100%;box-sizing:border-box}
+.ghv-contact-call[href^="mailto:"] .ghv-contact-phone{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+body[data-page="member"] .helper-banner,body[data-page="member"] .helper-banner a,body[data-page="member"] .stream-member-hint,body[data-page="member"] .stream-member-hint a{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#organizer-inquiry-reminder{min-width:0;overflow-wrap:anywhere}
