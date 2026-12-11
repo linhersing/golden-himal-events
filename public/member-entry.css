@@ -11,12 +11,11 @@
 .entry-stage-actions>.field-hint{flex-basis:100%}
 .entry-video-brief,.entry-privacy-reminder{padding:.65rem .8rem;background:#f8efdc;border-left:3px solid #99754a;border-radius:8px;line-height:1.55}
 .entry-disclosure{padding:.4rem .8rem;border:1px solid #e3d5be;border-radius:10px;background:#fffaf0;min-width:0}
-.entry-disclosure summary,.entry-platform-options summary{display:list-item;min-height:44px;padding:.65rem .1rem;cursor:pointer;font-weight:700;line-height:1.5}
+.entry-disclosure summary{display:list-item;min-height:44px;padding:.65rem .1rem;cursor:pointer;font-weight:700;line-height:1.5}
 .entry-stage .phone-video-guide-link{width:fit-content}
-.entry-platform-options{min-width:0;margin:.15rem 0}
 .entry-stage .video-platform-picker{margin:0}
 .entry-stage .video-platform-open[hidden],.entry-stage .video-platform-status[hidden]{display:none}
-.entry-steps button:focus-visible,.entry-disclosure summary:focus-visible,.entry-platform-options summary:focus-visible{outline:2px solid #905f29;outline-offset:2px}
+.entry-steps button:focus-visible,.entry-disclosure summary:focus-visible{outline:2px solid #905f29;outline-offset:2px}
 body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;margin:.4rem 0 .6rem;border:0;border-radius:0;background:none;box-shadow:none}
 #new-application-callout .section-eyebrow,#new-application-title,#new-application-callout [data-l=startHelp]{display:none}
 #new-application-callout .btn-apply{min-height:44px;width:auto;padding:.45rem .9rem;box-shadow:none;background:#fffaf0;color:#5c3c2e;border-color:#c9b48d}
@@ -32,4 +31,4 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 .entry-stage .phone-video-guide-link{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;padding:.75rem 1rem;border:1px solid #a3804b;border-radius:10px;background:#fffaf0;color:#573824;font-size:1rem;font-weight:700;line-height:1.5;text-align:center}
 .entry-stage .video-platform-open:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .75rem;border:1px solid #ac936e;border-radius:8px;font-weight:700;text-align:center}
 .entry-stage-actions>.btn{min-height:48px}
-@media(max-width:560px){.entry-stage{gap:1rem}.entry-stage-actions>.btn-primary{flex:2 1 130px}.entry-stage .entry-disclosure summary,.entry-stage .entry-platform-options summary{font-size:.95rem}.entry-steps button{min-height:48px}}
+@media(max-width:560px){.entry-stage{gap:1rem}.entry-stage-actions>.btn-primary{flex:2 1 130px}.entry-stage .entry-disclosure summary{font-size:.95rem}.entry-steps button{min-height:48px}}

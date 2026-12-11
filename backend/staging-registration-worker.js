@@ -264,11 +264,12 @@ export default {
     if(pathname==='/api/staging/ci-read')return handleCiFixtureRead(request,env);
     if(pathname==='/api/staging/registration-test')return handleSampleRegistration(request,env);
     if(pathname.startsWith('/api/'))return failure('not_found',404);
-    const memberChallenge=['/member','/member.html'].includes(pathname)&&
+    const memberPage=['/member','/member.html'].includes(pathname);
+    const memberChallenge=memberPage&&
       (env.STAGING_PUBLIC_SIGNUP_ENABLED==='true'||env.STAGING_PASSWORD_SIGNUP_ENABLED==='true');
     const staffChallenge=['/backoffice','/backoffice.html'].includes(pathname)&&env.STAGING_STAFF_TURNSTILE_REQUIRED==='true';
     const streamChallenge=['/member','/member.html'].includes(pathname)&&env.STAGING_STREAM_INTAKE_TEST_ENABLED==='true'&&env.STAGING_STREAM_REGISTRATION_TEST_ENABLED==='true';
-    if(!memberChallenge&&!staffChallenge&&!streamChallenge)
+    if(!memberPage&&!staffChallenge&&!streamChallenge)
       return env.ASSETS.fetch(request);
     // The asset ETag identifies the HTML, not the flag-dependent CSP.
     const headers=new Headers(request.headers);
@@ -288,6 +289,11 @@ export default {
       const origin='https://'+env.STAGING_STREAM_PLAYER_HOST;
       if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+origin+';');
       else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src "+origin+";");
+    }
+    // External media frames only on the member page, with fixed provider origins. Never widen script/connect sources.
+    if(memberPage){const videoOrigins='https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com';
+      if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+videoOrigins+';');
+      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src 'self' "+videoOrigins+";");
     }
     response.headers.set('Content-Security-Policy',nextPolicy);
     return response;

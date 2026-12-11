@@ -3,77 +3,81 @@ async function form(page){
  await page.route('**/video-link-harness',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/video-platforms.css"></head><body><form id="application-form"><label>Video link<input name="demo_url" type="url" required></label><fieldset data-demo-slot="2"><label>Demo 2<input name="demo_2_url" type="url"></label></fieldset></form><script type="module" src="/video-platforms.js"></script></body></html>'}));
  await page.goto('/video-link-harness');
 }
-test('each work offers temporary link sources without adding registration payload fields',async({page})=>{
- await form(page);await expect(page.locator('.video-platform-source')).toHaveCount(2);
- const source=page.locator('.video-platform-source').first();
- await expect(source.locator('option')).toHaveCount(6);
- for(const name of ['YouTube','TikTok','Facebook','Instagram'])await expect(source).toContainText(name);
- await expect(source.locator('option[value=drive]')).toHaveCount(0);await expect(source).not.toContainText('Google Drive');
- await page.locator('[name=demo_url]').fill('https://vm.tiktok.com/ABC/');await expect(source).toHaveValue('tiktok');
- const saved=await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));assertPayload(saved);
+test('the share link is the only submitted video field',async({page})=>{
+ await form(page);
+ await expect(page.locator('form select')).toHaveCount(0);
+ await expect(page.locator('.video-platform-picker')).toHaveCount(2);
+ const url='https://vm.tiktok.com/ABC/';
+ await page.locator('[name=demo_url]').fill(url);
+ expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)))).toEqual({demo_url:url,demo_2_url:''});
 });
-function assertPayload(value){expect(Object.keys(value).sort()).toEqual(['demo_2_url','demo_url']);expect(value.demo_url).toBe('https://vm.tiktok.com/ABC/');}
-test('open link is enabled only for safe HTTPS; recognition is not a playback certificate',async({page})=>{
- await form(page);const input=page.locator('[name=demo_url]'),open=page.locator('.video-platform-open').first();
- await input.fill('javascript:alert(1)');await expect(open).not.toHaveAttribute('href');
- await input.fill('https://www.facebook.com/reel/123');await expect(open).toHaveAttribute('href','https://www.facebook.com/reel/123');
- await expect(open).toHaveAttribute('rel','noopener noreferrer');await expect(open).toHaveAttribute('target','_blank');
+
+test('the original link opens safely without certifying playback',async({page})=>{
+ await form(page);
+ const input=page.locator('[name=demo_url]'),open=page.locator('.video-platform-open').first();
+ await input.fill('javascript:alert(1)');
+ await expect(open).toBeHidden();
+ await expect(open).not.toHaveAttribute('href');
+ await input.fill('https://www.facebook.com/share/v/ABC/');
+ await expect(open).toHaveAttribute('href','https://www.facebook.com/share/v/ABC/');
+ await expect(open).toHaveAttribute('rel','noopener noreferrer');
+ await expect(open).toHaveAttribute('target','_blank');
  await expect(page.locator('.video-platform-status').first()).toContainText('not checked');
  await expect(page.locator('.video-platform-help').first()).toContainText('sign-in');
 });
-test('new edit slots, language changes and mobile width remain usable',async({page})=>{
+
+test('new entry and member edit slots use the same clear link instructions',async({page})=>{
  await page.setViewportSize({width:320,height:800});await form(page);
- await page.evaluate(()=>{const label=document.createElement('label');label.innerHTML='Extra<input type="url" name="demo_3_url">';document.querySelector('form').append(label);const panel=document.createElement('div');panel.id='member-edit-panel';panel.innerHTML='<label>Edit song<input type="url" name="demo_edit_2_demo_url"></label>';document.body.append(panel)});
- await expect(page.locator('.video-platform-source')).toHaveCount(4);
- for(const [lang,word] of [['zh-Hant','影片平台'],['ne','भिडियो प्लेटफर्म'],['en','Video platform']]){
-  await page.evaluate(lang=>{document.documentElement.lang=lang;window.dispatchEvent(new Event('ghv:languagechange'))},lang);
-  await expect(page.locator('.video-platform-label').first()).toContainText(word);
+ await page.evaluate(()=>{
+  const label=document.createElement('label');label.innerHTML='Extra<input type="url" name="demo_3_url">';document.querySelector('form').append(label);
+  const panel=document.createElement('div');panel.id='member-edit-panel';panel.innerHTML='<label>Edit song<input type="url" name="demo_edit_2_demo_url"></label>';document.body.append(panel);
+ });
+ await expect(page.locator('.video-platform-picker')).toHaveCount(4);
+ const original=page.locator('#member-edit-panel .video-platform-open');
+ await page.locator('[name=demo_edit_2_demo_url]').fill('https://vimeo.com/123?h=keep');
+ await expect(original).toHaveAttribute('href','https://vimeo.com/123?h=keep');
+ for(const [lang,word] of [['zh-Hant','開啟影片試播'],['ne','भिडियो खोलेर चलाउनुहोस्'],['en','Open video to test playback']]){
+  await page.evaluate(value=>{document.documentElement.lang=value},lang);
+  await expect(original).toHaveText(word);
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
 });
-test('disabled extra slots and reset never retain a stale open link or observer loop',async({page})=>{
- await form(page);const field=page.locator('fieldset'),input=field.locator('input'),source=field.locator('select');
- await input.fill('https://drive.google.com/file/d/TEST/view');
- await field.evaluate(el=>el.disabled=true);await expect(source).toBeDisabled();
- await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');
- await field.evaluate(el=>el.disabled=false);await expect(source).toBeEnabled();
- await expect(field.locator('.video-platform-open')).toHaveAttribute('href','https://drive.google.com/file/d/TEST/view');
- await page.locator('form').evaluate(el=>el.reset());await expect(field.locator('.video-platform-open')).not.toHaveAttribute('href');await expect(source).toHaveValue('auto');
-});
 
-test('Instagram is recognized, guidance is translated, URL remains exact and playback is not certified',async({page})=>{
- await form(page);const input=page.locator('[name=demo_url]'),source=page.locator('.video-platform-source').first(),open=page.locator('.video-platform-open').first();
- const url='https://www.instagram.com/reel/ABC/?igsh=example';await input.fill(url);await expect(source).toHaveValue('instagram');await expect(open).toHaveAttribute('href',url);await expect(page.locator('.video-platform-help').first()).toContainText('YouTube Unlisted');await expect(page.locator('.video-platform-status').first()).toContainText('not checked');
- for(const [lang,word] of [['zh-Hant','個人首頁'],['ne','प्रोफाइल'],['en','not your profile']]){await page.evaluate(lang=>{document.documentElement.lang=lang;window.dispatchEvent(new Event('ghv:languagechange'))},lang);await expect(page.locator('.video-platform-help').first()).toContainText(word)}
- expect(await page.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)).demo_url)).toBe(url);
- await input.fill('https://instagram.com.evil.net/reel/ABC/');await expect(source).toHaveValue('other');await input.fill('');await expect(source).toHaveValue('auto');await expect(open).not.toHaveAttribute('href');
-});
-
-test('other video platforms keep the exact share link and show viewing instructions in each language',async({page})=>{
- await page.setViewportSize({width:320,height:800});
+test('hidden and disabled slots remove stale frames and links; reset clears the preview',async({page})=>{
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<p>Provider fixture</p>'}));
  await form(page);
- const input=page.locator('[name=demo_url]');
- const source=page.locator('.video-platform-source').first();
- const access=page.locator('.video-platform-access').first();
- const open=page.locator('.video-platform-open').first();
- await expect(access).toContainText('Anyone with the link');
- const urls=['https://vimeo.com/12345?h=share-fixture','https://www.dropbox.com/scl/fi/fixture/song.mp4?rlkey=share-fixture&dl=0','https://1drv.ms/v/s!fixture'];
- for(const url of urls){
+ const field=page.locator('fieldset'),input=field.locator('input'),frame=field.locator('iframe'),open=field.locator('.video-platform-open');
+ const url='https://youtu.be/M7lc1UVf-VE';
+ await input.fill(url);
+ await expect(frame).toBeVisible();
+ await field.evaluate(el=>el.disabled=true);
+ await expect(frame).toBeHidden();
+ await expect(frame).not.toHaveAttribute('src');
+ await expect(open).not.toHaveAttribute('href');
+ await field.evaluate(el=>el.disabled=false);
+ await expect(open).toHaveAttribute('href',url);
+ await field.evaluate(el=>el.hidden=true);
+ await expect(frame).not.toHaveAttribute('src');
+ await field.evaluate(el=>el.hidden=false);
+ await expect(frame).toBeVisible();
+ await page.locator('form').evaluate(el=>el.reset());
+ await expect(frame).not.toHaveAttribute('src');
+ await expect(open).not.toHaveAttribute('href');
+});
+
+test('other providers keep the exact share link and explain playback in three languages',async({page})=>{
+ await page.setViewportSize({width:320,height:800});await form(page);
+ const input=page.locator('[name=demo_url]'),access=page.locator('.video-platform-access').first(),open=page.locator('.video-platform-open').first();
+ for(const url of ['https://vimeo.com/12345?h=share-fixture','https://www.dropbox.com/scl/fi/fixture/song.mp4?rlkey=share-fixture&dl=0','https://1drv.ms/v/s!fixture']){
   await input.fill(url);
-  await expect(source).toHaveValue('other');
   await expect(open).toHaveAttribute('href',url);
+  await expect(page.locator('.video-link-frame').first()).toBeHidden();
   expect(await page.locator('form').evaluate(f=>new FormData(f).get('demo_url'))).toBe(url);
  }
  await expect(page.locator('.video-platform-help').first()).toContainText('Vimeo');
- for(const [lang,option,permission,button] of [
-  ['zh-Hant','其他影片平台','無痕視窗','開啟影片試播'],
-  ['ne','अन्य भिडियो प्लेटफर्म','पासवर्ड','भिडियो खोलेर चलाउनुहोस्'],
-  ['en','Another video platform','without signing in','Open video to test playback']
- ]){
-  await page.evaluate(lang=>{document.documentElement.lang=lang},lang);
-  await expect(source.locator('option[value=other]')).toHaveText(option);
+ for(const [lang,permission] of [['zh-Hant','無痕視窗'],['ne','पासवर्ड'],['en','without signing in']]){
+  await page.evaluate(value=>{document.documentElement.lang=value},lang);
   await expect(access).toContainText(permission);
-  await expect(open).toHaveText(button);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  }
 });
@@ -110,4 +114,37 @@ test('contestants can read and reopen the phone submission guide before signing 
  await jump.click();
  await expect(page).toHaveURL(/#phone-video-guide$/);
  await expect(steps.first()).toBeVisible();
+});
+
+test('pasting a supported URL shows a preview without a platform choice or required playback',async({page})=>{
+ await page.setViewportSize({width:320,height:870});
+ await page.route(/https:\/\/www\.(instagram\.com|youtube-nocookie\.com|tiktok\.com|facebook\.com)\//,r=>r.fulfill({contentType:'text/html',body:'<p>Provider fixture</p>'}));
+ await form(page);
+ const input=page.locator('[name=demo_url]'),box=page.locator('.video-platform-picker').first(),frame=box.locator('iframe');
+ await expect(box).toBeHidden();
+ const url='https://www.instagram.com/reel/ABC_123/?igsh=sample';
+ await input.fill(url);
+ await expect(frame).toBeVisible();
+ await expect(frame).toHaveAttribute('src','https://www.instagram.com/reel/ABC_123/embed/');
+ await expect(box.locator('.video-platform-open')).toHaveAttribute('href',url);
+ await expect(box.getByRole('status')).toContainText('not checked');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ for(const [lang,heading] of [['zh-Hant','影片預覽（選用）'],['ne','भिडियो पूर्वावलोकन (ऐच्छिक)'],['en','Video preview (optional)']]){
+  await page.evaluate(value=>{document.documentElement.lang=value},lang);
+  await expect(frame).toHaveAttribute('title',heading);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ }
+ await input.fill('https://youtu.be/M7lc1UVf-VE');
+ await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/M7lc1UVf-VE');
+ await input.fill('https://www.tiktok.com/@fictional/video/123456789');
+ await expect(frame).toHaveAttribute('src','https://www.tiktok.com/player/v1/123456789?autoplay=0');
+ await input.fill('https://vm.tiktok.com/ABC/');
+ await expect(frame).toBeHidden();
+ await expect(frame).not.toHaveAttribute('src');
+ await expect(box).toContainText('still submit');
+ expect(await page.locator('form').evaluate(f=>f.checkValidity())).toBe(true);
+ await input.fill('https://instagram.com.evil.net/reel/ABC/');
+ await expect(frame).not.toHaveAttribute('src');
+ await input.fill('');
+ await expect(box).toBeHidden();
 });

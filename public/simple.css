@@ -2341,18 +2341,17 @@ body[data-page="member"] .entry-disclosure>summary,
 body[data-page="member"] .phone-video-guide>summary,
 body[data-page="member"] .audition-technical>summary,
 body[data-page="member"] .entrant-profile-more>summary,
-body[data-page="member"] .entry-platform-options>summary,
 body[data-page="member"] .password-legacy>summary{
  list-style:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:48px;padding:10px 12px;border:1px solid #b08b58;border-radius:9px;background:#fffaf1;color:#4d3324;cursor:pointer;font-weight:700;box-shadow:0 2px 3px #4d33241a;
 }
 body[data-page="member"] details>summary::-webkit-details-marker{display:none}
 body[data-page="member"] details>summary::marker{content:""}
-body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"Show details";display:inline-block;border:1px solid currentColor;border-radius:6px;padding:4px 8px;font-size:.85em;font-weight:700;white-space:normal}
-body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"Hide details"}
-html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"點此查看"}
-html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"收起內容"}
-html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)>summary::after{content:"विवरण हेर्नुहोस्"}
-html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.entry-platform-options,.password-legacy)[open]>summary::after{content:"विवरण बन्द गर्नुहोस्"}
+body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)>summary::after{content:"Show details";display:inline-block;border:1px solid currentColor;border-radius:6px;padding:4px 8px;font-size:.85em;font-weight:700;white-space:normal}
+body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)[open]>summary::after{content:"Hide details"}
+html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)>summary::after{content:"點此查看"}
+html[lang^="zh"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)[open]>summary::after{content:"收起內容"}
+html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)>summary::after{content:"विवरण हेर्नुहोस्"}
+html[lang^="ne"] body[data-page="member"] :is(.entry-disclosure,.phone-video-guide,.audition-technical,.entrant-profile-more,.password-legacy)[open]>summary::after{content:"विवरण बन्द गर्नुहोस्"}
 body[data-page="member"] details>summary:focus-visible{outline:3px solid #9b6d31;outline-offset:3px}
 .ghv-draft-panel button[hidden]{display:none!important}
 .ghv-draft-panel{margin-top:8px}
