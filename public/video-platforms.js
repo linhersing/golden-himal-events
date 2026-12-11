@@ -34,14 +34,14 @@ export function videoPlatform(value){
   return null;
  }
 const previewCopy={
- en:{title:'Video preview (optional)',hint:'Preview is provided by the original platform. If it does not play here, open the original video and check that judges can watch without signing in. Preview is not required to submit.',fallback:'This link cannot be previewed here. Open the original video to check playback. You can still submit a valid link.'},
- zh:{title:'影片預覽（選用）',hint:'播放器由原影片平台提供。若無法在此播放，請開啟原影片，確認評審不須登入即可觀看。不預覽也可送出報名。',fallback:'這個連結暫不支援站內預覽，請開啟原影片試播；有效連結仍可送出報名。'},
- ne:{title:'भिडियो पूर्वावलोकन (ऐच्छिक)',hint:'प्लेयर मूल प्लेटफर्मबाट आउँछ। यहाँ नचले मूल भिडियो खोलेर निर्णायकले लगइन बिना हेर्न सक्छन् कि जाँच्नुहोस्। दर्ताका लागि पूर्वावलोकन अनिवार्य छैन।',fallback:'यो लिङ्क यहाँ हेर्न मिल्दैन। मूल भिडियो खोलेर जाँच्नुहोस्। मान्य लिङ्क दर्तामा पठाउन सक्नुहुन्छ।'}
+ en:{title:'Video preview (optional)',hint:'Preview is provided by the original platform. If it does not play here, open the original video and check that judges can watch without signing in. Preview is not required to submit.',fallback:'This link cannot be previewed here. Open the original video to check playback. Confirm a valid link before submitting.'},
+ zh:{title:'影片預覽（選用）',hint:'播放器由原影片平台提供。若無法在此播放，請開啟原影片，確認評審不須登入即可觀看。不預覽也可送出報名。',fallback:'這個連結暫不支援站內預覽，請開啟原影片試播；確認有效連結後即可送出報名。'},
+ ne:{title:'भिडियो पूर्वावलोकन (ऐच्छिक)',hint:'प्लेयर मूल प्लेटफर्मबाट आउँछ। यहाँ नचले मूल भिडियो खोलेर निर्णायकले लगइन बिना हेर्न सक्छन् कि जाँच्नुहोस्। दर्ताका लागि पूर्वावलोकन अनिवार्य छैन।',fallback:'यो लिङ्क यहाँ हेर्न मिल्दैन। मूल भिडियो खोलेर जाँच्नुहोस्। मान्य लिङ्क पुष्टि गरेपछि दर्ता पठाउन सक्नुहुन्छ।'}
 };
 const confirmationCopy={
- en:{action:'Confirm this video link (optional)',done:'Video link confirmed',hint:'Confirm that you want to use this link. You can also continue without pressing confirm.',status:'Video link confirmed for this form. You can continue registration; playback not checked.'},
- zh:{action:'確認使用此影片連結（選用）',done:'已確認影片連結',hint:'確認要使用這個連結即可。未按確認也可繼續報名。',status:'已確認使用此影片連結，可以繼續報名；尚未驗證實際播放。'},
- ne:{action:'यो भिडियो लिङ्क पुष्टि गर्नुहोस् (ऐच्छिक)',done:'भिडियो लिङ्क पुष्टि भयो',hint:'यो लिङ्क प्रयोग गर्न चाहनुहुन्छ भने पुष्टि गर्नुहोस्। पुष्टि नगरी पनि दर्ता जारी राख्न सक्नुहुन्छ।',status:'यस फारामका लागि भिडियो लिङ्क पुष्टि भयो। दर्ता जारी राख्न सक्नुहुन्छ; भिडियो चलेको जाँचिएको छैन।'}
+ en:{action:'Confirm this video link',done:'Video link confirmed',hint:'Confirm this link before continuing registration.',status:'Video link confirmed for this form. You can continue registration; playback not checked.'},
+ zh:{action:'確認使用此影片連結',done:'已確認影片連結',hint:'請先確認要使用這個連結，再繼續報名。',status:'已確認使用此影片連結，可以繼續報名；尚未驗證實際播放。'},
+ ne:{action:'यो भिडियो लिङ्क पुष्टि गर्नुहोस्',done:'भिडियो लिङ्क पुष्टि भयो',hint:'दर्ता जारी राख्न यो भिडियो लिङ्क पुष्टि गर्नुहोस्।',status:'यस फारामका लागि भिडियो लिङ्क पुष्टि भयो। दर्ता जारी राख्न सक्नुहुन्छ; भिडियो चलेको जाँचिएको छैन।'}
 };
 const copy={
  en:{open:'Open video to test playback',
@@ -81,8 +81,13 @@ if(typeof document!=='undefined'){
 
  function update(s){
   const lang=language(),t=copy[lang],pc=previewCopy[lang],cc=confirmationCopy[lang],value=s.input.value.trim();
-  if(s.confirmedValue!==value)s.confirmedValue=null;
-  const disabled=s.input.matches(':disabled')||!!s.input.closest('[hidden]');
+  const inactive=s.input.matches(':disabled')||!!s.input.closest('label[hidden],fieldset[hidden]');
+  if(s.confirmedValue!==value||inactive)s.confirmedValue=null;
+  // Hiding the wizard step is not the same as deselecting a video source.
+  const needsConfirmation=s.input.form?.id==='application-form'&&!inactive&&!!value&&!!videoPlatform(value)&&s.confirmedValue!==value;
+  const position=s.input.name==='demo_url'?1:Number(s.input.name.match(/^demo_(\d+)_url$/)?.[1]||1);
+  s.input.setCustomValidity(needsConfirmation?({en:'Please confirm the video link for Demo '+position+'.',zh:'請先確認第 '+position+' 部影片的連結。',ne:'कृपया भिडियो '+position+' को लिङ्क पुष्टि गर्नुहोस्।'}[lang]):'');
+  const disabled=inactive||!!s.input.closest('[hidden]');
   const platform=disabled?null:videoPlatform(value);
   const spec=platform?videoPreview(value):null;
   hide(s.box,disabled||!value);
@@ -146,6 +151,9 @@ if(typeof document!=='undefined'){
   for(const state of states)if(!state.input.isConnected){state.box.remove();states.delete(state)}
  }
  const refresh=()=>{for(const s of states)update(s)};
+ // Programmatic draft recovery or a direct/link mode switch must also be checked before wizard validation.
+ document.addEventListener('click',event=>{if(event.target.closest('[data-entry-next],button[type=submit],[data-entry-go]'))refresh()},true);
+ document.addEventListener('submit',refresh,true);
  new MutationObserver(records=>{
   if(records.some(r=>r.type==='attributes'))refresh();
   if(!scheduled){scheduled=true;queueMicrotask(scan)}
