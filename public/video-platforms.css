@@ -44,3 +44,141 @@ body[data-page=member] #application-form .demo-work-card .stream-choice[data-sel
 body[data-page=member] #application-form .demo-work-summary-status{display:block;font-size:.85rem;font-weight:500;color:#645647;margin:.2rem 0 0;overflow-wrap:anywhere}
 body[data-page=member] #application-form #demo-add{width:100%;min-height:48px}
 @media(max-width:600px){body[data-page=member] #application-form .demo-work-body{grid-template-columns:minmax(0,1fr);padding:.6rem}.demo-work-card .stream-review{padding:.5rem}}
+
+/* 2026-12-12 Mobile Song & Video UX */
+@media (max-width: 767px) {
+
+  /* 手機版歌曲與影片區：單欄排列 */
+  #application-form #entry-stage-1 {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    font-size: 18px;
+    line-height: 1.65;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+
+  /* 第一至第五部影片維持相同寬度 */
+  #entry-stage-1 .demo-multi,
+  #entry-stage-1 .demo-extra-list,
+  #entry-stage-1 .demo-extra-card,
+  #entry-stage-1 .demo-work-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+    grid-column: 1 / -1;
+  }
+
+  /* 移除重複的外層框框與縮排 */
+  #application-form #entry-stage-1 .demo-multi,
+  #application-form #entry-stage-1 .demo-extra-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* 影片卡片內部 */
+  #application-form #entry-stage-1 .demo-work-body {
+    padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* 放大區塊標題 */
+  #entry-stage-1 .entry-stage-title,
+  #entry-stage-1 .demo-multi-heading h3 {
+    font-size: 24px;
+    line-height: 1.4;
+  }
+
+  #application-form #entry-stage-1 .demo-work-card > summary {
+    font-size: 22px;
+    font-weight: 700;
+    min-height: 56px;
+    padding: 14px 12px;
+  }
+
+  /* 放大歌曲名稱及欄位文字 */
+  #application-form #entry-stage-1 label {
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  #entry-stage-1 p,
+  #entry-stage-1 .stream-choice-copy strong {
+    font-size: 18px;
+    line-height: 1.65;
+  }
+
+  /* 提示文字也必須清楚 */
+  #application-form #entry-stage-1 .field-hint,
+  #application-form #entry-stage-1 .demo-work-summary-status,
+  #entry-stage-1 small,
+  #entry-stage-1 .stream-member-hint,
+  #entry-stage-1 .stream-choice-copy > span,
+  #entry-stage-1 .stream-picked-name {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* 放大輸入欄位 */
+  #application-form #entry-stage-1 input[type="text"],
+  #application-form #entry-stage-1 input[type="url"],
+  #application-form #entry-stage-1 input[type="number"],
+  #application-form #entry-stage-1 select {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    font-size: 18px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  /* 放大操作按鈕 */
+  #application-form #entry-stage-1 button,
+  #application-form #entry-stage-1 .btn {
+    font-size: 18px;
+    min-height: 56px;
+    max-width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 手機版上傳方式垂直排列 */
+  #entry-stage-1 .stream-member-card .stream-methods {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  /* 增加影片按鈕 */
+  #application-form #entry-stage-1 #demo-add {
+    width: 100%;
+    min-height: 60px;
+    font-size: 20px;
+    margin-top: 16px;
+  }
+}
+
+/* Mobile layout supplement */
+@media (max-width: 767px) {
+  #application-form #entry-stage-1 {
+    grid-column: 1 / -1;
+  }
+
+  #application-form #entry-stage-1 input:not([type]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    font-size: 18px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+}
