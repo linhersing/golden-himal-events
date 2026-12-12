@@ -121,7 +121,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    catch(e){c.state='delete_pending';c.failure=e?.message==='delete_reconciliation_required'?'delete_reconciliation_required':null}
    finally{working=false;repaint();if(replace&&c.state==='deleted')pickButton.focus()}
   }
-  deleteButton.addEventListener('click',()=>remove(false));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover());
+  deleteButton.addEventListener('click',()=>remove(false));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover({focusRecovered:true}));
   c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restoredWaiting';draw();poll()};
   send.addEventListener('click',async()=>{
    if(working||recovering||recoverFailed||!c.direct||c.state==='ready'||(c.intent&&!c.intent.uploadURL))return;
@@ -148,9 +148,9 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   }
   refreshPending();
  }
- async function recover(){
+ async function recover({focusRecovered=false}={}){
   if(!enabled||version!==2||form.elements.round_code.value!=='2027-01'||recovering||working)return;
-  const epoch=++recoveryEpoch;recovering=true;recoverFailed=false;cards.forEach(c=>c.draw());refreshPending();
+  const epoch=++recoveryEpoch,restoredPositions=[];recovering=true;recoverFailed=false;cards.forEach(c=>c.draw());refreshPending();
   try{
    const result=await api({action:'list',version:2,round_code:'2027-01'});
    if(epoch!==recoveryEpoch||form.elements.round_code.value!=='2027-01')return;
@@ -159,14 +159,14 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    revealThrough(Math.max(1,...cards.filter(c=>typeof drafts.get(c.position)?.id==='string').map(c=>c.position)));
    for(const c of cards){
     const draft=drafts.get(c.position);
-    if(!c.intent&&typeof draft?.id==='string')c.restore(draft);
+    if(!c.intent&&typeof draft?.id==='string'){c.restore(draft);restoredPositions.push(c.position)}
     else if(!draft&&c.state==='unknownStart'){
      // A fresh start still goes through the server's one-reservation-per-slot guard.
      c.attempted=false;c.failure=null;c.state='idle';
     }
    }
   }
-  catch{if(epoch===recoveryEpoch)recoverFailed=true}finally{if(epoch===recoveryEpoch){recovering=false;refresh()}}
+  catch{if(epoch===recoveryEpoch)recoverFailed=true}finally{if(epoch===recoveryEpoch){recovering=false;refresh();if(focusRecovered&&!recoverFailed&&restoredPositions.length)form.dispatchEvent(new CustomEvent('ghv:video-recovered',{detail:{positions:restoredPositions}}))}}
  }
  form.addEventListener('change',event=>{if(event.target.name==='round_code'){refresh();recover()}});
 

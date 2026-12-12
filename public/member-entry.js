@@ -54,6 +54,15 @@ if(works.length){
   }
   queueMicrotask(summarizeWorks);
  });
+ form.addEventListener('ghv:video-recovered',event=>{
+  const restored=works.filter(work=>event.detail.positions.includes(Number(work.dataset.workPosition))&&!work.closest('[hidden]'));
+  if(current!==1||!restored.length)return;
+  const target=restored.find(work=>work.open)||restored[0];
+  const changed=!target.open;
+  openWork(target);
+  if(changed){target.querySelector('summary')?.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
+  summarizeWorks();
+ });
  form.addEventListener('reset',()=>queueMicrotask(()=>{openWork(works[0]);summarizeWorks()}));
  new MutationObserver(summarizeWorks).observe(form,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state','data-confirmed','hidden','disabled']});
  window.addEventListener('ghv:languagechange',summarizeWorks);

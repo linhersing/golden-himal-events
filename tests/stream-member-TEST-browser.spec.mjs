@@ -174,10 +174,21 @@ for(const draftPosition of [0,1,2])test('V2 recovers a lost start response in sl
  await card.getByRole('button',{name:'重新載入我的影片'}).click();
  if(draftPosition){
   const recovered=page.locator('[data-stream-position="'+draftPosition+'"]');
+  const recoveredWork=page.locator('.demo-work-card[data-work-position="'+draftPosition+'"]');
+  await expect(recoveredWork).toHaveJSProperty('open',true);
   await expect(recovered.getByRole('button',{name:'更換影片'})).toBeEnabled();
+  await expect(page.locator('.demo-work-card[open]')).toHaveCount(1);
   expect(starts).toBe(1);
   page.once('dialog',d=>d.accept());await recovered.getByRole('button',{name:'更換影片'}).click();
+  await expect(recovered.getByRole('status')).toContainText('影片已刪除');
+  if(draftPosition!==1){
+   const firstWork=page.locator('.demo-work-card[data-work-position="1"]');
+   await firstWork.locator('summary').first().click();
+   await expect(firstWork).toHaveJSProperty('open',true);
+   await expect(recoveredWork).toHaveJSProperty('open',false);
+  }
  }
+ await expect(title).toHaveValue('TEST song kept');
  await expect(picker).toBeEnabled();
  const opening=page.waitForEvent('filechooser');await picker.click();
  await (await opening).setFiles({name:'replacement.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
