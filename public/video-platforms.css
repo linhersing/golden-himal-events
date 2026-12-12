@@ -182,3 +182,9 @@ body[data-page=member] #application-form #demo-add{width:100%;min-height:48px}
     box-sizing: border-box;
   }
 }
+/* 2026-12-12：恢復手機影片選擇按鈕高度 */
+@media (max-width: 767px) {
+  #application-form #entry-stage-1 .stream-pick-button {
+    min-height: 72px;
+  }
+}
