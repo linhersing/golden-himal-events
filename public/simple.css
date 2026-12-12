@@ -2375,3 +2375,9 @@ body[data-page="back"] #organizer-roster-panel .organizer-filter-panel:not([open
 .ghv-contact-call[href^="mailto:"] .ghv-contact-phone{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 body[data-page="member"] .helper-banner,body[data-page="member"] .helper-banner a,body[data-page="member"] .stream-member-hint,body[data-page="member"] .stream-member-hint a{min-width:0;overflow-wrap:anywhere;white-space:normal}
 #organizer-inquiry-reminder{min-width:0;overflow-wrap:anywhere}
+/* 2026-12-12：防止誤收起主要登入表單 */
+body[data-page="member"]
+#password-portal[hidden] + #email-signin-wrap[open]
+> #email-legacy-summary {
+  display: none;
+}
