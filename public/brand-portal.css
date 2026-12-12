@@ -1761,3 +1761,14 @@ body[data-page="portal"] .ghp-home-header .locale{
 @media print{
  .brand-portal .portal-footer .ghp-footer-brand{background-image:none!important;background-color:#f5efe7!important}
 }
+
+/* 2026-12-12 | Match public navigation emphasis on the Palace homepage. */
+body[data-page="portal"] .ghp-home-header .portal-top-nav a {
+  font-weight: 700;
+}
+body[data-page="portal"] .ghp-home-header .portal-top-nav a[aria-current="page"] {
+  font-weight: 800;
+}
+body[data-page="portal"] .ghp-home-header .locale button {
+  font-weight: 700;
+}
