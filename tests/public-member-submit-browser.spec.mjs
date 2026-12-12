@@ -38,6 +38,7 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
   await page.locator('[name=song_language]').selectOption('Nepali');
   await page.locator('[name=song_key]').selectOption('Unknown');
   await page.locator('[name=demo_url]').fill('https://youtu.be/TEST_PUB001');
+ await page.locator('[data-work-position="1"] .video-link-confirm').click();
   await page.locator('[name=video_confirmed]').check();
   const review=async()=>{
    await page.locator('[data-entry-next]:visible').click();
@@ -51,8 +52,14 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
     await page.locator('[name=demo_'+i+'_artist]').fill('TEST Artist');
     await page.locator('[name=demo_'+i+'_language]').selectOption('Nepali');
     await page.locator('[name=demo_'+i+'_url]').fill('https://youtu.be/TEST_PUB00'+i);
+    await page.locator('[data-work-position="'+i+'"] .video-link-confirm').click();
+    await expect(page.locator('.demo-work-card[open]')).toHaveCount(1);
    }
+   const widths=await page.locator('.demo-work-card').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().width));
+   expect(Math.max(...widths)-Math.min(...widths)).toBeLessThanOrEqual(1);
+   await page.locator('[data-work-position="2"] > summary').click();
    await page.locator('[name=demo_2_url]').fill('https://youtu.be/TEST_PUB001');
+   await page.locator('[data-work-position="2"] .video-link-confirm').click();
    await review();
    if(age){
     await page.locator('#entry-proof-details summary').click();
@@ -70,6 +77,7 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
    await page.screenshot({path:root+'/public-submit-help-mobile.png'});
    await page.locator('[data-entry-back]:visible').click();
    await page.locator('[name=demo_2_url]').fill('https://youtu.be/TEST_PUB002');
+   await page.locator('[data-work-position="2"] .video-link-confirm').click();
   }
   await review();
   const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/e2e/applications')&&r.request().method()==='POST');
