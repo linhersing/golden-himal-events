@@ -2442,3 +2442,62 @@ body[data-page="member"] #signin-panel .btn {
     width: 100%;
   }
 }
+
+/* 2026-12-12 | Participant visual hierarchy: emphasis, not larger type.
+   Keep brand header, existing font sizes, layout, translations and flow intact. */
+body[data-page="home"] .front-actions .choice strong {
+  font-weight: 850;
+}
+body[data-page="home"] .front-actions .choice small {
+  font-weight: 500;
+  opacity: 1;
+}
+body[data-page="home"] .front-actions .choice:not(.choice-main) small {
+  color: #59483c;
+}
+body[data-page="member"] #member-email-purpose,
+body[data-page="member"] #member-code-instructions,
+body[data-page="member"] .entry-video-brief,
+body[data-page="member"] .muse-region-lock,
+body[data-page="member"] .entry-privacy-reminder {
+  font-weight: 600;
+  color: #49362d;
+}
+body[data-page="member"] .member-rules-prep > strong,
+body[data-page="member"] .member-rules-prep > a,
+body[data-page="member"] label.field > span:first-child,
+body[data-page="member"] .entry-video-privacy > strong,
+body[data-page="member"] .demo-multi-heading h3,
+body[data-page="member"] .entry-stage-title {
+  font-weight: 800;
+  color: #49362d;
+}
+body[data-page="member"] #application-form .field-hint,
+body[data-page="member"] #application-form .entry-video-privacy p {
+  font-weight: 500;
+}
+body[data-page="member"] .steps span.active,
+body[data-page="member"] .entry-steps button[aria-current="step"] {
+  font-weight: 850;
+}
+body[data-page="member"] #signin-panel .btn-primary,
+body[data-page="member"] #start-application,
+body[data-page="member"] #application-form .btn-primary {
+  font-weight: 850;
+}
+body[data-page="member"] #signin-panel .btn-soft,
+body[data-page="member"] #application-form .btn-soft {
+  font-weight: 700;
+  border-color: #a88a69;
+}
+body[data-page="news"] .news-quick-copy > strong,
+body[data-page="news"] .news-detail h3,
+body[data-page="news"] .news-schedule li strong {
+  font-weight: 800;
+}
+body[data-page="news"] .news-quick-action {
+  font-weight: 750;
+}
+body[data-page="news"] .news-registration-status > strong {
+  font-weight: 800;
+}

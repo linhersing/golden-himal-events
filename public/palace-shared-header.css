@@ -186,3 +186,17 @@ body[data-page="story"].brand-portal .ghp-shared-atmosphere .ghp-brand-ribbon-ne
   font-size:clamp(.78rem,3vw,.93rem);
  }
 }
+
+/* 2026-12-12 | Clear navigation hierarchy without larger type. */
+.ghp-shared-header .ghp-shared-nav.portal-top-nav a {
+  font-weight: 700;
+}
+.ghp-shared-header .ghp-shared-nav.portal-top-nav a[aria-current="page"] {
+  font-weight: 800;
+}
+.ghp-shared-header .ghp-shared-locale button {
+  font-weight: 700;
+}
+.ghp-secondary-links .quick-nav a {
+  font-weight: 750;
+}
