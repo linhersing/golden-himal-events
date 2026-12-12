@@ -2381,3 +2381,64 @@ body[data-page="member"]
 > #email-legacy-summary {
   display: none;
 }
+/* 2026-12-12：報名登入入口大字友善化 */
+
+/* 電腦版 */
+body[data-page="member"] #signin-panel p,
+body[data-page="member"] #signin-panel label.field,
+body[data-page="member"] .member-rules-prep {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+body[data-page="member"] #signin-panel h2 {
+  font-size: 25px;
+}
+
+body[data-page="member"] #signin-panel input,
+body[data-page="member"] #signin-panel .btn {
+  font-size: 18px;
+  min-height: 56px;
+}
+
+/* 手機版 */
+@media (max-width: 767px) {
+
+  body[data-page="member"] #signin-panel p,
+  body[data-page="member"] #signin-panel label.field,
+  body[data-page="member"] .page-intro,
+  body[data-page="member"] .notice,
+  body[data-page="member"] .member-rules-prep {
+    font-size: 22px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  body[data-page="member"] #signin-panel h2 {
+    font-size: 30px;
+    line-height: 1.35;
+  }
+
+  body[data-page="member"] #signin-panel input,
+  body[data-page="member"] #signin-panel .btn {
+    font-size: 22px;
+    min-height: 64px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  body[data-page="member"] #signin-panel #signup-mode,
+  body[data-page="member"] #signup-human-status {
+    font-size: 20px;
+  }
+
+  body[data-page="member"] .steps span {
+    font-size: 18px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  body[data-page="member"] #signin-panel .form-actions .btn {
+    width: 100%;
+  }
+}
