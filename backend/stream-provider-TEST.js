@@ -4,7 +4,7 @@
 // Only invoke provisioning after an authenticated, durable atomic D1 reservation.
 // Ambiguous outcomes must retain reservations until provider reconciliation.
 import {STREAM_TEST_POLICY as P,verifyStreamReadback} from './stream-intake-policy-TEST.js';
-import {SOURCE_POLICY as V2} from './stream-source-v2-TEST.js';
+import {sourceDecision,SOURCE_POLICY as V2} from './stream-source-v2-TEST.js';
 const uidPattern=/^[a-f0-9]{32}$/i;
 const validUid=v=>typeof v==='string'&&uidPattern.test(v);
 const failure=(reason,ambiguous=false)=>({ok:false,reason,ambiguous});
@@ -47,12 +47,15 @@ export function makeStreamTestAdapter({accountId,apiToken,fetcher=fetch}={}){
    const v=verifyStreamReadback({expectedUid,video:r.result});
    return v.ok?v:failure(v.error);
   },
-  async signedPlayback(expectedUid,nowSeconds,{originalPreview=false}={}){
+  async signedPlayback(expectedUid,nowSeconds,{originalPreview=false,v2Original=false}={}){
    if(!validUid(expectedUid)||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return failure('invalid_uid');
    const video=await read('/'+expectedUid);
    if(!video.ok)return failure('video_not_ready');
    const v=video.result;
-   if(originalPreview?!(v?.uid===expectedUid&&v.requireSignedURLs===true&&v.status?.state==='ready'&&v.readyToStream===true&&Number.isFinite(v.duration)&&v.duration>=60&&v.duration<=V2.maxSourceSeconds):!verifyStreamReadback({expectedUid,video:v}).ok)return failure('video_not_ready');
+   if(originalPreview||v2Original){
+    const decision=sourceDecision({expectedUid,video:v});
+    if(!decision.ok||(!originalPreview&&decision.action!=='use_original'))return failure('video_not_ready');
+   }else if(!verifyStreamReadback({expectedUid,video:v}).ok)return failure('video_not_ready');
    try{
     const r=await fetcher(base+'/'+expectedUid+'/token',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({exp:nowSeconds+300,downloadable:false}),redirect:'manual',cache:'no-store'});
     if(!r.ok)return failure('playback_unavailable');

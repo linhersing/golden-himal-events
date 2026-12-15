@@ -1,5 +1,5 @@
 import {reviewNoticeState} from './member-mail.js';
-import {validPerformanceLink} from '../public/performance-link.js';
+import {validVideoEntryLink} from '../public/performance-link.js';
 import {pendingGuard} from './test-application-approval.js';
 
 import {legacyAffiliationExpression} from './frontline-2027.js';
@@ -61,7 +61,7 @@ export async function handleVideoSupplement(path,request,env,account,{json,deny,
   const policy=await db.prepare('SELECT '+usesLegacy+' AS legacy FROM e2e_applications p WHERE p.id=? AND p.account_id=?').bind(id,account.id).first();
   if(policy?.legacy===0)return deny('update_fields_only',422);
  }
- if(values[0]!==null&&!validPerformanceLink(values[0]))return deny('invalid_demo_url',422);
+ if(values[0]!==null&&!validVideoEntryLink(values[0]))return deny('invalid_demo_url',422);
  const statements=[
   db.prepare(`UPDATE ${table} SET submitted_at=? WHERE application_id=? AND submitted_at IS NULL
    AND requested_at<=? AND requested_at+${duration}>? AND EXISTS(SELECT 1 FROM e2e_applications p

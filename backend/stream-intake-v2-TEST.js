@@ -68,7 +68,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const r=await row(actor,id);if(!r||!['ready','source_ready'].includes(r.state))return fail('not_found');
   const original=r.state==='source_ready',uid=original?r.source_uid:(r.clip_uid||r.source_uid);
   if(!uidOK(uid))return fail('video_invalid');
-  const signed=await provider.signedPlayback(uid,clock(),{originalPreview:original});
+  const signed=await provider.signedPlayback(uid,clock(),{originalPreview:original,v2Original:!r.clip_uid});
   if(!signed?.ok)return fail('preview_unavailable');
   return {ok:true,token:signed.token,kind:original?'original':'final',durationSeconds:original?r.source_seconds:r.final_seconds};
  }

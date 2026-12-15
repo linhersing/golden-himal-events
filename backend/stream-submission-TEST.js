@@ -1,10 +1,10 @@
 // Convert only owner-verified one-time receipts to internal player links.
 import {streamReceiptStatement,verifiedStreamReceipt} from './stream-receipt-TEST.js';
 import {streamMemberReady,streamV2Ready,streamV2Schema} from './stream-intake-route-TEST.js';
-import {validPerformanceLink} from '../public/performance-link.js';
+import {validVideoEntryLink} from '../public/performance-link.js';
 const path='/api/e2e/stream-playback-test';
 export function isStreamLink(value){try{return decodeURIComponent(new URL(value).pathname).replace(/\/+$/,'').toLowerCase()===path}catch{return false}}
-export const externalStreamLink=value=>validPerformanceLink(value)&&!isStreamLink(value);
+export const externalStreamLink=value=>validVideoEntryLink(value)&&!isStreamLink(value);
 export function streamPlaybackURL(origin,application,position){const u=new URL(path,origin);u.searchParams.set('application',application);u.searchParams.set('position',String(position));return u.href}
 export async function prepareStreamSubmission({env,actor,body,application,origin}){
  const receipts=body.stream_receipts;
@@ -44,6 +44,6 @@ export async function streamPlaybackReceipt(db,actor,application,position,origin
  };
  const old=await verifiedStreamReceipt(db,{applicationId:application,position,actor,authorizePlayback});if(old)return old;
  if(!await streamV2Schema(db))return null;
- const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
+ const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,(i.clip_uid IS NULL) AS v2_original,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
  return row&&/^[a-f0-9]{32}$/i.test(row.uid)&&await authorizePlayback(actor,row)?row:null;
 }

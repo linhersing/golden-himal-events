@@ -6,7 +6,7 @@ export function describeVideo(row,readback){
  if(row.state==='deleted')return {...d,verdict:'removed',reason:'deleted'};
  if(row.next_check_at===-1)return {...d,reason:'delete_pending'};
  if(!readback?.ok){
-  if(!readback&&row.state==='invalid'&&d.seconds!==null&&d.seconds<60)return {...d,transfer:'received',processing:'ready',verdict:'invalid',reason:'too_short'};
+  if(!readback&&row.state==='invalid'&&d.seconds!==null&&d.seconds<50)return {...d,transfer:'received',processing:'ready',verdict:'invalid',reason:'too_short'};
   if(!readback&&row.state==='invalid')return {...d,verdict:'invalid',reason:'check_required'};
   return {...d,reason:readback?.reason==='provider_http_404'?'video_missing':readback?'provider_unavailable':'check_required'};
  }
@@ -17,9 +17,9 @@ export function describeVideo(row,readback){
  const seconds=Number.isFinite(v.duration)&&v.duration>=0?v.duration:null;
  const ready={...d,transfer:'received',processing:'ready',seconds};
  if(seconds===null)return {...ready,reason:'duration_unknown'};
- if(seconds<60)return {...ready,verdict:'invalid',reason:'too_short'};
+ if(seconds<(row.clip_uid?60:50))return {...ready,verdict:'invalid',reason:'too_short'};
  if(seconds>300)return {...ready,verdict:'invalid',reason:'source_too_long'};
- if(seconds>90&&!row.clip_uid)return {...ready,reason:'trim_required'};
+ if((seconds>100||row.state==='source_ready')&&!row.clip_uid)return {...ready,reason:'trim_required'};
  if(row.clip_uid&&(seconds>90||v.clippedFrom!==row.source_uid||!Number.isFinite(row.clip_start)||!Number.isFinite(row.clip_end)||Math.abs(seconds-(row.clip_end-row.clip_start))>1))return {...ready,verdict:'invalid',reason:'clip_invalid'};
  if(row.state==='ready')return {...ready,verdict:'valid',reason:'qualified'};
  if(row.state==='invalid')return {...ready,verdict:'invalid',reason:'verification_failed'};

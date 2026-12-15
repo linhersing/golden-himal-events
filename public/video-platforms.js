@@ -1,8 +1,8 @@
-import {validPerformanceLink} from './performance-link.js';
+import {validVideoEntryLink} from './performance-link.js';
 
 // Recognize link syntax; build previews only from fixed provider origins and validated media IDs. Never certify playback.
 export function videoPlatform(value){
- if(!validPerformanceLink(value))return null;
+ if(!validVideoEntryLink(value))return null;
  const host=new URL(value).hostname.toLowerCase();
  const domain=name=>host===name||host.endsWith('.'+name);
  if(domain('youtube.com')||domain('youtu.be'))return 'youtube';
@@ -46,7 +46,7 @@ const confirmationCopy={
 const copy={
  en:{open:'Open video to test playback',
   access:'Public posting is not required. Anyone with the link may watch. Test in a private window: the video must play without signing in, entering a password or requesting access.',
-  format:'Link format accepted; playback not checked.',invalid:'Paste a video link that starts with https://.',
+  format:'Link format accepted; playback not checked.',invalid:'Paste the HTTPS share link for one video. Channel, profile and folder links cannot be submitted.',
   help:{youtube:'Choose Unlisted, not Public. Copy the video share link, not a channel link. Anyone with the link may watch.',
    tiktok:'If your video is already public, copy its link. For a less public option, use an existing YouTube Unlisted link.',
    facebook:'If your video is already public, copy its link. If playback requires sign-in, or you prefer not to post publicly, use an existing YouTube Unlisted link.',
@@ -54,7 +54,7 @@ const copy={
    other:'Paste the share link to one video. Vimeo, Dropbox and OneDrive are examples.'}},
  zh:{open:'開啟影片試播',
   access:'不需公開發布，任何取得連結的人仍可觀看。送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限。',
-  format:'連結格式可用；尚未驗證實際播放。',invalid:'請貼上可直接觀看的 HTTPS 影片連結。',
+  format:'連結格式可用；尚未驗證實際播放。',invalid:'請貼上單支影片的 HTTPS 分享連結。若貼到頻道、個人頁或資料夾，請先打開影片，再複製連結。',
   help:{youtube:'YouTube 請選「不公開」，不要選「公開」。複製單支影片連結，不要貼頻道首頁。任何取得連結的人仍可觀看。',
    tiktok:'若 TikTok 影片已公開，可複製單支影片連結。不想公開時，改用 既有 YouTube 不公開影片。',
    facebook:'若 Facebook 影片已公開，可複製單支影片連結。若播放需要登入，或不想公開發布，請改用 既有 YouTube 不公開影片。',
@@ -62,7 +62,7 @@ const copy={
    other:'Vimeo、Dropbox、OneDrive 等皆可。請貼單支影片的分享連結。'}},
  ne:{open:'भिडियो खोलेर चलाउनुहोस्',
   access:'भिडियो सार्वजनिक गर्न आवश्यक छैन। लिङ्क पाउने जोसुकैले हेर्न सक्छन्। निजी ब्राउजरमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्।',
-  format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'https:// बाट सुरु हुने भिडियो लिङ्क टाँस्नुहोस्।',
+  format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'एउटा भिडियोको HTTPS साझा लिङ्क टाँस्नुहोस्। च्यानल, प्रोफाइल वा फोल्डरको लिङ्क नदिनुहोस्।',
   help:{youtube:'YouTube मा Public होइन, Unlisted छान्नुहोस्। च्यानल होइन, एउटा भिडियोको लिङ्क राख्नुहोस्। लिङ्क पाउने जोसुकैले हेर्न सक्छन्।',
    tiktok:'TikTok भिडियो पहिले नै सार्वजनिक छ भने त्यसको लिङ्क कपी गर्नुहोस्। सार्वजनिक गर्न नचाहेमा पहिलेको YouTube Unlisted लिङ्क प्रयोग गर्नुहोस्।',
    facebook:'Facebook भिडियो पहिले नै सार्वजनिक छ भने लिङ्क कपी गर्नुहोस्। हेर्न लगइन चाहिन्छ वा सार्वजनिक गर्न चाहनुहुन्न भने पहिलेको YouTube Unlisted लिङ्क प्रयोग गर्नुहोस्。',
@@ -86,7 +86,8 @@ if(typeof document!=='undefined'){
   // Hiding the wizard step is not the same as deselecting a video source.
   const needsConfirmation=s.input.form?.id==='application-form'&&!inactive&&!!value&&!!videoPlatform(value)&&s.confirmedValue!==value;
   const position=s.input.name==='demo_url'?1:Number(s.input.name.match(/^demo_(\d+)_url$/)?.[1]||1);
-  s.input.setCustomValidity(needsConfirmation?({en:'Please confirm the video link for Demo '+position+'.',zh:'請先確認第 '+position+' 部影片的連結。',ne:'कृपया भिडियो '+position+' को लिङ्क पुष्टि गर्नुहोस्।'}[lang]):'');
+  const invalidEntry=!inactive&&value&&!videoPlatform(value);
+  s.input.setCustomValidity(invalidEntry?t.invalid:needsConfirmation?({en:'Please confirm the video link for Demo '+position+'.',zh:'請先確認第 '+position+' 部影片的連結。',ne:'कृपया भिडियो '+position+' को लिङ्क पुष्टि गर्नुहोस्।'}[lang]):'');
   const disabled=inactive||!!s.input.closest('[hidden]');
   const platform=disabled?null:videoPlatform(value);
   const spec=platform?videoPreview(value):null;

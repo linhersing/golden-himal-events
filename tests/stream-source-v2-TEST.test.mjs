@@ -17,7 +17,9 @@ test('reserve source and derivative; unknown or exhausted quota fails closed',()
 });
 test('duration, privacy and confirmed continuous selection',()=>{
  assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:75}}).action,'use_original');
- assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:59}}).ok,false);
+ for(const duration of [50,59,90,91,100])assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration}}).action,'use_original');
+ for(const duration of [100.01,300])assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration}}).action,'confirm_clip');
+ for(const duration of [49.99,300.01])assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration}}).ok,false);
  assert.equal(sourceDecision({expectedUid:uid,video:{...source,requireSignedURLs:false}}).ok,false);
  assert.equal(sourceDecision({expectedUid:uid,video:source}).action,'confirm_clip');
  assert.equal(planClip({source,expectedUid:uid,start:30,end:110,confirmed:true}).body.requireSignedURLs,true);
