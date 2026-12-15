@@ -1,10 +1,10 @@
 // Convert only owner-verified one-time receipts to internal player links.
 import {streamReceiptStatement,verifiedStreamReceipt} from './stream-receipt-TEST.js';
 import {streamMemberReady,streamV2Ready,streamV2Schema} from './stream-intake-route-TEST.js';
-import {validPerformanceLink} from '../public/performance-link.js';
+import {validVideoEntryLink} from '../public/performance-link.js';
 const path='/api/e2e/stream-playback-test';
 export function isStreamLink(value){try{return decodeURIComponent(new URL(value).pathname).replace(/\/+$/,'').toLowerCase()===path}catch{return false}}
-export const externalStreamLink=value=>validPerformanceLink(value)&&!isStreamLink(value);
+export const externalStreamLink=value=>validVideoEntryLink(value)&&!isStreamLink(value);
 export function streamPlaybackURL(origin,application,position){const u=new URL(path,origin);u.searchParams.set('application',application);u.searchParams.set('position',String(position));return u.href}
 export async function prepareStreamSubmission({env,actor,body,application,origin}){
  const receipts=body.stream_receipts;

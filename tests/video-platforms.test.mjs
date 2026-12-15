@@ -30,3 +30,9 @@ test('preview uses only fixed provider iframe origins and validated canonical me
  assert.equal(fb.origin,'https://www.facebook.com');assert.equal(fb.searchParams.get('href'),'https://www.facebook.com/reel/123456/');
  for(const url of ['https://instagram.com.evil.net/reel/ABC/','https://www.instagram.com/singer/','https://www.instagram.com/reel/%3Cscript%3E/','https://user:pass@instagram.com/reel/ABC/','https://vm.tiktok.com/abc/','https://fb.watch/abc/','https://example.com/video.mp4','https://youtu.be/abc','https://www.facebook.com/watch/?v=abc','http://instagram.com/reel/ABC/'])assert.equal(module.videoPreview(url),null,url);
 });
+
+test('channel, folder and profile URLs cannot be confirmed as entries',()=>{
+ for(const url of ['https://www.youtube.com/@singer','https://youtube.com/watch','https://drive.google.com/drive/folders/abc','https://instagram.com/singer','https://tiktok.com/@singer']){
+  assert.equal(module.videoPlatform(url),null,url);
+ }
+});
