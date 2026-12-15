@@ -5,7 +5,7 @@ import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail} from './st
 import {siteTrafficStats,trafficOrigin} from './site-traffic.js';
 import {sign,rememberVerifiedMailbox} from './member-mail.js';
 import {verificationMail} from './member-mail-copy.js';
-import {validPerformanceLink} from '../public/performance-link.js';
+import {validVideoEntryLink} from '../public/performance-link.js';
 import {parseFiveDemos,fiveDemoReady,insertFiveDemos,replaceFiveDemos,attachFiveDemos,fiveDemoRehearsal} from './demo-five-2027.js';
 import {validSongLanguage} from './song-language.js';
 import {handleV2Route} from './staging-v2-flow.js';
@@ -325,8 +325,8 @@ async function submitApplication(request,env,a){
  const stream=await prepareStreamSubmission({env,actor:a,body:b,application:id,origin:new URL(request.url).origin});
  if(stream.error)return deny(stream.error,422);
  const url=String(b.demo_url||'').trim();
- if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validPerformanceLink(url)))return deny('invalid_demo_url',422);
- const five=parseFiveDemos(b,validPerformanceLink);
+ if((env.STAGING_SUBMISSION_MODE==='links'&&!url)||(url&&!validVideoEntryLink(url)))return deny('invalid_demo_url',422);
+ const five=parseFiveDemos(b,validVideoEntryLink);
  if(five.error)return deny(five.error,422);
  if(five.entries&&fiveDemoRehearsal(env)&&b.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
  if(five.entries&&!await fiveDemoReady(env))return deny('five_demo_not_enabled',503);

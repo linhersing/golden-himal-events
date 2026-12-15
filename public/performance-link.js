@@ -9,3 +9,21 @@ export function validPerformanceLink(value){
   return host.split('.').every(part=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part));
  }catch{return false}
 }
+
+// Apply to new entries. Historical links can still be opened by staff.
+export function validVideoEntryLink(value){
+ if(!validPerformanceLink(value))return false;
+ const {hostname,pathname,searchParams}=new URL(value);
+ const host=hostname.toLowerCase();
+ const path=pathname.replace(/\/+$/,'');
+ const domain=name=>host===name||host.endsWith('.'+name);
+ if(domain('youtube.com')){
+  return (path==='/watch'&&!!searchParams.get('v'))||/^\/(shorts|live|embed|v)\/[\w-]+$/.test(path);
+ }
+ if(host==='youtu.be')return /^\/[\w-]+$/.test(path);
+ if(host==='drive.google.com')return /^\/file\/(?:u\/\d+\/)?d\/[\w-]+(?:\/view|\/preview)?$/.test(path)||(path==='/open'&&!!searchParams.get('id'));
+ if(domain('instagram.com'))return /^\/(?:p|reel|reels|tv|share\/(?:reel|p))\/[\w-]+$/.test(path);
+ if(domain('tiktok.com')&&(!path||/^\/@[^/]+$/.test(path)))return false;
+ if((domain('facebook.com')||domain('vimeo.com'))&&!path)return false;
+ return true;
+}

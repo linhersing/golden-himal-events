@@ -1338,6 +1338,9 @@ function staffSong(container,work,index,length){
  if(url){
   const link=node('a',sw('觀看影片 ↗'),'btn btn-soft organizer-record-watch');
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';container.append(link);
+  const staffLang=document.documentElement.lang.split('-')[0];
+  const check={zh:'核准前請確認畫面、聲音及歌曲相符。',en:'Before approval, check the picture, sound and song.',ne:'स्वीकृत गर्नुअघि दृश्य, आवाज र गीत जाँच्नुहोस्।'};
+  container.append(node('p',new URL(link.href).hostname+' · '+(check[staffLang]||check.en),'minor'));
  }
 }
 let staffScope=0,staffRoute=null;
