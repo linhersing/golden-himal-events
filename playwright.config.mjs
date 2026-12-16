@@ -12,7 +12,7 @@ export default defineConfig({
     browserName: 'chromium',
     channel: 'msedge',
     colorScheme: 'light',
-    locale: 'en-US',
+    locale: 'zh-TW',
     trace: 'retain-on-failure'
   },
   webServer: {

@@ -34,6 +34,8 @@ const terminalChecks=new Set(['too_short','source_duration_limit','source_privac
 const supported=new Set('mp4 m4v mov qt mkv avi flv ts mts m2ts mpg mpeg vob mxf lxf gxf 3gp webm'.split(' '));
 const ext=f=>f?.name?.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const formatClock=sec=>{const s=Math.max(0,Math.floor(Number(sec)||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const formatSize=bytes=>{const n=Number(bytes)||0;if(n>=1000000)return (n/1000000).toFixed(1)+' MB';if(n>=1000)return Math.max(1,Math.round(n/1000))+' KB';return n+' B'};
 const endpoint='/api/e2e/stream-intake-test';
 async function request(body){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
@@ -61,20 +63,42 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const progress=el('progress');progress.max=100;progress.value=0;progress.setAttribute('aria-label','Upload progress');const percent=el('span','0%','stream-percent');
   const meter=el('div',null,'stream-meter');meter.append(progress,percent);const uploadHint=el('p',null,'stream-member-hint');uploadHint.hidden=true;
   const status=el('p',null,'stream-member-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const trimBox=el('div'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimButton.type='button';trimLabel.append(trimText,trimStart);trimBox.append(trimLabel,trimButton);trimBox.hidden=true;
+  const durationMeta=el('p',null,'stream-duration-meta');durationMeta.hidden=true;
+  const trimBox=el('div',null,'stream-trim-box'),trimSummary=el('p',null,'stream-trim-summary'),trimControls=el('div',null,'stream-trim-controls'),trimMinus=el('button','-10s','btn btn-soft stream-trim-step'),trimPlus=el('button','+10s','btn btn-soft stream-trim-step'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimMinus.type=trimPlus.type=trimButton.type='button';trimLabel.append(trimText,trimStart);trimControls.append(trimMinus,trimLabel,trimPlus);trimBox.append(trimSummary,trimControls,trimButton);trimBox.hidden=true;
   const reviewBox=el('div',null,'stream-review'),reviewHint=el('p'),previewButton=el('button',null,'btn btn-soft'),frame=el('iframe');
   previewButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame);
   const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-primary'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft');replaceButton.type=deleteButton.type=reload.type='button';manage.append(replaceButton,deleteButton,reload);
   const support=el('p',null,'stream-member-hint'),supportText=el('span'),supportMail=el('a','goldenhimalpalace@gmail.com'),supportPhone=el('a','+977 9801199996');supportMail.href='mailto:goldenhimalpalace@gmail.com';supportPhone.href='tel:+9779801199996';support.append(supportText,document.createTextNode(' '),supportMail,document.createTextNode(' · '),supportPhone);support.hidden=true;
-  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,manage,actions,meter,uploadHint,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep,support);label.before(box);
+  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,durationMeta,manage,actions,meter,uploadHint,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep,support);label.before(box);
   const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,timer:null,failure:null,transferred:false,previewLoaded:false};
   cards.push(c);
+  function clampTrimStart(raw){const maxStart=Math.max(0,Math.floor(c.duration)-90);const num=Number.isFinite(Number(raw))?Math.floor(Number(raw)):0;return Math.min(maxStart,Math.max(0,num))}
+  function updateTrimSummary(){
+   if(c.state!=='trim'||!(c.duration>90)){trimSummary.textContent='';return}
+   const maxStart=Math.max(0,Math.floor(c.duration)-90);
+   const start=clampTrimStart(trimStart.value);
+   const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
+   const totalSec=Math.round(c.duration);
+   trimSummary.textContent={
+    zh:`原片總長 ${totalSec} 秒（${formatClock(totalSec)}）｜將保留 ${formatClock(start)} ～ ${formatClock(start+90)}（90 秒）`,
+    en:`Original ${totalSec}s (${formatClock(totalSec)}) · Selected excerpt: ${formatClock(start)} – ${formatClock(start+90)} (90s)`,
+    ne:`मूल भिडियो ${totalSec} सेकेन्ड (${formatClock(totalSec)}) · छानिएको अंश: ${formatClock(start)} – ${formatClock(start+90)} (९० सेकेन्ड)`
+   }[lang];
+   trimMinus.disabled=working||start<=0;
+   trimPlus.disabled=working||start>=maxStart;
+  }
+  trimStart.addEventListener('input',updateTrimSummary);
+  trimMinus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)-10));updateTrimSummary()});
+  trimPlus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)+10));updateTrimSummary()});
   function draw(){
-   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct;fileText.textContent=t.fileStep;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;
+   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct;fileText.textContent=t.fileStep;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;
    const fileLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en',fileHelp=FILE_HELP[fileLang];
    const explanation=version===2&&c.fileProblem?fileHelp[c.fileProblem]:c.failure!=='preview_unavailable'&&Object.hasOwn(t,c.failure)?t[c.failure]:null;
    status.textContent=recovering?t.recovering:recoverFailed?t.restoreFailed:(explanation||t[c.state]||t.idle);
    status.dataset.state=c.state;
+   const showDuration=c.state==='ready'&&Number.isFinite(c.duration)&&c.duration>0;
+   durationMeta.hidden=!showDuration;
+   if(showDuration){const sec=Math.round(c.duration);durationMeta.textContent={zh:`已確認影片長度：${sec} 秒（${formatClock(sec)}）`,en:`Verified length: ${sec}s (${formatClock(sec)})`,ne:`प्रमाणित अवधि: ${sec} सेकेन्ड (${formatClock(sec)})`}[fileLang]}
    const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';supportText.textContent={zh:'若問題持續發生，歡迎來電或寫信給我們，我們很樂意協助您。',en:'If the problem continues, please call or email us. We are happy to help.',ne:'समस्या समाधान नभए कृपया फोन गर्नुहोस् वा इमेल पठाउनुहोस्। हामी सहयोग गर्न खुसी हुनेछौँ।'}[helpLang];support.hidden=false;
    uploadHint.hidden=c.state!=='sending';uploadHint.textContent={zh:'影片上傳速度會依檔案大小與網路狀況而異。進度有時會暫停變動，請保持此頁開啟。',en:'Upload speed depends on the file size and connection. The progress may pause briefly; please keep this page open.',ne:'अपलोडको गति फाइलको आकार र इन्टरनेटमा निर्भर हुन्छ। प्रगति केही समय नबदलिन सक्छ; कृपया यो पृष्ठ खुला राख्नुहोस्।'}[helpLang];
    if(c.state==='trim')reviewHint.textContent={zh:'可選擇預覽原始影片；仍須在下方選擇並確認裁剪片段。',en:'Previewing the original is optional. You must still select and confirm the excerpt below.',ne:'मूल भिडियो हेर्नु ऐच्छिक हो। तलको अंश छानेर पुष्टि गर्नुपर्छ।'}[helpLang];
@@ -87,7 +111,8 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const local=String(locale());pickButton.textContent=local.startsWith('zh')?'＋ 選擇我的影片':local==='ne'?'＋ मेरो भिडियो छान्नुहोस्':'＋ Choose my video';
    if(version===2&&c.fileProblem)pickButton.textContent=fileHelp.pickAgain;
    pickButton.disabled=file.disabled;fileLabel.hidden=version===2&&(recovering||recoverFailed||!!c.intent||c.attempted);
-   pickedName.textContent=c.selected?.name||c.rejectedName||(local.startsWith('zh')?'點上方按鈕，從手機或電腦選取影片':local==='ne'?'फोन वा कम्प्युटरबाट भिडियो छान्नुहोस्':'Tap above to choose a video from your phone or computer');
+   const selectedLabel=c.selected?(local.startsWith('zh')?`${c.selected.name}（${formatSize(c.selected.size)}）`:`${c.selected.name} (${formatSize(c.selected.size)})`):'';
+   pickedName.textContent=selectedLabel||c.rejectedName||(local.startsWith('zh')?'點上方按鈕，從手機或電腦選取影片':local==='ne'?'फोन वा कम्प्युटरबाट भिडियो छान्नुहोस्':'Tap above to choose a video from your phone or computer');
     // intent is bound to the originally selected file
    send.hidden=version===2&&(recovering||recoverFailed||!c.selected||c.transferred||(c.intent&&!c.intent.uploadURL)||['unknownStart','delete_pending','deleteBusy','terminal'].includes(c.state));
    send.disabled=working||recovering||recoverFailed||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);
@@ -102,9 +127,9 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   function rejectLocalFile(f,problem){c.rejectedName=f?.name||'';c.fileProblem=problem;c.selected=null;c.failure=null;c.attempted=false;c.state='invalid';file.value='';progress.value=0;percent.textContent='0%';repaint()}
   file.addEventListener('change',()=>{if(c.intent||c.attempted)return;const f=file.files?.[0]||null;c.fileProblem=null;c.rejectedName='';c.selected=f;c.failure=null;c.state='idle';progress.value=0;percent.textContent='0%';if(version===2&&f&&localFileProblem(f)){rejectLocalFile(f,localFileProblem(f));return}repaint()});
   const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
-  async function checkStatus(){const j=await api({action:'check',id:c.intent.id,...(version===2?{version:2}:{})});if(version===2&&j.state==='deleted'&&j.id===c.intent.id){c.reset();c.direct=true;c.state='deleted';return}if(j.state==='ready'&&j.id===c.intent.id){c.failure=null;c.transferred=true;updateProgress(1,1);c.state='ready';}else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;c.transferred=true;updateProgress(1,1);c.state='trim'}else {c.failure=null;c.state=version===2&&!c.transferred?'restoredWaiting':'processing'}}
+  async function checkStatus(){const j=await api({action:'check',id:c.intent.id,...(version===2?{version:2}:{})});if(version===2&&j.state==='deleted'&&j.id===c.intent.id){c.reset();c.direct=true;c.state='deleted';return}if(j.state==='ready'&&j.id===c.intent.id){c.failure=null;c.duration=Number.isFinite(j.durationSeconds)?j.durationSeconds:c.duration;c.transferred=true;updateProgress(1,1);c.state='ready';}else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;trimStart.value=String(clampTrimStart(trimStart.value));c.transferred=true;updateProgress(1,1);c.state='trim'}else {c.failure=null;c.state=version===2&&!c.transferred?'restoredWaiting':'processing'}}
   function checkFailure(e){const code=String(e?.message||'');if(version===2&&c.intent&&(c.transferred||!c.intent.uploadURL||terminalChecks.has(code))){if(code==='too_short'||code==='source_duration_limit'){c.transferred=true;updateProgress(1,1)}c.failure=terminalChecks.has(code)?code:null;c.state=code==='delete_pending'?'delete_pending':terminalChecks.has(code)?'terminal':c.transferred?'checkPending':'restoredWaiting'}else c.state='error'}
-  function poll(){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;c.timer=setTimeout(async()=>{if(working){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}},8000)}
+  function poll(delay=8000){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;c.timer=setTimeout(async()=>{if(working){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}},delay)}
   previewButton.addEventListener('click',async()=>{
    if(working||!c.intent||!['trim','ready'].includes(c.state))return;
    working=true;c.failure=null;repaint();
@@ -113,7 +138,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     frame.src=u.href;frame.hidden=false;c.previewLoaded=true;
    }catch{c.failure='preview_unavailable'}finally{working=false;repaint()}
   });
-  trimButton.addEventListener('click',async()=>{const start=Number(trimStart.value);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
+  trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
   async function remove(replace){
    if(working||recovering||version!==2||!c.intent||!window.confirm(tr()[replace?'replaceConfirm':'deleteConfirm']))return;
    clearTimeout(c.timer);working=true;c.failure=null;c.state='deleteBusy';frame.hidden=true;frame.removeAttribute('src');repaint();
@@ -122,7 +147,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    finally{working=false;repaint();if(replace&&c.state==='deleted')pickButton.focus()}
   }
   deleteButton.addEventListener('click',()=>remove(false));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover({focusRecovered:true}));
-  c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restoredWaiting';draw();poll()};
+  c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restoredWaiting';draw();poll(r.state==='ready'||r.state==='source_ready'?50:8000)};
   send.addEventListener('click',async()=>{
    if(working||recovering||recoverFailed||!c.direct||c.state==='ready'||(c.intent&&!c.intent.uploadURL))return;
    const f=c.selected;if(version===2&&localFileProblem(f)){rejectLocalFile(f,localFileProblem(f));return}if(version!==2&&(!f||f.size<1||!['video/mp4','video/quicktime'].includes(f.type)||f.size>100000000)){c.state='invalid';draw();return}
@@ -134,7 +159,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    }catch(e){const code=String(e?.message||'');c.failure=supportErrors.has(code)?code:null;if(!c.intent){if(safeStartErrors.has(code)){c.attempted=false;c.state='startBlocked'}else c.state='unknownStart'}else checkFailure(e)}finally{working=false;c.active=false;c.controller=null;repaint();poll()}
   });
   check.addEventListener('click',async()=>{if(working||recovering||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll()}});
-  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.attempted=false;c.failure=null;c.transferred=false;c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
+  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.attempted=false;c.failure=null;c.duration=0;c.transferred=false;c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');trimStart.value='0';c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
  function refreshPending(){form.dataset.streamPending=String(recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}

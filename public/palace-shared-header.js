@@ -15,7 +15,8 @@
    if(value)el.textContent=value;
   });
  };
- let initial='zh';
+ const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:null;if(!nav)return 'zh';const list=Array.isArray(nav.languages)&&nav.languages.length?nav.languages:[nav.language||''];for(const raw of list){const code=String(raw||'').trim().toLowerCase().replace(/_/g,'-');if(!code)continue;if(code==='zh'||code.startsWith('zh-'))return 'zh';if(code==='ne'||code.startsWith('ne-'))return 'ne';if(code==='en'||code.startsWith('en-'))return 'en'}return 'en'};
+ let initial=detectDeviceLang();
  try{const saved=localStorage.getItem('ghv_ui_language_v1');if(labels[saved])initial=saved}catch{}
  apply(initial);
  document.querySelectorAll('.ghp-shared-locale [data-lang]').forEach(button=>{

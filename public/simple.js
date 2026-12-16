@@ -78,7 +78,8 @@ if(document.getElementById('contest-journey')){
  for(const stage of stages)stage.addEventListener('toggle',()=>{if(stage.open)for(const other of stages)if(other!==stage)other.open=false});
 }
 if(page==='home'){
- let lang='zh',homeState='anonymous';
+ const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:null;if(!nav)return 'zh';const list=Array.isArray(nav.languages)&&nav.languages.length?nav.languages:[nav.language||''];for(const raw of list){const code=String(raw||'').trim().toLowerCase().replace(/_/g,'-');if(!code)continue;if(code==='zh'||code.startsWith('zh-'))return 'zh';if(code==='ne'||code.startsWith('ne-'))return 'ne';if(code==='en'||code.startsWith('en-'))return 'en'}return 'en'};
+ let lang=detectDeviceLang(),homeState='anonymous';
  try{const stored=localStorage.getItem('ghv_ui_language_v1');if(translations[stored])lang=stored}catch{}
  const applyHomeState=()=>{
   const first=document.getElementById('home-apply'),second=document.getElementById('home-login');
@@ -102,7 +103,7 @@ if(page==='home'){
   applyHomeState();
  };
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
-  lang=b.dataset.lang;try{localStorage.setItem('ghv_ui_language_v1',lang)}catch{}apply()
+  lang=b.dataset.lang;try{localStorage.setItem('ghv_ui_language_v1',lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))
  }));
  apply();
  // Read the HttpOnly server session; never infer a member account from localStorage.
