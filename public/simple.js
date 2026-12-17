@@ -423,7 +423,7 @@ function setStreamGuide(ready){
 function authUI(signedIn){
  if(!staff&&!signedIn)setStreamGuide(false);
  if(staff)document.body.classList.toggle('staff-authenticated',signedIn);
- if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();}
+ if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();window.GHVPaidServices?.clear();}
  (staff?$('back-signin'):$('signin-panel')).hidden=signedIn;
  $(prefix+'-dashboard')?.setAttribute('hidden','');
  if(staff){
@@ -1694,6 +1694,8 @@ async function renderOrganizer(){
  let overview=v.overview,batchFilter='',batchOffset=0,reviewReadback;
  if(!account||role!=='organizer')return;
  applyStaffJudgingPolicy(v);staffTabs();setupStreamDiagnostics();
+ const paidActor=account.id;
+ window.GHVPaidServices?.mount({api,isCurrent:()=>role==='organizer'&&account?.id===paidActor});
  showAdminRegistrations(v.registration_management_enabled===true);
  const january=$('january-roster-tools');
  january.hidden=staffJudgingPolicy.mode!=='all_stages_test'||!v.january_roster_enabled;
@@ -2033,7 +2035,7 @@ async function renderOrganizer(){
 }
 
 async function renderJudge(){
- clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();
+ clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();window.GHVPaidServices?.clear();
  $('organizer-correction-list').replaceChildren();
  $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;
  const v=await api('reviewer-queue?view=workbench');
@@ -2338,7 +2340,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  // The #register deep link is handled by the same always-visible registration section.
  loadSession();
 }else if(page==='back'){
- window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account)window.staffRelocalize?.()});
+ window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){window.staffRelocalize?.();window.GHVPaidServices?.relocalize()}});
  setupAuth();staffTabs();document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.roleTab;if(next===role||!account)return;run(async()=>{const v=await api('switch-role',{role:next});const updated=await api('me');account=updated.account||v.account;role=account.role;trackStaffSession(updated);staffTabs();await dashboard();status('已切換為'+(role==='organizer'?'主辦方':'評審')+'。')})}));loadSession();
  for(const button of document.querySelectorAll('[data-staff-excel]')){
   button.addEventListener('click',()=>downloadStaffExcel(button.dataset.staffExcel,button));
