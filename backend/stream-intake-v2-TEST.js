@@ -7,7 +7,7 @@ const fail=error=>({ok:false,error});
 const idOK=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v);
 const uidOK=v=>typeof v==='string'&&/^[a-f0-9]{32}$/i.test(v);
 const changed=r=>r?.meta?.changes===1;
-export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>crypto.randomUUID()}){
+export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>crypto.randomUUID(),budgetLimitSeconds=P.pilotBudgetSeconds}){
  const ledger=makeV2Ledger(db);
  async function row(actor,id){if(actor?.role!=='member'||!idOK(actor.id)||!idOK(id))return null;const r=await db.prepare('SELECT * FROM '+T+' WHERE id=? AND account_id=?').bind(id,actor.id).first();return r&&await authorizeSlot(actor,r.round_code,r.position)?r:null}
  async function start(actor,b){
@@ -15,7 +15,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const file=sourceFileHint({name:'original.'+String(b.extension||''),bytes:b.bytes});if(!file.ok)return file;
   const usage=await provider.storageUsage();if(!usage?.ok||!Number.isSafeInteger(usage.paidSeconds)||!Number.isSafeInteger(usage.occupiedSeconds)||usage.occupiedSeconds<0){const reason=String(usage?.reason||'');console.warn(JSON.stringify({event:'stream_v2_start_rejected',stage:'capacity_read',reason:/^provider_(?:http_[1-5][0-9]{2}|invalid_usage|invalid_response|unavailable)$/.test(reason)?reason:'invalid_usage'}));return fail('usage_unavailable');}
   const now=clock(),id=newId();
-  const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true});if(!reserve.ok)return reserve;
+  const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true,budgetLimitSeconds});if(!reserve.ok)return reserve;
   const expiresAt=new Date((now+7200)*1000).toISOString();let r;
   try{r=await provider.provisionTus({plan:{ok:true,uploadLength:file.bytes,reservationSeconds:390,expiresAt,displayName:'GHV-TEST-Demo'+b.position+'-'+id},reservationConfirmed:true,nowSeconds:now,originalV2:true})}catch{}
   if(!r?.ok||!uidOK(r.uid)||typeof r.uploadURL!=='string'){await db.prepare("UPDATE "+T+" SET state='source_ambiguous' WHERE id=? AND state='source_provisioning'").bind(id).run();return fail('provider_reconciliation_required')}
@@ -80,7 +80,8 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   if(!['source_issued','source_ready','clip_issued','ready','invalid'].includes(r.state)||!uidOK(r.source_uid)||(r.clip_uid&&!uidOK(r.clip_uid)))return fail('delete_reconciliation_required');
   const claim=await db.prepare("UPDATE "+T+" SET state='invalid',next_check_at=-1 WHERE id=? AND account_id=? AND state=? AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=?)").bind(id,actor.id,r.state,id).run();
   if(!changed(claim))return fail('delete_pending');
-  for(const uid of [r.clip_uid,r.source_uid].filter(Boolean)){
+  const targets=r.next_check_at===-2?[r.clip_uid].filter(Boolean):[r.clip_uid,r.source_uid].filter(Boolean);
+  for(const uid of targets){
    const result=await provider.deleteVideo(uid);if(!result?.ok)return fail('delete_pending');
   }
   const done=await db.prepare("UPDATE "+T+" SET state='deleted',next_check_at=0 WHERE id=? AND account_id=? AND state='invalid' AND next_check_at=-1 AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=?)").bind(id,actor.id,id).run();

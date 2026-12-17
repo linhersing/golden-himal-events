@@ -309,3 +309,33 @@ test('V2 immediately restores ready draft with verified duration and supports mo
  expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('V2 capacity_limit guides contestant to 1-tap external video link fallback without losing form data',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const account={id:'capacity-fallback-fixture',role:'member'};
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   const b=route.request().postDataJSON();
+   if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});
+   if(b.action==='start')return route.fulfill({status:409,json:{ok:false,error:'capacity_limit'}});
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.goto('/member.html#register');
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[name="stage_name"]').fill('Himal Capacity Singer');
+ await page.locator('[data-entry-go="1"]').click();
+ const card=page.locator('[data-stream-position="1"]');
+ await card.locator('input[type=file]').setInputFiles({name:'audition.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await card.getByRole('button',{name:'2. 開始上傳'}).click();
+ await expect(card.getByRole('status')).toContainText('目前直接上傳影片空間已滿');
+ const fallbackBtn=card.locator('.stream-link-fallback');
+ await expect(fallbackBtn).toBeVisible();
+ await fallbackBtn.click();
+ await expect(page.locator('[name="demo_url"]')).toBeVisible();
+ await expect(page.locator('[name="stage_name"]')).toHaveValue('Himal Capacity Singer');
+});
+
+

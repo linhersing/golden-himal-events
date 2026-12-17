@@ -10,9 +10,17 @@ export function sourceFileHint({name,bytes}={}){
  if(!ext||!Object.hasOwn(types,ext))return fail('unsupported_source');
  return {ok:true,mime:types[ext],extension:ext,bytes};
 }
-export function planSourceReservation({availableSeconds,localReservedSeconds}={}){
+export function resolveStreamBudgetSeconds(env){
+ const raw=env?.GHV_STREAM_BUDGET_SECONDS;
+ if(raw===undefined||raw===null||raw==='')return SOURCE_POLICY.pilotBudgetSeconds;
+ const n=Number(raw);
+ if(!Number.isSafeInteger(n)||n<SOURCE_POLICY.pilotBudgetSeconds)return SOURCE_POLICY.pilotBudgetSeconds;
+ return Math.min(n,600000);
+}
+export function planSourceReservation({availableSeconds,localReservedSeconds,budgetLimitSeconds=SOURCE_POLICY.pilotBudgetSeconds}={}){
  const reserve=SOURCE_POLICY.maxSourceSeconds+SOURCE_POLICY.maxFinalSeconds;
- if(![availableSeconds,localReservedSeconds].every(v=>Number.isSafeInteger(v)&&v>=0)||localReservedSeconds+reserve>Math.min(availableSeconds,SOURCE_POLICY.pilotBudgetSeconds))return fail('capacity_limit');
+ const cap=Number.isSafeInteger(budgetLimitSeconds)&&budgetLimitSeconds>=reserve?budgetLimitSeconds:SOURCE_POLICY.pilotBudgetSeconds;
+ if(![availableSeconds,localReservedSeconds].every(v=>Number.isSafeInteger(v)&&v>=0)||localReservedSeconds+reserve>Math.min(availableSeconds,cap))return fail('capacity_limit');
  return {ok:true,sourceSeconds:SOURCE_POLICY.maxSourceSeconds,clipSeconds:SOURCE_POLICY.maxFinalSeconds,reserveSeconds:reserve};
 }
 export function sourceDecision({expectedUid,video}={}){

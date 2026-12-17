@@ -4,18 +4,24 @@ import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {makeStreamIntentService} from './stream-intent-service-TEST.js';
 import {makePrivateClipAdapter} from './stream-private-clip-v2-TEST.js';
 import {makeV2Intake} from './stream-intake-v2-TEST.js';
+import {resolveStreamBudgetSeconds} from './stream-source-v2-TEST.js';
 export async function streamV2Schema(db){try{return Number((await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_sources_v2_test','e2e_stream_receipts_v2_test')").first())?.n)===2}catch{return false}}
+export function streamMemberAuthorized(env,actor){
+ if(actor?.role!=='member')return false;
+ if(env.STAGING_STREAM_OPEN_TO_ALL_MEMBERS==='true')return true;
+ return Boolean(actor.email&&String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()));
+}
 export async function streamV2Ready(env,actor){return env.STAGING_STREAM_V2_TEST_ENABLED==='true'&&await streamMemberReady(env,actor)&&await streamV2Schema(env.DB);}
 export async function streamMemberReady(env,actor){
  if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||env.STAGING_STREAM_REGISTRATION_TEST_ENABLED!=='true'||!env.DB)return false;
- if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return false;
+ if(!streamMemberAuthorized(env,actor))return false;
  if(!makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN}))return false;
  if(!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(env.STAGING_STREAM_PLAYER_HOST||''))return false;
  try{const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_intents_test','e2e_stream_receipts_test')").first();return Number(row?.n)===2;}catch{return false;}
 }
 export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal}){
  if(env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true'||!env.DB)return deny('stream_test_unavailable',503);
- if(actor?.role!=='member'||!actor.email||!String(env.STAGING_STREAM_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(actor.email.toLowerCase()))return deny('stream_test_invite_required',403);
+ if(!streamMemberAuthorized(env,actor))return deny('stream_test_invite_required',403);
  const provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
  if(!provider)return deny('stream_test_unavailable',503);
  const schema=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_intents_test'").first();
@@ -33,7 +39,7 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
  if(body.version===2){
   if(!v2)return deny('stream_test_unavailable',503);
   const clipper=makePrivateClipAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
-  const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW});
+  const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW,budgetLimitSeconds:resolveStreamBudgetSeconds(env)});
   if(body.action==='list'||body.action==='delete'){
    if(body.action==='delete'&&body.confirmed!==true)return deny('delete_confirmation_required',422);
    const v=body.action==='list'?await service.list(actor,body.round_code):await service.remove(actor,body.id);
