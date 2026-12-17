@@ -44,6 +44,6 @@ export async function streamPlaybackReceipt(db,actor,application,position,origin
  };
  const old=await verifiedStreamReceipt(db,{applicationId:application,position,actor,authorizePlayback});if(old)return old;
  if(!await streamV2Schema(db))return null;
- const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
+ const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,(i.clip_uid IS NULL) AS v2_original,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
  return row&&/^[a-f0-9]{32}$/i.test(row.uid)&&await authorizePlayback(actor,row)?row:null;
 }

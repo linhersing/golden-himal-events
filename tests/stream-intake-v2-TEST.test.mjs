@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
 import {makeV2Intake} from '../backend/stream-intake-v2-TEST.js';
 function fixture(t,{duration=130,deleteFails=false}={}){
- const s=new DatabaseSync(':memory:');t.after(()=>s.close());for(const m of ['1029_stream_intents_TEST_ONLY.sql','1030_stream_sources_v2_TEST_ONLY.sql'])s.exec(readFileSync(new URL('../backend/migrations/'+m,import.meta.url),'utf8'));
+ const s=new DatabaseSync(':memory:');t.after(()=>s.close());for(const m of ['1029_stream_intents_TEST_ONLY.sql','1030_stream_sources_v2_TEST_ONLY.sql','1031_stream_original_window_TEST_ONLY.sql'])s.exec(readFileSync(new URL('../backend/migrations/'+m,import.meta.url),'utf8'));
  const db={prepare(sql){return {bind(...a){return {async run(){return {meta:{changes:Number(s.prepare(sql).run(...a).changes)}}},async first(){return s.prepare(sql).get(...a)||null},async all(){return {results:s.prepare(sql).all(...a)}}}}}}};
  const source='a'.repeat(32),clip='b'.repeat(32);let n=0,clipCalls=0,sourceCalls=0,now=1800000000;const removed=[];
  const provider={async deleteVideo(uid){removed.push(uid);return {ok:!deleteFails}},async signedPlayback(uid,now,opts){return {ok:true,token:uid+'.fixture.token'}},async storageUsage(){return {ok:true,paidSeconds:60000,occupiedSeconds:0}},async provisionTus(v){sourceCalls++;assert.equal(v.originalV2,true);assert.equal(v.plan.uploadLength,250000000);assert.equal(v.plan.reservationSeconds,390);return {ok:true,uid:sourceCalls===1?source:'c'.repeat(32),uploadURL:'https://upload.videodelivery.net/v2'}},async rawVideo(uid){return {ok:true,result:{uid,requireSignedURLs:true,status:{state:'ready'},readyToStream:true,duration:uid===source?duration:90,...(uid===clip?{clippedFrom:source}:{})}}}};
@@ -29,3 +29,13 @@ test('delete clip and source, never a submitted receipt',async t=>{const f=fixtu
 test('ambiguous provider deletion retains reservation and prevents preview or replacement',async t=>{const f=fixture(t,{duration:75,deleteFails:true});const a=await f.service.start(actor,b);await f.service.check(actor,a.id);assert.equal((await f.service.remove(actor,a.id)).error,'delete_pending');assert.equal((await f.service.preview(actor,a.id)).ok,false);assert.equal((await f.service.check(actor,a.id)).error,'delete_pending');assert.equal((await f.service.start(actor,{...b,request_key:'retry'})).ok,false);assert.equal((await f.service.list(actor,'2027-01')).items[0].state,'delete_pending');});
 
 test('short video duration retained in D1 for organizer diagnosis',async t=>{const f=fixture(t,{duration:24});const a=await f.service.start(actor,b);assert.equal((await f.service.check(actor,a.id)).error,'too_short');assert.equal(f.s.prepare('SELECT source_seconds FROM e2e_stream_sources_v2_test WHERE id=?').get(a.id).source_seconds,24)});
+
+for(const duration of [50,100]){
+ test('accept '+duration+' second original through the migrated intake',async t=>{
+  const f=fixture(t,{duration});
+  const upload=await f.service.start(actor,b);
+  assert.equal((await f.service.check(actor,upload.id)).state,'ready');
+  assert.deepEqual(f.calls(),[1,0]);
+  assert.equal((await f.service.preview(actor,upload.id)).kind,'final');
+ });
+}
