@@ -9,6 +9,7 @@ import {registrationWindow} from './registration-window.js';
 import {drainReviewMail} from './member-mail.js';
 import {monitorSecurity} from './security-monitor.js';
 import {handleSiteTraffic,pruneSiteTraffic} from './site-traffic.js';
+import {runStreamV2Cron} from './stream-cleanup-cron-TEST.js';
 /*
  * Golden Himal Voice — SAFE STAGING SMOKE TEST ONLY.
  *
@@ -230,7 +231,8 @@ async function handleE2EReadiness(request,env){
 export default {
   async scheduled(controller,env,ctx){
     await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
-      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable'))]);
+      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable')),
+      runStreamV2Cron(env).catch(()=>console.error('stream_v2_cleanup_cron_unavailable'))]);
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);

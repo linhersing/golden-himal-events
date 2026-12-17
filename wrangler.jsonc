@@ -54,6 +54,7 @@
     "STAGING_APPLICATION_REPLY_TO": "goldenhimalpalace@gmail.com",
     "GHV_REGISTRATION_WINDOW_MODE": "testing",
     "GHV_PUBLIC_SIGNUP_DAILY_LIMIT": "1000",
+    "GHV_STREAM_BUDGET_SECONDS": "54000",
     "SITE_TRAFFIC_ENABLED": "true"
   },
   "triggers": {"crons": ["*/5 * * * *"]},
