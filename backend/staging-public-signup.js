@@ -50,14 +50,23 @@ export async function humanSignupSource(request,env,token,expectedAction=ACTION)
  }catch{return null}
 }
 
-export async function reservePublicSend(db,id,sourceFingerprint,now){
+export function resolvePublicSignupDailyLimit(env){
+ const raw=env?.GHV_PUBLIC_SIGNUP_DAILY_LIMIT;
+ if(raw===undefined||raw===null||raw==='')return 40;
+ const n=Number(raw);
+ if(!Number.isSafeInteger(n)||n<40)return 40;
+ return Math.min(n,10000);
+}
+
+export async function reservePublicSend(db,id,sourceFingerprint,now,env){
+ const dailyLimit=resolvePublicSignupDailyLimit(env);
  // Retain at most one rolling day of the pseudonymous send ledger.
  await db.prepare('DELETE FROM e2e_public_signup_attempts WHERE created_at<=?').bind(now-86400).run();
  // Use one D1 write for both limits so simultaneous requests share the same budget.
  const reservation=await db.prepare(
   'INSERT INTO e2e_public_signup_attempts(challenge_id,source_fingerprint,created_at) SELECT ?,?,? '+
   'WHERE (SELECT COUNT(*) FROM e2e_public_signup_attempts WHERE source_fingerprint=? AND created_at>?)<8 '+
-  'AND (SELECT COUNT(*) FROM e2e_public_signup_attempts WHERE created_at>?)<40'
- ).bind(id,sourceFingerprint,now,sourceFingerprint,now-600,now-86400).run();
+  'AND (SELECT COUNT(*) FROM e2e_public_signup_attempts WHERE created_at>?)<?'
+ ).bind(id,sourceFingerprint,now,sourceFingerprint,now-600,now-86400,dailyLimit).run();
  return Boolean(reservation.meta?.changes);
 }

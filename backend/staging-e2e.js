@@ -158,7 +158,7 @@ async function requestCode(request,env){
  const id=uuid(),digits=new Uint32Array(1);
  do{crypto.getRandomValues(digits)}while(digits[0]>=4294000000);
  const code=String(digits[0]%1000000).padStart(6,'0');
- if(source&&!await reservePublicSend(env.DB,id,await sign(env,'signup-source:'+source),NOW()))
+ if(source&&!await reservePublicSend(env.DB,id,await sign(env,'signup-source:'+source),NOW(),env))
   return deny('too_many_code_requests',429);
  const hashed=await sign(env,challengeLabel(env,role)+id+':'+code);
  // D1 executes this single write atomically: parallel requests may all pass
