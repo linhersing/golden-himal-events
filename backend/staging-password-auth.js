@@ -1,7 +1,7 @@
 /* Golden Himal Voice TEST-only password onboarding. No Email or phone required.
  * This module is opt-in, uses an isolated D1 migration, and never grants staff roles.
  */
-import {humanSignupSource} from './staging-public-signup.js';
+import {humanSignupSource,resolvePublicSignupDailyLimit} from './staging-public-signup.js';
 
 // Cloudflare production caps each PBKDF2 operation at 100,000 rounds.
 // TEST-only: HMAC pepper (Worker secret, not D1) + per-account salt + bounded PBKDF2.
@@ -39,10 +39,19 @@ export async function passwordModeReady(env){
   return true;
  }catch{return false}
 }
-async function budget(db,source,kind,now,uuid){
+function resolvePasswordDailyLimit(env){
+ const raw=env?.GHV_PASSWORD_REGISTER_DAILY_LIMIT;
+ if(raw!==undefined&&raw!==null&&raw!==''){
+  const n=Number(raw);
+  if(Number.isSafeInteger(n)&&n>=40)return Math.min(n,10000);
+ }
+ return resolvePublicSignupDailyLimit(env);
+}
+async function budget(db,source,kind,now,uuid,env){
  const window=kind==='register'?86400:600;
  const perSource=kind==='register'?5:kind==='recover'?5:20;
- const total=kind==='register'?40:kind==='recover'?40:200;
+ const dailyLimit=resolvePasswordDailyLimit(env);
+ const total=kind==='register'?dailyLimit:kind==='recover'?dailyLimit:200;
  await db.prepare('DELETE FROM e2e_password_attempts WHERE created_at<=?').bind(now-86400).run();
  const result=await db.prepare(
   'INSERT INTO e2e_password_attempts(id,source_fingerprint,kind,created_at) SELECT ?,?,?,? '+
@@ -74,7 +83,7 @@ export async function passwordRequest(request,env,context){
  }
  const now=NOW();
  const sourceHash=await sign(env,'password-rate:'+ip);
- if(!await budget(env.DB,sourceHash,action,now,uuid))return deny('too_many_password_attempts',429);
+ if(!await budget(env.DB,sourceHash,action,now,uuid,env))return deny('too_many_password_attempts',429);
  const userHash=await sign(env,'password-username:'+username);
  if(action==='register'){
   if(typeof env.DB.batch!=='function')return deny('password_test_not_ready',503);
