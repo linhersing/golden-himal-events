@@ -23,6 +23,7 @@ import {handleStreamTestIntake,streamMemberReady,streamV2Ready} from './stream-i
 import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from './stream-submission-TEST.js';
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {staffVideoDiagnostics,describeVideo} from './stream-video-diagnostics-TEST.js';
+import {buildOrganizerPaidServicesReport} from './organizer-paid-services.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -737,6 +738,12 @@ export async function handleE2E(request,env){
    const u=new URL(request.url),provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
    const v=await staffVideoDiagnostics({db:env.DB,actor:a,provider,id:u.searchParams.get('id'),offset:Number(u.searchParams.get('offset')||0)});
    return v.ok?json({...v,testOnly:true}):deny(v.error,v.error==='not_found'?404:503);
+  }
+  if(pathname==='/api/e2e/organizer-paid-services'){
+   if(a.role!=='organizer')return deny('organizer_only',403);
+   if(isPost)return deny('method_not_allowed',405);
+   const report=await buildOrganizerPaidServicesReport({db:env.DB,env,actor:a,now:NOW()});
+   return report.ok?json({...report,testOnly:true},200,{'Cache-Control':'no-store'}):deny(report.error,403);
   }
   if(pathname==='/api/e2e/organizer-traffic'){
    if(a.role!=='organizer')return deny('organizer_only',403);
