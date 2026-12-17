@@ -260,8 +260,52 @@ test('short videos show a localized next step with no technical code',async({pag
  await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeHidden();
  expect(starts).toBe(0);
  await input.setInputFiles({name:'small.avi',mimeType:'video/x-msvideo',buffer:Buffer.alloc(4096)});
+ await expect(card.locator('.stream-picked-name')).toContainText('small.avi（4 KB）');
  await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeEnabled();
  await expect(card.getByRole('status')).not.toContainText('超過1 GB');
  await expect(title).toHaveValue('Keep this song');
  expect(starts).toBe(0);
  });
+
+test('V2 immediately restores ready draft with verified duration and supports mobile trim stepper controls',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const account={id:'restore-trim-fixture',role:'member'},id='fixture-ready-draft';
+ let listState='ready',trimPayload=null;
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   const b=route.request().postDataJSON();
+   if(b.action==='list')return route.fulfill({json:{ok:true,items:[{id,position:1,state:listState}]}});
+   if(b.action==='check'&&listState==='ready')return route.fulfill({json:{ok:true,id,state:'ready',durationSeconds:75}});
+   if(b.action==='check'&&listState==='source_ready')return route.fulfill({json:{ok:true,id,state:'trim',durationSeconds:145}});
+   if(b.action==='trim'){trimPayload=b;return route.fulfill({json:{ok:true,id,state:'processing'}})}
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+
+ // 1) Ready draft restores right away without waiting 8 seconds and displays verified duration
+ await page.goto('/member.html#register');
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ const card=page.locator('[data-stream-position="1"]');
+ await expect(card.getByRole('status')).toContainText('影片上傳成功',{timeout:3000});
+ await expect(card.locator('.stream-duration-meta')).toHaveText('已確認影片長度：75 秒（1:15）');
+ await expect(page.locator('#application-form')).toHaveAttribute('data-stream-pending','false');
+
+ // 2) Long video draft (>90s / 145s) immediately opens trim UI with live range preview and +/-10s buttons
+ listState='source_ready';
+ await page.reload();
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ const summary=card.locator('.stream-trim-summary');
+ await expect(summary).toHaveText('原片總長 145 秒（2:25）｜將保留 0:00 ～ 1:30（90 秒）',{timeout:3000});
+ await card.getByRole('button',{name:'+10s',exact:true}).click();
+ await expect(summary).toHaveText('原片總長 145 秒（2:25）｜將保留 0:10 ～ 1:40（90 秒）');
+ await card.getByRole('button',{name:'確認保留90秒'}).click();
+ expect(trimPayload).toMatchObject({action:'trim',version:2,id,start:10,end:100,confirmed:true});
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(1);
+});
+
