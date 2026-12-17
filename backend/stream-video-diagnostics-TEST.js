@@ -25,22 +25,143 @@ export function describeVideo(row,readback){
  if(row.state==='invalid')return {...ready,verdict:'invalid',reason:'verification_failed'};
  return {...ready,reason:'verification_pending'};
 }
-export async function staffVideoDiagnostics({db,actor,provider,id,offset=0}){
+const SCOPES=new Set(['active','issues','all','deleted']);
+function shortRefOf(value){
+ const s=String(value||'').trim();
+ if(!s)return '';
+ return s.length>10?s.slice(0,8):s;
+}
+function escapeLike(value){
+ return value.replace(/[\\%_]/g,ch=>'\\'+ch);
+}
+async function hasTable(db,name){
+ const row=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(name).first();
+ return Boolean(row?.name);
+}
+export async function staffVideoDiagnostics({db,actor,provider,id,offset=0,limit=10,scope='active',q='',applicationId=null}){
  if(actor?.role!=='organizer')return {error:'organizer_only'};
  if(!db||!provider)return {error:'stream_test_unavailable'};
- const table=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='e2e_stream_sources_v2_test'").first();
- if(!table)return {error:'stream_test_unavailable'};
- const columns="id,account_id,round_code,position,state,next_check_at,source_uid,clip_uid,source_seconds,final_seconds,clip_start,clip_end,created_at";
- const item=r=>({id:r.id,memberRef:r.account_id,round:r.round_code,position:r.position,title:'GHV-TEST-Demo'+r.position+'-'+r.id,createdAt:r.created_at,state:r.state,...describeVideo(r)});
+ if(!await hasTable(db,'e2e_stream_sources_v2_test'))return {error:'stream_test_unavailable'};
+ const hasReceipts=await hasTable(db,'e2e_stream_receipts_v2_test');
+ const hasApps=await hasTable(db,'e2e_applications');
+ const hasVideos=hasApps&&await hasTable(db,'e2e_demo_2027_videos');
+ const selectCols=[
+  's.id,s.account_id,s.round_code,s.position,s.state,s.next_check_at,s.source_uid,s.clip_uid,s.source_seconds,s.final_seconds,s.clip_start,s.clip_end,s.created_at',
+  hasReceipts?'r.application_id AS receipt_application_id':'NULL AS receipt_application_id',
+  hasApps?'a.id AS app_id,a.stage_name AS stage_name,a.song_title AS app_song_title,a.status AS app_status':'NULL AS app_id,NULL AS stage_name,NULL AS app_song_title,NULL AS app_status',
+  hasVideos?'v.song_title AS demo_song_title':'NULL AS demo_song_title'
+ ].join(',');
+ const joins=[
+  hasReceipts?'LEFT JOIN e2e_stream_receipts_v2_test r ON r.source_id=s.id':'',
+  hasApps?(hasReceipts
+   ?'LEFT JOIN e2e_applications a ON a.id=r.application_id OR (r.application_id IS NULL AND a.account_id=s.account_id AND a.round_code=s.round_code)'
+   :'LEFT JOIN e2e_applications a ON a.account_id=s.account_id AND a.round_code=s.round_code'):'',
+  hasVideos?'LEFT JOIN e2e_demo_2027_videos v ON v.application_id=COALESCE(r.application_id,a.id) AND v.position=s.position':''
+ ].filter(Boolean).join(' ');
+ const item=r=>{
+  const appId=r.receipt_application_id||r.app_id||null;
+  const linked=Boolean(r.receipt_application_id);
+  const songTitle=r.demo_song_title||(r.position===1?r.app_song_title:null)||null;
+  const playableUrl=r.state==='ready'&&linked
+   ?'/api/e2e/stream-playback-test?application='+encodeURIComponent(r.receipt_application_id)+'&position='+encodeURIComponent(String(r.position))
+   :null;
+  return {
+   id:r.id,
+   memberRef:r.account_id,
+   shortRef:shortRefOf(appId||r.account_id),
+   round:r.round_code,
+   position:r.position,
+   title:'GHV-TEST-Demo'+r.position+'-'+r.id,
+   stageName:r.stage_name||null,
+   songTitle,
+   applicationId:appId,
+   applicationStatus:r.app_status||null,
+   linkedToApplication:linked,
+   playableUrl,
+   canSync:r.state!=='deleted'&&r.next_check_at!==-1,
+   createdAt:r.created_at,
+   state:r.state,
+   ...describeVideo(r)
+  };
+ };
  if(id!==null&&id!==undefined){
   if(!idOK(id))return {error:'invalid_stream_request'};
-  const row=await db.prepare("SELECT "+columns+" FROM e2e_stream_sources_v2_test WHERE id=?").bind(id).first();
+  const row=await db.prepare('SELECT '+selectCols+' FROM e2e_stream_sources_v2_test s '+joins+' WHERE s.id=?').bind(id).first();
   if(!row)return {error:'not_found'};
   const uid=row.clip_uid||row.source_uid;
   const live=uidOK(uid)&&row.state!=='deleted'&&row.next_check_at!==-1?await provider.rawVideo(uid):null;
-  return {ok:true,item:{...item(row),...describeVideo(row,live)}};
+  return {
+   ok:true,
+   item:{...item(row),...describeVideo(row,live)},
+   skippedDeleted:row.state==='deleted',
+   syncedAt:Math.floor(Date.now()/1000)
+  };
  }
  if(!Number.isSafeInteger(offset)||offset<0||offset>10000)return {error:'invalid_stream_request'};
- const rows=await db.prepare("SELECT "+columns+" FROM e2e_stream_sources_v2_test ORDER BY created_at DESC,id LIMIT 21 OFFSET ?").bind(offset).all();
- return {ok:true,items:(rows.results||[]).slice(0,20).map(item),hasMore:(rows.results||[]).length>20};
+ const safeLimit=Number.isSafeInteger(limit)&&limit>=1&&limit<=20?limit:10;
+ const safeScope=SCOPES.has(scope)?scope:'active';
+ const query=typeof q==='string'?q.trim().slice(0,80):'';
+ if(applicationId!==null&&applicationId!==undefined&&applicationId!==''&&!idOK(applicationId))
+  return {error:'invalid_stream_request'};
+ const where=[],binds=[];
+ if(applicationId){
+  if(hasApps&&hasReceipts){
+   where.push('(r.application_id=? OR s.account_id=(SELECT account_id FROM e2e_applications WHERE id=?))');
+   binds.push(applicationId,applicationId);
+  }else if(hasReceipts){
+   where.push('r.application_id=?');
+   binds.push(applicationId);
+  }else if(hasApps){
+   where.push('s.account_id=(SELECT account_id FROM e2e_applications WHERE id=?)');
+   binds.push(applicationId);
+  }else{
+   where.push('1=0');
+  }
+ }
+ const countWhere=where.length?' WHERE '+where.join(' AND '):'';
+ const countRow=await db.prepare(
+  "SELECT COUNT(*) AS total,"+
+  "SUM(CASE WHEN s.state!='deleted' THEN 1 ELSE 0 END) AS active,"+
+  "SUM(CASE WHEN s.state='ready' THEN 1 ELSE 0 END) AS ready,"+
+  "SUM(CASE WHEN s.state NOT IN ('ready','deleted') THEN 1 ELSE 0 END) AS issues,"+
+  "SUM(CASE WHEN s.state='deleted' THEN 1 ELSE 0 END) AS deleted "+
+  'FROM e2e_stream_sources_v2_test s '+joins+countWhere
+ ).bind(...binds).first();
+ const counts={
+  total:Number(countRow?.total||0),
+  active:Number(countRow?.active||0),
+  ready:Number(countRow?.ready||0),
+  issues:Number(countRow?.issues||0),
+  deleted:Number(countRow?.deleted||0)
+ };
+ if(safeScope==='active')where.push("s.state!='deleted'");
+ else if(safeScope==='issues')where.push("s.state NOT IN ('ready','deleted')");
+ else if(safeScope==='deleted')where.push("s.state='deleted'");
+ if(query){
+  const like='%'+escapeLike(query.toLowerCase())+'%';
+  const terms=["LOWER(s.id) LIKE ? ESCAPE '\\'","LOWER(s.account_id) LIKE ? ESCAPE '\\'"];
+  binds.push(like,like);
+  if(hasReceipts){terms.push("LOWER(COALESCE(r.application_id,'')) LIKE ? ESCAPE '\\'");binds.push(like);}
+  if(hasApps){
+   terms.push("LOWER(COALESCE(a.id,'')) LIKE ? ESCAPE '\\'","LOWER(COALESCE(a.stage_name,'')) LIKE ? ESCAPE '\\'","LOWER(COALESCE(a.song_title,'')) LIKE ? ESCAPE '\\'");
+   binds.push(like,like,like);
+  }
+  if(hasVideos){terms.push("LOWER(COALESCE(v.song_title,'')) LIKE ? ESCAPE '\\'");binds.push(like);}
+  where.push('('+terms.join(' OR ')+')');
+ }
+ const whereSql=where.length?' WHERE '+where.join(' AND '):'';
+ const rows=await db.prepare(
+  'SELECT '+selectCols+' FROM e2e_stream_sources_v2_test s '+joins+whereSql+
+  ' ORDER BY CASE WHEN s.state=\'deleted\' THEN 1 ELSE 0 END ASC,s.created_at DESC,s.id LIMIT ? OFFSET ?'
+ ).bind(...binds,safeLimit+1,offset).all();
+ const list=rows.results||[];
+ return {
+  ok:true,
+  scope:safeScope,
+  limit:safeLimit,
+  offset,
+  counts,
+  items:list.slice(0,safeLimit).map(item),
+  hasMore:list.length>safeLimit
+ };
 }

@@ -21,7 +21,7 @@
  <div class="dash-stat organizer-stat"><small data-t="scoresCount" data-staff-text="評審回覆筆數">評審回覆筆數</small><div class="dashboard-number" id="scores-count">—</div></div>
  </div>
  <p id="organizer-overview-error" class="minor" role="status" hidden data-staff-text="無法讀取統計，請重新整理。">無法讀取統計，請重新整理。</p>
- <aside class="notice" id="organizer-inquiry-reminder"><strong data-l="organizerInquiryTitle">Participant inquiries</strong><p data-l="organizerInquiryBody">Please check the official Gmail inbox and spam folder regularly, and reply kindly to questions about registration and video uploads.</p><a class="btn btn-soft" href="https://mail.google.com/mail/u/" target="_blank" rel="noopener noreferrer" data-l="organizerInbox">Open Gmail</a><p class="minor">goldenhimalpalace@gmail.com</p></aside>
+ <aside class="notice" id="organizer-inquiry-reminder"><strong data-l="organizerInquiryTitle">Participant inquiries</strong><p data-l="organizerInquiryBody">Please check the official Gmail inbox and spam folder regularly, and reply kindly to questions about registration and video uploads.</p><a class="btn btn-soft" href="https://accounts.google.com/AccountChooser?Email=goldenhimalpalace@gmail.com&amp;continue=https%3A%2F%2Fmail.google.com%2Fmail%2F%3Fauthuser%3Dgoldenhimalpalace%2540gmail.com" target="_blank" rel="noopener noreferrer" data-l="organizerInbox">Open Gmail</a><p class="minor">goldenhimalpalace@gmail.com</p></aside>
  <section id="organizer-paid-services" class="organizer-paid-services" aria-labelledby="paid-services-title" hidden>
   <header class="paid-services-head">
    <div>
@@ -51,7 +51,34 @@
   </section>
  </div></details>
  </section>
- <section class="panel" id="organizer-stream-diagnostics" hidden><h3 id="stream-diagnostics-title"></h3><p id="stream-diagnostics-hint" class="minor"></p><button id="stream-diagnostics-reload" type="button" class="btn btn-soft"></button><div id="stream-diagnostics-list" aria-live="polite"></div><div class="form-actions"><button id="stream-diagnostics-prev" type="button" class="btn btn-soft" hidden></button><button id="stream-diagnostics-next" type="button" class="btn btn-soft" hidden></button></div></section>
+ <details class="panel staff-secondary stream-diag-panel" id="organizer-stream-diagnostics" hidden>
+  <summary id="stream-diagnostics-title">影片上傳紀錄與規格檢查（按選手整理）</summary>
+  <div class="stream-diag-body">
+   <p id="stream-diagnostics-hint" class="minor"></p>
+   <form id="stream-diagnostics-form" class="stream-diag-toolbar">
+    <label class="roster-field">
+     <span id="stream-diagnostics-scope-label">篩選範圍</span>
+     <select id="stream-diagnostics-scope">
+      <option value="active">有效與待處理（預設）</option>
+      <option value="issues">僅看異常或待確認</option>
+      <option value="all">全部（含已刪除草稿）</option>
+     </select>
+    </label>
+    <label class="roster-field">
+     <span id="stream-diagnostics-search-label">搜尋選手、歌曲或編號</span>
+     <input id="stream-diagnostics-search" type="search" maxlength="80">
+    </label>
+    <button id="stream-diagnostics-reload" type="submit" class="btn btn-soft"></button>
+   </form>
+   <p id="stream-diagnostics-summary" class="stream-diag-summary" role="status" aria-live="polite" hidden></p>
+   <div id="stream-diagnostics-list" class="stream-diag-list" aria-live="polite"></div>
+   <div class="form-actions stream-diag-pager">
+    <button id="stream-diagnostics-prev" type="button" class="btn btn-soft" hidden></button>
+    <span id="stream-diagnostics-page" class="minor" aria-live="polite"></span>
+    <button id="stream-diagnostics-next" type="button" class="btn btn-soft" hidden></button>
+   </div>
+  </div>
+ </details>
  <details class="staff-system-note"><summary data-staff-text="網站狀態｜目前為測試階段">網站狀態｜目前為測試階段</summary><div class="staff-system-body"><p><span data-staff-text="正式收款：未啟用">正式收款：未啟用</span> · <span data-staff-text="正式報名：尚未開放">正式報名：尚未開放</span><strong hidden id="paid-count">0</strong></p><p class="minor" data-staff-text="測試報名與正式報名分開計算。海選免費；本階段不處理線上付款。">測試報名與正式報名分開計算。海選免費；本階段不處理線上付款。</p></div></details>
  <details class="panel staff-secondary" id="organizer-corrections" hidden><summary data-staff-text="選手基本資料修改申請">選手基本資料修改申請</summary><p data-correction-count role="status">—</p><p class="minor" data-staff-text="這裡只處理姓名、學校或職業的修改申請，與報名審核及補件筆數無關。作品與比賽紀錄保留。">這裡只處理姓名、學校或職業的修改申請，與報名審核及補件筆數無關。作品與比賽紀錄保留。</p><div id="organizer-correction-list" class="roster-list"></div></details><details class="panel" id="organizer-admin-registrations" hidden>
  <summary data-staff-text="選手名單與資源回收桶">選手名單與資源回收桶</summary>

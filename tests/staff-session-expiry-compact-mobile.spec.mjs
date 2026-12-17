@@ -26,7 +26,7 @@ test('staff nearing expiry sees an explicit reminder without losing roster acces
  await expect(page.locator('#staff-session-warning-text')).toContainText('8 分鐘');
  await expect(page.locator('#staff-session-expired')).toBeHidden();
  await expect(page.locator('#organizer-inquiry-reminder')).toContainText('goldenhimalpalace@gmail.com');
- await expect(page.locator('#organizer-inquiry-reminder a')).toHaveAttribute('href','https://mail.google.com/mail/u/');
+ await expect(page.locator('#organizer-inquiry-reminder a')).toHaveAttribute('href','https://accounts.google.com/AccountChooser?Email=goldenhimalpalace@gmail.com&continue=https%3A%2F%2Fmail.google.com%2Fmail%2F%3Fauthuser%3Dgoldenhimalpalace%2540gmail.com');
 });
 test('expired authentication produces re-login CTA not a broken-contact-data message',async({page})=>{
  await mock(page,{queue401:true});

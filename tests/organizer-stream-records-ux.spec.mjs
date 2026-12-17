@@ -1,0 +1,162 @@
+import {test,expect} from '@playwright/test';
+import {overviewOf} from './fixtures/organizer-overview.mjs';
+
+const OFFICIAL_GMAIL_URL='https://accounts.google.com/AccountChooser?Email=goldenhimalpalace@gmail.com&continue=https%3A%2F%2Fmail.google.com%2Fmail%2F%3Fauthuser%3Dgoldenhimalpalace%2540gmail.com';
+
+const sampleApp={
+ id:'app-101',
+ account_id:'acc-101',
+ round_code:'2027-01',
+ category:'university',
+ province:'bagmati',
+ stage_name:'Aarav Vocal',
+ song_title:'Himalayan Echo',
+ original_artist:'Artist A',
+ song_language:'Nepali',
+ song_key:'C',
+ status:'submitted',
+ approval_state:'pending',
+ demo_url:'/api/e2e/stream-playback-test?application=app-101&position=1',
+ videos:[{position:1,song_title:'Himalayan Echo',original_artist:'Artist A',song_language:'Nepali',demo_url:'/api/e2e/stream-playback-test?application=app-101&position=1'}]
+};
+
+const activeItem={
+ id:'src-ready-1',
+ memberRef:'acc-101',
+ shortRef:'app-101',
+ round:'2027-01',
+ position:1,
+ title:'GHV-TEST-Demo1-src-ready-1',
+ stageName:'Aarav Vocal',
+ songTitle:'Himalayan Echo',
+ applicationId:'app-101',
+ applicationStatus:'submitted',
+ linkedToApplication:true,
+ playableUrl:'/api/e2e/stream-playback-test?application=app-101&position=1',
+ canSync:true,
+ state:'ready',
+ transfer:'received',
+ processing:'ready',
+ verdict:'valid',
+ seconds:72.4,
+ reason:'qualified'
+};
+
+const deletedItem={
+ id:'src-del-2',
+ memberRef:'acc-101',
+ shortRef:'app-101',
+ round:'2027-01',
+ position:2,
+ title:'GHV-TEST-Demo2-src-del-2',
+ stageName:'Aarav Vocal',
+ songTitle:null,
+ applicationId:'app-101',
+ applicationStatus:'submitted',
+ linkedToApplication:false,
+ playableUrl:null,
+ canSync:false,
+ state:'deleted',
+ transfer:'unconfirmed',
+ processing:'unknown',
+ verdict:'removed',
+ seconds:60.1,
+ reason:'deleted'
+};
+
+async function mountBackoffice(page,role='organizer'){
+ await page.addInitScript(()=>{try{localStorage.setItem('ghv_ui_language_v1','zh')}catch{}});
+ await page.route('**/api/e2e/**',async route=>{
+  const u=new URL(route.request().url());
+  const path=u.pathname.split('/').at(-1);
+  if(path==='me'){
+   await route.fulfill({status:200,json:{ok:true,account:{id:'org-1',role,available_roles:['organizer','reviewer']},session_expires_in_seconds:7200}});
+   return;
+  }
+  if(path==='organizer-queue'){
+   await route.fulfill({status:200,json:{ok:true,applications:[sampleApp],overview:overviewOf([sampleApp])}});
+   return;
+  }
+  if(path==='reviewer-queue'){
+   await route.fulfill({status:200,json:{ok:true,queue:[]}});
+   return;
+  }
+  if(path==='organizer-paid-services'){
+   await route.fulfill({status:200,json:{ok:true,stream:{officialAvailable:true,usedMinutes:10,limitMinutes:1000,percentUsed:1,remainingFiveVideoContestants:132,remainingNinetySecVideos:660,deliveredMinutesThisMonth:20,deliveryLimitMinutes:5000,status:'safe'},resend:{todaySent:2,dailyLimit:100,monthSent:10,monthlyLimit:3000,todayFailed:0,status:'safe'},pulse:{totalApplications:1,todayApplications:0,pendingUploads:0,readyVideos:1}}});
+   return;
+  }
+  if(path==='organizer-stream-diagnostics'){
+   const id=u.searchParams.get('id');
+   if(id==='src-ready-1'){
+    await route.fulfill({status:200,json:{ok:true,item:{...activeItem,seconds:73.0},syncedAt:1797465600}});
+    return;
+   }
+   const scope=u.searchParams.get('scope')||'active';
+   const appId=u.searchParams.get('applicationId');
+   const items=scope==='all'||appId?[activeItem,deletedItem]:[activeItem];
+   await route.fulfill({status:200,json:{ok:true,scope,limit:10,offset:0,counts:{total:2,active:1,ready:1,issues:0,deleted:1},items,hasMore:false}});
+   return;
+  }
+  await route.fulfill({status:200,json:{ok:true,required:false}});
+ });
+ await page.goto('/backoffice.html');
+}
+
+test('official Gmail button targets goldenhimalpalace@gmail.com and video panel stays collapsed below roster with grouped contestant rows',async({page})=>{
+ await page.setViewportSize({width:1200,height:900});
+ await mountBackoffice(page,'organizer');
+
+ // 1. Official Gmail button points directly to goldenhimalpalace@gmail.com chooser + authuser.
+ const gmailLink=page.locator('#organizer-inquiry-reminder a');
+ await expect(gmailLink).toHaveAttribute('href',OFFICIAL_GMAIL_URL);
+
+ // 2. Video records panel starts collapsed and sits BELOW #organizer-roster-panel (not between overview and roster).
+ const panel=page.locator('#organizer-stream-diagnostics');
+ await expect(panel).toBeVisible();
+ await expect(panel).not.toHaveAttribute('open','');
+ const rosterBox=await page.locator('#organizer-roster-panel').boundingBox();
+ const panelBox=await panel.boundingBox();
+ expect(panelBox.y).toBeGreaterThanOrEqual(rosterBox.y+rosterBox.height-2);
+
+ // 3. Opening panel auto-loads active records grouped by contestant, hiding deleted drafts by default.
+ await panel.locator('> summary').click();
+ await expect(panel.locator('#stream-diagnostics-summary')).toContainText('已刪除草稿 1');
+ await expect(panel.locator('.stream-diag-group')).toHaveCount(1);
+ await expect(panel.locator('.stream-diag-group h4')).toHaveText('Aarav Vocal');
+ await expect(panel.locator('.stream-diag-watch')).toHaveAttribute('href','/api/e2e/stream-playback-test?application=app-101&position=1');
+ await expect(panel.locator('.stream-diag-row')).toHaveCount(1);
+
+ // 4. Clicking Sync live status updates the row and shows visible sync timestamp feedback.
+ await panel.locator('.stream-diag-sync').click();
+ await expect(panel.locator('.stream-diag-synced')).toContainText('已同步');
+ await expect(panel.locator('.stream-diag-sec')).toContainText('73');
+
+ // 5. Switching to "All" reveals deleted draft WITHOUT any dead Check/Sync button.
+ await panel.locator('#stream-diagnostics-scope').selectOption('all');
+ await expect(panel.locator('.stream-diag-row')).toHaveCount(2);
+ const deletedRow=panel.locator('.stream-diag-row[data-verdict="removed"]');
+ await expect(deletedRow).toContainText('檔案已刪除，無法播放');
+ await expect(deletedRow.locator('button')).toHaveCount(0);
+
+ // 6. Opening contestant directly from group shortcut reaches Songs & Videos with per-contestant upload records.
+ await panel.locator('.stream-diag-open-entry').click();
+ await expect(page.locator('#organizer-entry-dialog')).toBeVisible();
+ await page.locator('.organizer-record-menu button').first().click();
+ const perEntry=page.locator('.stream-entry-uploads');
+ await expect(perEntry).toBeVisible();
+ await perEntry.locator('> summary').click();
+ await expect(perEntry.locator('.stream-diag-row')).toHaveCount(2);
+});
+
+test('mobile viewport has zero horizontal overflow and reviewer never sees organizer video records panel',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await mountBackoffice(page,'organizer');
+ const panel=page.locator('#organizer-stream-diagnostics');
+ await panel.locator('> summary').click();
+ await expect(panel.locator('.stream-diag-group')).toHaveCount(1);
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(0);
+
+ await mountBackoffice(page,'reviewer');
+ await expect(page.locator('#organizer-stream-diagnostics')).toBeHidden();
+});

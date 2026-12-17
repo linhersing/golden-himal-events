@@ -736,8 +736,17 @@ export async function handleE2E(request,env){
    if(a.role!=='organizer')return deny('organizer_only',403);
    if(env.STAGING_STREAM_V2_TEST_ENABLED!=='true'||env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true')return deny('stream_test_unavailable',503);
    const u=new URL(request.url),provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
-   const v=await staffVideoDiagnostics({db:env.DB,actor:a,provider,id:u.searchParams.get('id'),offset:Number(u.searchParams.get('offset')||0)});
-   return v.ok?json({...v,testOnly:true}):deny(v.error,v.error==='not_found'?404:503);
+   const limitParam=u.searchParams.get('limit');
+   const v=await staffVideoDiagnostics({
+    db:env.DB,actor:a,provider,
+    id:u.searchParams.get('id'),
+    offset:Number(u.searchParams.get('offset')||0),
+    limit:limitParam===null?10:Number(limitParam),
+    scope:u.searchParams.get('scope')||'active',
+    q:u.searchParams.get('q')||'',
+    applicationId:u.searchParams.get('applicationId')||null
+   });
+   return v.ok?json({...v,testOnly:true},200,{'Cache-Control':'no-store'}):deny(v.error,v.error==='not_found'?404:v.error==='invalid_stream_request'?400:503);
   }
   if(pathname==='/api/e2e/organizer-paid-services'){
    if(a.role!=='organizer')return deny('organizer_only',403);

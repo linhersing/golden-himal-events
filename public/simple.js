@@ -423,7 +423,7 @@ function setStreamGuide(ready){
 function authUI(signedIn){
  if(!staff&&!signedIn)setStreamGuide(false);
  if(staff)document.body.classList.toggle('staff-authenticated',signedIn);
- if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();window.GHVPaidServices?.clear();}
+ if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();clearStreamDiagnostics();window.GHVPaidServices?.clear();}
  (staff?$('back-signin'):$('signin-panel')).hidden=signedIn;
  $(prefix+'-dashboard')?.setAttribute('hidden','');
  if(staff){
@@ -1638,26 +1638,173 @@ function paintOrganizerOverview(overview){
  }
 }
 const STREAM_DIAG={
- zh:{title:'影片上傳與規格檢查（測試）',hint:'包含未送出的草稿。僅主辦方可見；請檢查影片取得最新狀態。不合格草稿不列入評分。',load:'讀取影片紀錄',check:'檢查影片',empty:'目前沒有影片紀錄。',error:'暫時無法讀取影片紀錄。',prev:'上一頁',next:'下一頁',member:'會員識別碼',transfer:'檔案接收',processing:'影片處理',verdict:'規格判定',seconds:'影片長度（秒）',reason:'原因／下一步',received:'已完整接收',unconfirmed:'尚未確認',unknown:'尚未確認',ready:'已完成轉碼',pending:'待確認',invalid:'不符合規定',valid:'符合片長規定',removed:'已刪除',failed:'處理失敗',check_required:'請檢查影片取得最新結果',provider_unavailable:'影片服務暫時無法查詢',video_missing:'找不到影片，請主辦方核對',privacy_unverified:'影片安全驗證未通過',processing_failed:'影片轉碼失敗，請更換影片',processingState:'正在處理影片',duration_unknown:'片長尚未確認',too_short:'影片不足60秒，請更換影片',source_too_long:'原始影片超過5分鐘',trim_required:'影片超過90秒，請裁剪至60–90秒',clip_invalid:'裁剪影片驗證未通過',qualified:'符合60–90秒規格，仍須完成報名',verification_failed:'影片未通過系統驗證',verification_pending:'已接收，尚待報名頁完成驗證',deleted:'影片已刪除',delete_pending:'刪除結果待確認'},
- en:{title:'Video upload and eligibility (TEST)',hint:'Organizer-only draft records. Check videos for live status. Invalid drafts are not scored.',load:'Load video records',check:'Check video',empty:'No video records.',error:'Video records unavailable.',prev:'Previous',next:'Next',member:'Member reference',transfer:'File received',processing:'Processing',verdict:'Eligibility',seconds:'Duration (seconds)',reason:'Reason / next step',received:'Received',unconfirmed:'Unconfirmed',unknown:'Unknown',ready:'Transcoded',pending:'Pending',invalid:'Not eligible',valid:'Duration eligible',removed:'Deleted',failed:'Processing failed',check_required:'Check video for latest status',provider_unavailable:'Video service unavailable',video_missing:'Video missing; organizer check required',privacy_unverified:'Security check failed',processing_failed:'Transcoding failed; replace video',processingState:'Processing video',duration_unknown:'Duration unverified',too_short:'Shorter than 60 seconds; replace video',source_too_long:'Original exceeds 5 minutes',trim_required:'Over 90 seconds; trim to 60–90 seconds',clip_invalid:'Clip verification failed',qualified:'Meets 60–90 seconds; registration still required',verification_failed:'Video verification failed',verification_pending:'Received; registration validation pending',deleted:'Video deleted',delete_pending:'Deletion unconfirmed'},
- ne:{title:'भिडियो अपलोड र योग्यता (परीक्षण)',hint:'आयोजकले मात्र हेर्ने अधुरा दर्ता। अयोग्य भिडियोको मूल्याङ्कन हुँदैन।',load:'भिडियो विवरण लोड गर्नुहोस्',check:'भिडियो जाँच गर्नुहोस्',empty:'भिडियो विवरण छैन।',error:'भिडियो विवरण उपलब्ध छैन।',prev:'अघिल्लो',next:'अर्को',member:'सदस्य पहिचान',transfer:'फाइल प्राप्ति',processing:'प्रशोधन',verdict:'योग्यता',seconds:'अवधि (सेकेन्ड)',reason:'कारण / अर्को चरण',received:'प्राप्त भयो',unconfirmed:'पुष्टि छैन',unknown:'अज्ञात',ready:'प्रशोधन पूरा',pending:'प्रतीक्षामा',invalid:'अयोग्य',valid:'अवधि योग्य',removed:'मेटाइयो',failed:'प्रशोधन असफल',check_required:'नयाँ स्थिति जाँच गर्नुहोस्',provider_unavailable:'भिडियो सेवा उपलब्ध छैन',video_missing:'भिडियो भेटिएन',privacy_unverified:'सुरक्षा जाँच असफल',processing_failed:'प्रशोधन असफल; भिडियो बदल्नुहोस्',processingState:'प्रशोधन हुँदैछ',duration_unknown:'अवधि पुष्टि छैन',too_short:'६० सेकेन्डभन्दा छोटो; भिडियो बदल्नुहोस्',source_too_long:'मूल भिडियो पाँच मिनेटभन्दा लामो',trim_required:'९० सेकेन्डभन्दा लामो; ६०–९० सेकेन्ड काट्नुहोस्',clip_invalid:'काटिएको भिडियो जाँच असफल',qualified:'६०–९० सेकेन्ड योग्य; दर्ता पूरा गर्नुहोस्',verification_failed:'भिडियो जाँच असफल',verification_pending:'प्राप्त भयो; पुष्टि बाँकी',deleted:'भिडियो मेटाइयो',delete_pending:'मेटाइएको पुष्टि छैन'}
+ zh:{title:'影片上傳紀錄與規格檢查（按選手整理）',hint:'正式報名作品請直接從上方「選手名冊」點開選手查看與播放。此區僅供主辦方按選手追查影片上傳與草稿規格，預設隱藏已刪除草稿。',scopeLabel:'篩選範圍',scopeActive:'有效與待處理（預設）',scopeIssues:'僅看異常或待確認',scopeAll:'全部（含已刪除草稿）',searchLabel:'搜尋選手、歌曲或編號',searchPlaceholder:'輸入選手姓名、曲目或編號',load:'重新整理',watch:'▶ 觀看影片',sync:'同步最新狀態',syncing:'同步中…',synced:'已同步',openEntry:'開啟選手資料',deletedNote:'檔案已刪除，無法播放',draftOnly:'尚未送出報名草稿',submitted:'已送出報名',unnamedDraft:'未送出報名草稿',demo:'Demo',secUnit:'秒',page:'第 {n} 頁',summary:'有效 {ready} · 待確認／異常 {issues} · 已刪除草稿 {deleted}',summaryHidden:'（已刪除草稿預設隱藏）',emptyActive:'目前沒有有效或待處理的影片上傳紀錄（如要查看舊測試紀錄，請切換為「全部」）。',empty:'目前沒有符合條件的影片紀錄。',error:'暫時無法讀取影片紀錄。',prev:'上一頁',next:'下一頁',entryUploadsTitle:'此選手的影片上傳與規格紀錄',entryUploadsEmpty:'此選手目前沒有透過站內直傳的影片紀錄（可能使用外部連結）。',received:'已完整接收',unconfirmed:'尚未確認',unknown:'尚未確認',ready:'已完成轉碼',pending:'待確認',invalid:'不符合規定',valid:'符合規定',removed:'已刪除',failed:'處理失敗',check_required:'尚未向 Cloudflare 同步最新結果',provider_unavailable:'影片服務暫時無法查詢',video_missing:'找不到影片，請主辦方核對',privacy_unverified:'影片安全驗證未通過',processing_failed:'影片轉碼失敗，請更換影片',processingState:'正在處理影片',duration_unknown:'片長尚未確認',too_short:'影片不足 60 秒，請更換影片',source_too_long:'原始影片超過 5 分鐘',trim_required:'影片超過 90 秒，請裁剪至 60–90 秒',clip_invalid:'裁剪影片驗證未通過',qualified:'符合 60–90 秒規格',verification_failed:'影片未通過系統驗證',verification_pending:'已接收，尚待完成報名驗證',deleted:'影片已刪除，無法播放',delete_pending:'刪除結果待確認'},
+ en:{title:'Video upload & eligibility records (by contestant)',hint:'Review and play submitted entries directly from the Contestant Roster above. This collapsible tool groups uploads and drafts by contestant and hides deleted drafts by default.',scopeLabel:'Filter',scopeActive:'Active & pending (default)',scopeIssues:'Issues or pending only',scopeAll:'All (including deleted drafts)',searchLabel:'Search contestant, song, or ID',searchPlaceholder:'Stage name, song, or ID',load:'Refresh',watch:'▶ Watch video',sync:'Sync live status',syncing:'Syncing…',synced:'Synced',openEntry:'Open contestant',deletedNote:'File deleted; playback unavailable',draftOnly:'Unsubmitted draft',submitted:'Submitted entry',unnamedDraft:'Unsubmitted draft',demo:'Demo',secUnit:'s',page:'Page {n}',summary:'Ready {ready} · Pending/Issues {issues} · Deleted drafts {deleted}',summaryHidden:'(deleted drafts hidden by default)',emptyActive:'No active or pending upload records. Switch filter to "All" to view deleted test drafts.',empty:'No matching video records.',error:'Video records unavailable.',prev:'Previous',next:'Next',entryUploadsTitle:'This contestant’s upload & eligibility records',entryUploadsEmpty:'No direct-upload video records for this contestant (may have used an external link).',received:'Received',unconfirmed:'Unconfirmed',unknown:'Unknown',ready:'Transcoded',pending:'Pending',invalid:'Not eligible',valid:'Eligible',removed:'Deleted',failed:'Processing failed',check_required:'Not synced with Cloudflare yet',provider_unavailable:'Video service unavailable',video_missing:'Video missing; organizer check required',privacy_unverified:'Security check failed',processing_failed:'Transcoding failed; replace video',processingState:'Processing video',duration_unknown:'Duration unverified',too_short:'Shorter than 60s; replace video',source_too_long:'Original exceeds 5 minutes',trim_required:'Over 90s; trim to 60–90s',clip_invalid:'Clip verification failed',qualified:'Meets 60–90s specification',verification_failed:'Video verification failed',verification_pending:'Received; registration validation pending',deleted:'Video deleted; unavailable',delete_pending:'Deletion unconfirmed'},
+ ne:{title:'भिडियो अपलोड र योग्यता विवरण (प्रतिस्पर्धी अनुसार)',hint:'पेश भएका भिडियो माथिको सहभागी सूचीबाटै हेर्नुहोस्। यो उपकरणले अपलोड र अधुरा दर्ता प्रतिस्पर्धी अनुसार देखाउँछ र मेटाइएका ड्राफ्ट पूर्वनिर्धारित रूपमा लुकाउँछ।',scopeLabel:'फिल्टर',scopeActive:'सक्रिय र प्रतीक्षामा (पूर्वनिर्धारित)',scopeIssues:'समस्या वा प्रतीक्षामा मात्र',scopeAll:'सबै (मेटाइएका ड्राफ्ट सहित)',searchLabel:'नाम, गीत वा नम्बर खोज्नुहोस्',searchPlaceholder:'नाम, गीत वा नम्बर',load:'ताजा गर्नुहोस्',watch:'▶ भिडियो हेर्नुहोस्',sync:'स्थिति जाँच गर्नुहोस्',syncing:'जाँच हुँदैछ…',synced:'अद्यावधिक भयो',openEntry:'सहभागी विवरण खोल्नुहोस्',deletedNote:'फाइल मेटाइयो; प्लेब्याक उपलब्ध छैन',draftOnly:'पेश नभएको ड्राफ्ट',submitted:'दर्ता पेश भयो',unnamedDraft:'पेश नभएको ड्राफ्ट',demo:'Demo',secUnit:'से.',page:'पृष्ठ {n}',summary:'योग्य {ready} · प्रतीक्षा/समस्या {issues} · मेटाइएका {deleted}',summaryHidden:'(मेटाइएका ड्राफ्ट लुकाइएका छन्)',emptyActive:'सक्रिय वा प्रतीक्षामा रहेका भिडियो विवरण छैनन्। मेटाइएका हेर्न "सबै" छान्नुहोस्।',empty:'मिल्दो भिडियो विवरण छैन।',error:'भिडियो विवरण उपलब्ध छैन।',prev:'अघिल्लो',next:'अर्को',entryUploadsTitle:'यस सहभागीको भिडियो अपलोड विवरण',entryUploadsEmpty:'यस सहभागीको प्रत्यक्ष अपलोड भिडियो विवरण छैन।',received:'प्राप्त भयो',unconfirmed:'पुष्टि छैन',unknown:'अज्ञात',ready:'प्रशोधन पूरा',pending:'प्रतीक्षामा',invalid:'अयोग्य',valid:'योग्य',removed:'मेटाइयो',failed:'प्रशोधन असफल',check_required:'नयाँ स्थिति जाँच बाँकी छ',provider_unavailable:'भिडियो सेवा उपलब्ध छैन',video_missing:'भिडियो भेटिएन',privacy_unverified:'सुरक्षा जाँच असफल',processing_failed:'प्रशोधन असफल; भिडियो बदल्नुहोस्',processingState:'प्रशोधन हुँदैछ',duration_unknown:'अवधि पुष्टि छैन',too_short:'६० सेकेन्डभन्दा छोटो; भिडियो बदल्नुहोस्',source_too_long:'मूल भिडियो पाँच मिनेटभन्दा लामो',trim_required:'९० सेकेन्डभन्दा लामो; ६०–९० सेकेन्ड काट्नुहोस्',clip_invalid:'काटिएको भिडियो जाँच असफल',qualified:'६०–९० सेकेन्ड योग्य',verification_failed:'भिडियो जाँच असफल',verification_pending:'प्राप्त भयो; पुष्टि बाँकी',deleted:'भिडियो मेटाइयो',delete_pending:'मेटाइएको पुष्टि छैन'}
 };
-function setupStreamDiagnostics(){
+function streamDiagCopy(){
+ const lang=window.GHVLocale?.lang||'en';
+ return STREAM_DIAG[lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en'];
+}
+let streamDiagRelocalize=null;
+function clearStreamDiagnostics(){
+ streamDiagRelocalize=null;
  const panel=$('organizer-stream-diagnostics');if(!panel)return;
- const lang=window.GHVLocale?.lang||'en',t=STREAM_DIAG[lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en'];
- const list=$('stream-diagnostics-list'),reload=$('stream-diagnostics-reload'),prev=$('stream-diagnostics-prev'),next=$('stream-diagnostics-next');
- panel.hidden=false; $('stream-diagnostics-title').textContent=t.title;$('stream-diagnostics-hint').textContent=t.hint;reload.textContent=t.load;prev.textContent=t.prev;next.textContent=t.next;list.replaceChildren();prev.hidden=next.hidden=true;
- let offset=0,epoch=0;const actor=account?.id;
- const current=()=>role==='organizer'&&account?.id===actor;
- function render(item){
-  const box=node('article',null,'panel'),fields=node('dl',null,'organizer-record-fields');
-  const value=k=>t[k==='processing'?'processingState':k]||k;
-  fields.append(staffField(t.member,item.memberRef),staffField(t.transfer,value(item.transfer)),staffField(t.processing,value(item.processing)),staffField(t.verdict,value(item.verdict)),staffField(t.seconds,item.seconds??'—'),staffField(t.reason,value(item.reason)));
-  const check=staffButton(t.check,'btn btn-soft',async()=>{check.disabled=true;try{const v=await api('organizer-stream-diagnostics?id='+encodeURIComponent(item.id));if(current()&&box.isConnected)box.replaceWith(render(v.item))}catch{if(current()&&box.isConnected)box.append(node('p',t.error,'minor'))}finally{check.disabled=false}});
-  box.append(node('h4',item.title),fields,check);return box;
+ panel.open=false;panel.hidden=true;
+ const list=$('stream-diagnostics-list'),sum=$('stream-diagnostics-summary'),pg=$('stream-diagnostics-page');
+ if(list)list.replaceChildren();
+ if(sum){sum.textContent='';sum.hidden=true;}
+ if(pg)pg.textContent='';
+ const prev=$('stream-diagnostics-prev'),next=$('stream-diagnostics-next');
+ if(prev)prev.hidden=true;if(next)next.hidden=true;
+}
+function renderStreamVideoRow(item,t,current,syncedTime=''){
+ const row=node('div',null,'stream-diag-row');
+ row.dataset.verdict=item.verdict||'pending';
+ const value=k=>t[k==='processing'?'processingState':k]||k;
+ const main=node('div',null,'stream-diag-row-main');
+ const top=node('div',null,'stream-diag-row-top');
+ const slot=node('strong',t.demo+' '+item.position,'stream-diag-slot');
+ const badgeTone=item.verdict==='valid'?'ok':item.verdict==='invalid'?'danger':item.verdict==='removed'?'muted':'warn';
+ const badge=node('span',value(item.verdict),'stream-diag-badge stream-diag-badge-'+badgeTone);
+ top.append(slot,badge);
+ if(item.songTitle)top.append(node('span',item.songTitle,'stream-diag-song'));
+ if(item.seconds!==null&&item.seconds!==undefined)top.append(node('span',String(item.seconds)+' '+t.secUnit,'stream-diag-sec'));
+ const reasonText=item.state==='deleted'?t.deletedNote:value(item.reason);
+ const meta=node('p',reasonText,'minor stream-diag-reason');
+ if(syncedTime)meta.append(' · ',node('span',t.synced+' '+syncedTime,'stream-diag-synced'));
+ main.append(top,meta);
+ const actions=node('div',null,'stream-diag-row-actions');
+ const safePlay=item.playableUrl&&item.playableUrl.startsWith('/api/e2e/stream-playback-test?')?item.playableUrl:null;
+ if(safePlay){
+  const watch=node('a',t.watch,'btn btn-soft stream-diag-watch');
+  watch.href=safePlay;watch.target='_blank';watch.rel='noopener noreferrer';
+  actions.append(watch);
  }
- async function load(){const ticket=++epoch;reload.disabled=true;prev.disabled=next.disabled=true;list.replaceChildren(node('p','…'));try{const v=await api('organizer-stream-diagnostics?offset='+offset);if(ticket!==epoch||!current())return;list.replaceChildren(...(v.items.length?v.items.map(render):[node('p',t.empty)]));prev.hidden=offset===0;next.hidden=!v.hasMore}catch{if(ticket===epoch&&current())list.replaceChildren(node('p',t.error))}finally{reload.disabled=false;prev.disabled=next.disabled=false}}
- reload.onclick=()=>{offset=0;load()};prev.onclick=()=>{offset=Math.max(0,offset-20);load()};next.onclick=()=>{offset+=20;load()};
+ if(item.canSync&&item.state!=='deleted'){
+  const syncBtn=staffButton(t.sync,'btn btn-soft stream-diag-sync',async()=>{
+   syncBtn.disabled=true;syncBtn.textContent=t.syncing;
+   try{
+    const v=await api('organizer-stream-diagnostics?id='+encodeURIComponent(item.id));
+    if(current()&&row.isConnected){
+     const nowStr=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+     row.replaceWith(renderStreamVideoRow(v.item,streamDiagCopy(),current,nowStr));
+    }
+   }catch{
+    if(current()&&row.isConnected){
+     syncBtn.disabled=false;syncBtn.textContent=t.sync;
+     meta.textContent=t.error;
+    }
+   }
+  });
+  actions.append(syncBtn);
+ }else if(!safePlay&&item.state==='deleted'){
+  actions.append(node('span',t.deletedNote,'minor stream-diag-deleted-tag'));
+ }
+ row.append(main,actions);
+ return row;
+}
+function setupStreamDiagnostics(apps,openEntry){
+ const panel=$('organizer-stream-diagnostics');if(!panel)return;
+ const list=$('stream-diagnostics-list'),reload=$('stream-diagnostics-reload'),prev=$('stream-diagnostics-prev'),next=$('stream-diagnostics-next');
+ const form=$('stream-diagnostics-form'),scopeEl=$('stream-diagnostics-scope'),searchEl=$('stream-diagnostics-search');
+ const summaryEl=$('stream-diagnostics-summary'),pageEl=$('stream-diagnostics-page');
+ const pageSize=10;
+ let offset=0,epoch=0,loadedOnce=false,lastData=null;
+ const actor=account?.id;
+ const current=()=>role==='organizer'&&account?.id===actor;
+ panel.hidden=false;panel.open=false;
+ if(scopeEl)scopeEl.value='active';
+ if(searchEl)searchEl.value='';
+ list.replaceChildren();prev.hidden=next.hidden=true;summaryEl.hidden=true;pageEl.textContent='';
+ function applyLabels(){
+  const t=streamDiagCopy();
+  $('stream-diagnostics-title').textContent=t.title;
+  $('stream-diagnostics-hint').textContent=t.hint;
+  $('stream-diagnostics-scope-label').textContent=t.scopeLabel;
+  $('stream-diagnostics-search-label').textContent=t.searchLabel;
+  searchEl.placeholder=t.searchPlaceholder;
+  scopeEl.options[0].textContent=t.scopeActive;
+  scopeEl.options[1].textContent=t.scopeIssues;
+  scopeEl.options[2].textContent=t.scopeAll;
+  reload.textContent=t.load;prev.textContent=t.prev;next.textContent=t.next;
+  if(lastData)paint(lastData);
+ }
+ function paint(v){
+  const t=streamDiagCopy();
+  lastData=v;
+  if(v.counts){
+   const base=t.summary.replace('{ready}',String(v.counts.ready)).replace('{issues}',String(v.counts.issues)).replace('{deleted}',String(v.counts.deleted));
+   summaryEl.textContent=v.scope==='active'&&v.counts.deleted>0?base+' '+t.summaryHidden:base;
+   summaryEl.hidden=false;
+  }else{
+   summaryEl.hidden=true;
+  }
+  const items=v.items||[];
+  if(!items.length){
+   list.replaceChildren(node('p',v.scope==='active'&&(v.counts?.deleted||0)>0?t.emptyActive:t.empty,'minor'));
+  }else{
+   const groups=new Map();
+   for(const item of items){
+    const key=item.applicationId||item.memberRef||item.id;
+    if(!groups.has(key))groups.set(key,{key,stageName:item.stageName,applicationId:item.applicationId,linked:item.linkedToApplication,shortRef:item.shortRef||String(item.memberRef||'').slice(0,8),items:[]});
+    const g=groups.get(key);
+    if(!g.stageName&&item.stageName)g.stageName=item.stageName;
+    if(item.linkedToApplication)g.linked=true;
+    g.items.push(item);
+   }
+   const nodes=[];
+   for(const g of groups.values()){
+    const card=node('article',null,'stream-diag-group');
+    const head=node('header',null,'stream-diag-group-head');
+    const titleWrap=node('div',null,'stream-diag-group-title');
+    titleWrap.append(
+     node('h4',g.stageName||t.unnamedDraft),
+     node('span',g.linked?t.submitted:t.draftOnly,'stream-diag-pill '+(g.linked?'is-submitted':'is-draft')),
+     node('code','#'+g.shortRef,'stream-diag-ref')
+    );
+    head.append(titleWrap);
+    const matched=g.applicationId&&Array.isArray(apps)?apps.find(a=>a.id===g.applicationId):null;
+    if(matched&&typeof openEntry==='function'){
+     const btn=staffButton(t.openEntry,'btn btn-soft stream-diag-open-entry',()=>openEntry(matched,btn));
+     head.append(btn);
+    }
+    const rows=node('div',null,'stream-diag-rows');
+    for(const item of g.items)rows.append(renderStreamVideoRow(item,t,current));
+    card.append(head,rows);
+    nodes.push(card);
+   }
+   list.replaceChildren(...nodes);
+  }
+  prev.hidden=offset===0;
+  next.hidden=!v.hasMore;
+  pageEl.textContent=items.length||offset>0?t.page.replace('{n}',String(Math.floor(offset/pageSize)+1)):'';
+ }
+ async function load(){
+  const ticket=++epoch,t=streamDiagCopy();
+  reload.disabled=true;prev.disabled=next.disabled=true;
+  list.replaceChildren(node('p','…','minor'));
+  try{
+   const params=new URLSearchParams({offset:String(offset),limit:String(pageSize),scope:scopeEl.value||'active'});
+   const q=searchEl.value.trim();
+   if(q)params.set('q',q);
+   const v=await api('organizer-stream-diagnostics?'+params.toString());
+   if(ticket!==epoch||!current())return;
+   loadedOnce=true;
+   paint(v);
+  }catch{
+   if(ticket===epoch&&current()){lastData=null;list.replaceChildren(node('p',t.error,'minor'));}
+  }finally{
+   reload.disabled=false;prev.disabled=next.disabled=false;
+  }
+ }
+ applyLabels();
+ streamDiagRelocalize=applyLabels;
+ panel.ontoggle=()=>{if(panel.open&&!loadedOnce&&current())load();};
+ form.onsubmit=event=>{event.preventDefault();offset=0;load();};
+ scopeEl.onchange=()=>{offset=0;load();};
+ prev.onclick=()=>{offset=Math.max(0,offset-pageSize);load();};
+ next.onclick=()=>{offset+=pageSize;load();};
 }
 async function renderOrganizer(){
  clearStaffWorkspace();
@@ -1693,7 +1840,7 @@ async function renderOrganizer(){
  };
  let overview=v.overview,batchFilter='',batchOffset=0,reviewReadback;
  if(!account||role!=='organizer')return;
- applyStaffJudgingPolicy(v);staffTabs();setupStreamDiagnostics();
+ applyStaffJudgingPolicy(v);staffTabs();
  const paidActor=account.id;
  window.GHVPaidServices?.mount({api,isCurrent:()=>role==='organizer'&&account?.id===paidActor});
  showAdminRegistrations(v.registration_management_enabled===true);
@@ -1706,8 +1853,8 @@ async function renderOrganizer(){
  if(!toolArea){
   toolArea=node('div',undefined,'staff-tools');
   dashboard.append(toolArea);
-  // Primary management and recovery actions must stay ABOVE the roster.
-  for(const element of [$('organizer-corrections'),$('january-roster-tools'),dashboard.querySelector('.staff-system-note')]){
+  // Secondary organizer tools stay cleanly collapsed below the main roster.
+  for(const element of [$('organizer-corrections'),$('organizer-stream-diagnostics'),$('january-roster-tools'),dashboard.querySelector('.staff-system-note')]){
    if(element)toolArea.append(element);
   }
  }
@@ -1721,6 +1868,7 @@ async function renderOrganizer(){
  management.before(managementAnchor);
  const managementRows=new Map();
  const nav=createStaffWorkspace('organizer',dashboard,workspace,panel,showRecord);
+ setupStreamDiagnostics(apps,(entry,trigger)=>nav.open(entry,trigger));
  staffBulk?.clear();
  staffBulk=window.GHVRegistrationBulk.create({api,t:sw,isAllowed:()=>Boolean(account&&role==='organizer'&&staffRoute===nav),onChanged:()=>staffManageChanged?.()});
  showRecord.cleanup=()=>{
@@ -1823,7 +1971,31 @@ async function renderOrganizer(){
     const button=staffStep((index+1)+' / '+works.length+' · '+work.song_title,null,()=>nav.go('song',index));
     button.dataset.songPosition=String(work.position||index+1);menu.append(button);
    });
-   panel.append(menu);return;
+   panel.append(menu);
+   const dt=streamDiagCopy();
+   const box=node('details',null,'stream-entry-uploads');
+   const sum=node('summary',dt.entryUploadsTitle);
+   const body=node('div',null,'stream-diag-rows');
+   box.append(sum,body);
+   let loaded=false;
+   const actorId=account?.id;
+   const alive=()=>role==='organizer'&&account?.id===actorId;
+   box.ontoggle=()=>{
+    if(!box.open||loaded||!alive())return;
+    loaded=true;
+    const t=streamDiagCopy();
+    body.replaceChildren(node('p','…','minor'));
+    api('organizer-stream-diagnostics?'+new URLSearchParams({applicationId:entry.id,scope:'all',limit:'10'}).toString()).then(v=>{
+     if(!box.isConnected||!alive())return;
+     const items=v.items||[];
+     if(!items.length){body.replaceChildren(node('p',t.entryUploadsEmpty,'minor'));return;}
+     body.replaceChildren(...items.map(item=>renderStreamVideoRow(item,t,alive)));
+    }).catch(()=>{
+     if(box.isConnected&&alive()){loaded=false;body.replaceChildren(node('p',t.error,'minor'));}
+    });
+   };
+   panel.append(box);
+   return;
   }
   if(step==='song'){
    const work=works[route.detail];
@@ -2035,7 +2207,7 @@ async function renderOrganizer(){
 }
 
 async function renderJudge(){
- clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();window.GHVPaidServices?.clear();
+ clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();clearStreamDiagnostics();window.GHVPaidServices?.clear();
  $('organizer-correction-list').replaceChildren();
  $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;
  const v=await api('reviewer-queue?view=workbench');
@@ -2340,7 +2512,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  // The #register deep link is handled by the same always-visible registration section.
  loadSession();
 }else if(page==='back'){
- window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){window.staffRelocalize?.();window.GHVPaidServices?.relocalize()}});
+ window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize()}});
  setupAuth();staffTabs();document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.roleTab;if(next===role||!account)return;run(async()=>{const v=await api('switch-role',{role:next});const updated=await api('me');account=updated.account||v.account;role=account.role;trackStaffSession(updated);staffTabs();await dashboard();status('已切換為'+(role==='organizer'?'主辦方':'評審')+'。')})}));loadSession();
  for(const button of document.querySelectorAll('[data-staff-excel]')){
   button.addEventListener('click',()=>downloadStaffExcel(button.dataset.staffExcel,button));
