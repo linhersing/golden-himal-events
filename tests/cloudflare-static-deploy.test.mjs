@@ -28,7 +28,7 @@ test('Turnstile policy is limited to the main signup page while the flag is on',
  }})}};
  const header=async(path,headers={})=>(await worker.fetch(new Request('https://example.invalid'+path,{headers}),env)).headers;
  const previewPolicy=(await header('/member')).get('Content-Security-Policy');
- assert.match(previewPolicy,/frame-src 'self' https:\/\/www\.youtube-nocookie\.com https:\/\/www\.instagram\.com https:\/\/www\.tiktok\.com https:\/\/www\.facebook\.com;/);
+ assert.match(previewPolicy,/frame-src 'self' https:\/\/www\.youtube-nocookie\.com https:\/\/www\.instagram\.com https:\/\/www\.tiktok\.com https:\/\/www\.facebook\.com https:\/\/drive\.google\.com;/);
  assert.match(previewPolicy,/script-src 'self';/);
  assert.ok(!previewPolicy.includes('challenges.cloudflare.com'));
  env.STAGING_PUBLIC_SIGNUP_ENABLED='true';
@@ -36,7 +36,7 @@ test('Turnstile policy is limited to the main signup page while the flag is on',
   const headers=await header(path,{'If-None-Match':'"old-html"'}),csp=headers.get('Content-Security-Policy');
   assert.equal(headers.get('Cache-Control'),'no-store');
   assert.match(csp,/script-src 'self' https:\/\/challenges\.cloudflare\.com;/);
-  assert.match(csp,/frame-src https:\/\/challenges\.cloudflare\.com https:\/\/www\.youtube-nocookie\.com https:\/\/www\.instagram\.com https:\/\/www\.tiktok\.com https:\/\/www\.facebook\.com;/);
+  assert.match(csp,/frame-src https:\/\/challenges\.cloudflare\.com https:\/\/www\.youtube-nocookie\.com https:\/\/www\.instagram\.com https:\/\/www\.tiktok\.com https:\/\/www\.facebook\.com https:\/\/drive\.google\.com;/);
   assert.ok(csp.endsWith("connect-src 'self'; frame-ancestors 'none'"));
   assert.equal(headers.get('X-Frame-Options'),'DENY');
  }

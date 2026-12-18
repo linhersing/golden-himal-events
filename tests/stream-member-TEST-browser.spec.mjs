@@ -338,4 +338,96 @@ test('V2 capacity_limit guides contestant to 1-tap external video link fallback 
  await expect(page.locator('[name="stage_name"]')).toHaveValue('Himal Capacity Singer');
 });
 
+test('V2 local duration pre-check blocks <60s & >300s at 0 bytes, previews trim notice for 90-300s, and syncs trim range slider',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ let starts=0,trimPayload=null;
+ // Simulate <video> metadata duration keyed by selected file name
+ await page.addInitScript(()=>{
+  const origCreate=Document.prototype.createElement;
+  const origCreateUrl=URL.createObjectURL.bind(URL);
+  const urlToDur=new Map();
+  URL.createObjectURL=blob=>{
+   const u=origCreateUrl(blob);
+   const name=String(blob?.name||'');
+   if(name.includes('short30'))urlToDur.set(u,30);
+   else if(name.includes('long360'))urlToDur.set(u,360);
+   else if(name.includes('mid150'))urlToDur.set(u,150);
+   return u;
+  };
+  Document.prototype.createElement=function(tag,...rest){
+   const el=origCreate.call(this,tag,...rest);
+   if(String(tag).toLowerCase()==='video'){
+    let fakeDur=NaN;
+    Object.defineProperty(el,'duration',{configurable:true,get(){return fakeDur}});
+    Object.defineProperty(el,'src',{
+     configurable:true,
+     set(val){
+      if(urlToDur.has(val)){
+       fakeDur=urlToDur.get(val);
+       setTimeout(()=>{if(typeof el.onloadedmetadata==='function')el.onloadedmetadata()},10);
+      }else{
+       setTimeout(()=>{if(typeof el.onerror==='function')el.onerror()},10);
+      }
+     }
+    });
+   }
+   return el;
+  };
+ });
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop(),account={id:'precheck-fixture',role:'member'};
+  if(path==='me')return route.fulfill({json:{ok:true,account,stream_video_enabled:true,stream_video_version:2}});
+  if(path==='applications')return route.fulfill({json:{ok:true,account,applications:[],testOnly:true}});
+  if(path==='stream-intake-test'){
+   const b=route.request().postDataJSON();
+   if(b.action==='list')return route.fulfill({json:{ok:true,items:[]}});
+   if(b.action==='start'){starts++;return route.fulfill({json:{ok:true,id:'precheck-id',uploadURL:'https://upload.videodelivery.net/precheck'}})}
+   if(b.action==='check')return route.fulfill({json:{ok:true,id:'precheck-id',state:'trim',durationSeconds:150}});
+   if(b.action==='trim'){trimPayload=b;return route.fulfill({json:{ok:true,id:'precheck-id',state:'processing'}})}
+  }
+  return route.fulfill({json:{ok:true,enabled:false,mode:'invited',testOnly:true}});
+ });
+ await page.route('https://upload.videodelivery.net/precheck',route=>{
+  const m=route.request().method();
+  return route.fulfill({status:m==='HEAD'?200:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'HEAD,PATCH,OPTIONS','access-control-allow-headers':'Tus-Resumable,Upload-Offset,Content-Type','access-control-expose-headers':'Upload-Offset,Upload-Length','Upload-Offset':m==='PATCH'?'4096':'0','Upload-Length':'4096'}});
+ });
+ await page.goto('/member.html#register');
+ await expect(page.locator('#application-form')).toBeVisible();
+ await page.locator('[data-entry-go="1"]').click();
+ await page.locator('[data-lang="zh"]').click();
+ const card=page.locator('[data-stream-position="1"]'),input=card.locator('input[type=file]');
+
+ // 1) Link-first recommendation & 48h open-access guidance visible
+ await expect(card).toContainText('貼上已有的影片連結（推薦・免等待）');
+ await expect(card).toContainText('48 小時補件');
+
+ // 2) Too short (<60s) rejected at 0 bytes
+ await input.setInputFiles({name:'short30.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('約 30 秒，不足 60 秒');
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeHidden();
+ expect(starts).toBe(0);
+
+ // 3) Too long (>300s) rejected at 0 bytes + reveals 1-tap external link fallback
+ await input.setInputFiles({name:'long360.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('約 6:00，超過 5 分鐘上限');
+ await expect(card.locator('.stream-link-fallback')).toBeVisible();
+ expect(starts).toBe(0);
+
+ // 4) 150s video accepted with upfront trim notice, uploads, and visual range slider syncs with trim controls
+ await input.setInputFiles({name:'mid150.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('已偵測原片約 2:30');
+ await card.getByRole('button',{name:'2. 開始上傳'}).click();
+ const slider=card.locator('.stream-trim-range'),summary=card.locator('.stream-trim-summary');
+ await expect(slider).toBeVisible();
+ await expect(slider).toHaveAttribute('max','60');
+ await slider.fill('35');
+ await expect(summary).toHaveText('原片總長 150 秒（2:30）｜將保留 0:35 ～ 2:05（90 秒）');
+ await card.getByRole('button',{name:'確認保留90秒'}).click();
+ expect(trimPayload).toMatchObject({action:'trim',version:2,id:'precheck-id',start:35,end:125,confirmed:true});
+ expect(starts).toBe(1);
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(1);
+});
+
+
 

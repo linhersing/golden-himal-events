@@ -15,6 +15,7 @@ body[data-stream-member-ready=true] #phone-video-guide,body[data-stream-member-r
 .stream-duration-meta{margin:0;padding:8px 10px;border-radius:8px;background:#eef6ef;border:1px solid #b8d8bd;color:#184f30;font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
 .stream-trim-box{display:grid;gap:10px;padding:12px;border:1px solid #cdb784;border-radius:10px;background:#fffaf0}
 .stream-trim-summary{margin:0;font-weight:700;color:#4d3324;line-height:1.5;overflow-wrap:anywhere}
+.stream-trim-range{width:100%;min-height:36px;margin:2px 0;accent-color:#7c582b;cursor:pointer;touch-action:manipulation}
 .stream-trim-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
 .stream-trim-controls label{display:grid;gap:4px;min-width:0}
 .stream-trim-step{min-width:64px;min-height:48px;font-weight:700}
