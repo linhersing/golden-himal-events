@@ -61,11 +61,19 @@ async function init(){
   portal.hidden=true;screen.hidden=true;disclaimer.hidden=true;email.open=true;return;
  }
  ready=true;apply();portal.hidden=false;screen.hidden=false;disclaimer.hidden=false;email.open=false;
- const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
- // An async Turnstile script exposes render at its load event; ready() rejects this mode.
- script.onload=()=>{try{widgetId=window.turnstile.render(byId('password-turnstile'),{sitekey:conf.siteKey,size:'compact',action:'ghv_signup','response-field':false,callback:token=>{challengeToken=token},'expired-callback':()=>{challengeToken=undefined},'error-callback':code=>passwordHumanError(code)})}catch{passwordHumanError()}};
- script.onerror=()=>passwordHumanError();
- document.head.append(script);
+ const renderTurnstile=()=>{try{widgetId=window.turnstile.render(byId('password-turnstile'),{sitekey:conf.siteKey,size:'compact',action:'ghv_signup','response-field':false,callback:token=>{challengeToken=token},'expired-callback':()=>{challengeToken=undefined},'error-callback':code=>passwordHumanError(code)})}catch{passwordHumanError()}};
+ if(window.turnstile?.render){renderTurnstile();}
+ else{
+  const existing=document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
+  if(existing){existing.addEventListener('load',renderTurnstile,{once:true});existing.addEventListener('error',()=>passwordHumanError(),{once:true});}
+  else{
+   const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
+   // An async Turnstile script exposes render at its load event; ready() rejects this mode.
+   script.onload=renderTurnstile;
+   script.onerror=()=>passwordHumanError();
+   document.head.append(script);
+  }
+ }
  panel('login');
 }
 portal.querySelectorAll('[data-pw-tab]').forEach(button=>button.addEventListener('click',()=>panel(button.dataset.pwTab)));

@@ -1761,3 +1761,5 @@ body[data-page="portal"] .ghp-home-header .locale{
 @media print{
  .brand-portal .portal-footer .ghp-footer-brand{background-image:none!important;background-color:#f5efe7!important}
 }
+body[data-ghv-official-mode="true"] .test-site-banner{display:none!important}
+

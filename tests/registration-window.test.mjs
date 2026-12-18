@@ -66,3 +66,30 @@ test('all public entry countdown text has 3 locales and guard against interpreti
  assert.match(html,/id="ghv-entry-window"/);
  assert.match(html,/registration-window-ui\.js/);
 });
+
+test('official mode counts down before Jan 1 NPT, opens automatically Jan 1–31 NPT, and closes Feb 1 NPT',()=>{
+ const pre=state('official','2026-12-31T18:14:59.999Z');
+ assert.equal(pre.phase,'official_countdown');
+ assert.equal(pre.officialMode,true);
+ assert.equal(pre.testSubmissionsAllowed,false);
+ assert.equal(pre.officialSubmissionsAllowed,false);
+ assert.equal(pre.publicCountdownVisible,true);
+
+ const openStart=state('official','2026-12-31T18:15:00.000Z');
+ assert.equal(openStart.phase,'official_open');
+ assert.equal(openStart.officialMode,true);
+ assert.equal(openStart.testSubmissionsAllowed,true);
+ assert.equal(openStart.officialSubmissionsAllowed,true);
+ assert.equal(openStart.publicCountdownVisible,false);
+
+ const openEnd=state('official','2027-01-31T18:14:59.999Z');
+ assert.equal(openEnd.phase,'official_open');
+ assert.equal(openEnd.officialSubmissionsAllowed,true);
+
+ const closed=state('official','2027-01-31T18:15:00.000Z');
+ assert.equal(closed.phase,'closed');
+ assert.equal(closed.officialMode,true);
+ assert.equal(closed.testSubmissionsAllowed,false);
+ assert.equal(closed.officialSubmissionsAllowed,false);
+});
+
