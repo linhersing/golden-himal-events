@@ -193,3 +193,95 @@ export function buildStaffWorkbook({role,entries,exportedAt,locale}){
   +Object.entries(types).map(([name,type])=>'<Override PartName="'+name+'" ContentType="'+type+'"/>').join('')+'</Types>';
  return zipSync(Object.fromEntries(Object.entries(files).map(([name,contents])=>[name,strToU8(contents)])),{level:3});
 }
+
+function safeSheetVideoHref(value){
+ const s=String(value||'').trim();
+ if(!s)return null;
+ if(s.startsWith('/api/e2e/stream-playback-test?'))return s;
+ return validPerformanceLink(s)?s:null;
+}
+function safeSheetPhotoHref(value){
+ const s=String(value||'').trim();
+ if(!s)return null;
+ try{const u=new URL(s);return u.protocol==='https:'?u.toString():null}catch{return null}
+}
+const PERSONAL_KEYS=new Set(['full_name','contact_phone','contact_email','contact_handle','province','location_basis','location_detail','city','street_address','affiliation','educational_background','short_description','musical_training','gender','photo_url_1','photo_url_2','photo_url_3','photoConsentAt']);
+
+export function buildStaffSheetPreview({role,entries,exportedAt,locale}){
+ const t=excelCopy(locale);
+ const prepared=prepareEntries(entries,role);
+ const fields=role==='organizer'?staffFields:reviewFields;
+ const entryColumns=[
+  ...coreFields.map(([key,label])=>({key,label:t(label),group:'core'})),
+  ...Array.from({length:5},(_,i)=>[
+   {key:`song_${i+1}`,label:`${t('Song')} ${i+1}`,group:'songs'},
+   {key:`video_${i+1}`,label:`${t('Video')} ${i+1}`,group:'songs'}
+  ]).flat(),
+  ...fields.map(([key,label])=>({key,label:t(label),group:PERSONAL_KEYS.has(key)?'personal':'meta'}))
+ ];
+ const entryRows=prepared.map(({row,songs})=>({
+  id:row.id,
+  regionKey:row.competition_region,
+  statusKey:row.export_state,
+  statusLabel:t(row.export_state),
+  cells:[
+   ...coreFields.map(([key])=>['export_state','competition_region'].includes(key)?t(row[key]):(row[key]??'')),
+   ...Array.from({length:5},(_,i)=>{
+    const href=safeSheetVideoHref(songs[i]?.demo_url);
+    return [
+     songs[i]?.song_title??'',
+     href?{label:`${t('Watch video')} ${i+1}`,href,kind:'video'}:''
+    ];
+   }).flat(),
+   ...fields.map(([key])=>{
+    if(row.eligibility_basis==='age_18'){
+     if(key==='eligibility_basis')return t('Age 18+');
+     if(key==='category')return t('Single competition group');
+    }
+    const raw=row[key]??'';
+    if(['photo_url_1','photo_url_2','photo_url_3'].includes(key)){
+     const href=safeSheetPhotoHref(raw);
+     return href?{label:t(key==='photo_url_1'?'Photo 1 URL':key==='photo_url_2'?'Photo 2 URL':'Photo 3 URL'),href,kind:'photo'}:raw;
+    }
+    return raw;
+   })
+  ]
+ }));
+ const reviewer=role==='reviewer';
+ const songColumns=[
+  {key:'id',label:t('Entry ID'),group:'core'},
+  {key:'stage_name',label:t('Performer'),group:'core'},
+  {key:'position',label:t('Position'),group:'core'},
+  {key:'song_title',label:t('Song'),group:'songs'},
+  {key:'original_artist',label:t('Original artist'),group:'songs'},
+  {key:'song_language',label:t('Language'),group:'songs'},
+  {key:'demo_url',label:t('Video URL'),group:'songs'},
+  ...(reviewer?[{key:'score',label:t('Your per-song score'),group:'meta'}]:[])
+ ];
+ const songRows=prepared.flatMap(({row,songs})=>songs.map((song,i)=>{
+  const href=safeSheetVideoHref(song.demo_url);
+  const cells=[
+   row.id,
+   row.stage_name??'',
+   song.position??i+1,
+   song.song_title??'',
+   song.original_artist??'',
+   song.song_language??'',
+   href?{label:`${t('Watch video')} ${song.position??i+1}`,href,kind:'video'}:(song.demo_url??'')
+  ];
+  if(reviewer)cells.push(song.my_score?song.my_score.technique+song.my_score.interpretation:'');
+  return {id:row.id,regionKey:row.competition_region,statusKey:row.export_state,statusLabel:t(row.export_state),cells};
+ }));
+ return {
+  ok:true,
+  testOnly:true,
+  role,
+  exportedAt:nepalTime(exportedAt),
+  total:entries.length,
+  sheets:[
+   {id:'entries',title:t('Entries'),columns:entryColumns,rows:entryRows},
+   {id:'songs',title:t('Songs'),columns:songColumns,rows:songRows}
+  ]
+ };
+}
+

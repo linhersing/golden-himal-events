@@ -121,3 +121,34 @@ test('organizer can edit a modern stage name while stale affiliation writes are 
   assert.equal(saved.affiliation,'');
  }finally{f.close()}
 });
+
+test('organizer online sheet preview (format=json) returns audited no-store sheets with safe links and rejects non-organizers',async()=>{
+ const f=bulkFixture(3);
+ try{
+  const orgToken=createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update('organizer').digest('hex');
+  const revToken=createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update('reviewer').digest('hex');
+  const req=(token,lang='zh')=>handleE2E(new Request(origin+'/api/e2e/organizer-export?format=json&lang='+lang,{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'__Host-ghv-e2e='+token},body:'{}'
+  }),f.env);
+
+  const denied=await req(revToken);
+  assert.equal(denied.status,403);
+
+  const res=await req(orgToken,'zh');
+  assert.equal(res.status,200);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  const data=await res.json();
+  assert.equal(data.ok,true);
+  assert.equal(data.role,'organizer');
+  assert.equal(data.total,3);
+  assert.equal(data.sheets.length,2);
+  assert.equal(data.sheets[0].id,'entries');
+  assert.equal(data.sheets[0].rows.length,3);
+  assert.equal(data.sheets[1].id,'songs');
+  const audit=f.sqlite.prepare("SELECT actor_role,diff FROM e2e_staff_audit WHERE json_extract(diff,'$.access')='staff_sheet_preview'").all();
+  assert.equal(audit.length,1);
+  assert.equal(audit[0].actor_role,'organizer');
+  assert.equal(JSON.parse(audit[0].diff).entries,3);
+ }finally{f.close()}
+});
+
