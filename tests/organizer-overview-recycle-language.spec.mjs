@@ -218,13 +218,13 @@ test('public stage details translate, open one at a time and locate the shirt on
  const shirt=stages.nth(1).locator('img');
  await expect(shirt).toBeVisible();
  await expect.poll(()=>shirt.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
- for(const [lang,word] of [['zh','晉級者'],['en','advance from the first selection'],['ne','टी-सर्ट']]){
+ for(const [lang,word] of [['zh','100 名區域初賽參賽者'],['en','All 100 Regional Round 1 contestants'],['ne','T-shirt']]){
   await page.locator('[data-lang='+lang+']').first().click();
   await expect(stages.nth(1).locator('.ghv-journey-gift')).toContainText(word);
  }
  await stages.nth(2).locator('summary').click();
  await expect(stages.nth(1)).not.toHaveAttribute('open','');
- await expect(stages.nth(2).locator('p')).toContainText('समूह');
+ await expect(stages.nth(2).locator('p')).toContainText('मुख्य गायक');
  await expect(shirt).toBeHidden();
  await page.locator('.ghv-journey-poster summary').click();
  await expect(page.locator('.ghv-journey-poster img')).toBeVisible();

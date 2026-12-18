@@ -55,15 +55,17 @@ test('frontline awards and quick rules are clear, actionable and mobile-readable
   await expect(award).toHaveAttribute('open','');
   await expect(page.locator('.news-quick-grid a')).toHaveCount(5);
   await expect(award.locator('.award-overview')).toContainText('共10位入圍者');
-  await expect(award.locator('.award-overview')).toContainText('每人均獲入圍獎金');
+  await expect(award.locator('.award-overview')).toContainText('每人均有現金獎');
   const rows=award.locator('.prize-table [role=listitem]');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('NPR 50,000');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('NPR 80,000');
   await expect(rows.nth(1)).toContainText('NPR 30,000');
   await expect(rows.nth(2)).toContainText('NPR 15,000');
-  for(let i=0;i<3;i++)await expect(rows.nth(i)).toContainText('每位');
+  await expect(rows.nth(3)).toContainText('NPR 10,000');
+  await expect(rows.nth(4)).toContainText('NPR 98,000');
+  for(let i=0;i<4;i++)await expect(rows.nth(i)).toContainText('每位');
   await expect(award.locator('.award-overview')).toContainText('NPR 20,000');
-  await expect(award.locator('.award-overview')).toContainText('NPR 415,000');
+  await expect(award.locator('.award-overview')).toContainText('NPR 333,000');
   await expect(award.locator('.award-faq-list>div')).toHaveCount(3);
   await expect(award.locator('.award-faq-list')).toContainText('由主辦方正式公告');
   await expect(award.locator('.award-faq-list')).not.toContainText('NPR 300');
@@ -80,11 +82,11 @@ test('frontline awards and quick rules are clear, actionable and mobile-readable
  await page.locator('[data-lang=en]').click();
  await expect(page.locator('.news-quick-guide h2')).toHaveText('Five things to know before entering');
  await expect(page.locator('#rules-awards .award-overview')).toContainText('10 finalists');
- await expect(page.locator('#rules-awards .award-overview')).toContainText('NPR 415,000');
+ await expect(page.locator('#rules-awards .award-overview')).toContainText('NPR 333,000');
  await page.locator('[data-lang=ne]').click();
  await expect(page.locator('.news-quick-guide h2')).toContainText('भाग लिनुअघि');
  await expect(page.locator('#rules-awards .award-faq-list')).not.toContainText('NPR ३००');
- await expect(page.locator('#rules-awards .award-overview')).toContainText('NPR 415,000');
+ await expect(page.locator('#rules-awards .award-overview')).toContainText('NPR 333,000');
  await expect(page.locator('.news-quick-grid a[href="#rules-registration"]')).toHaveAttribute('href','#rules-registration');
 });
 
@@ -112,9 +114,9 @@ test('public printable summary explains participation without exposing team-only
   await page.goto('/print-brief.html');
   await expect(page.locator('h1')).toContainText('參賽資訊一頁看懂');
   await expect(page.locator('.feature')).toHaveCount(4);
-  await expect(page.locator('.points')).toContainText('NPR 50,000');
+  await expect(page.locator('.points')).toContainText('NPR 80,000');
   await expect(page.locator('.points')).toContainText('NPR 20,000');
-  await expect(page.locator('.points')).toContainText('NPR 415,000');
+  await expect(page.locator('.points')).toContainText('NPR 333,000');
   await expect(page.locator('.grid')).toContainText('4月14日');
   await expect(page.locator('.feature').first()).toContainText('單一競賽組別');
   await expect(page.locator('.state')).toContainText('尚未開放正式報名');

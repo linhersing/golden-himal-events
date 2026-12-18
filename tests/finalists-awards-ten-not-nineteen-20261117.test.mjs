@@ -16,31 +16,35 @@ function translated(lang,key){
  return win.GHVLocale.t(key);
 }
 
-test('10 finalists include 9 ranking winners; three languages cannot imply 19 distinct winners',()=>{
+test('10 finalists receive Grand Final prizes plus cumulative Regional Finals awards in three languages',()=>{
  const cases=[
-  ['zh',/10位|10人|10位入圍者/,/前9名/,/同一批10位/],
-  ['en',/10 finalists/,/top 9/,/same 10 finalists/],
-  ['ne',/१० जना|१० फाइनलिस्ट/,/शीर्ष ९/,/तिनै १० जनालाई|यी नै १० जनाको/]
+  ['zh',/10位|10人|10位入圍者/,/NPR 100,000/],
+  ['en',/10 finalists/,/NPR 100,000/],
+  ['ne',/१० जना|१० फाइनलिस्ट/,/NPR 100,000/]
  ];
- for(const [lang,ten,nine,same] of cases){
+ for(const [lang,ten,doubleCap] of cases){
   const title=translated(lang,'awardOverviewTitle'),body=translated(lang,'awardOverviewBody');
   assert.match(title,ten,lang+' finalist count');
-  assert.match(body,nine,lang+' within-10 ranking');
-  assert.match(body,same,lang+' same set');
-  for(const v of ['NPR 20,000','NPR 200,000','NPR 50,000','NPR 30,000','NPR 15,000','NPR 215,000','NPR 415,000'])
+  assert.match(title,doubleCap,lang+' double-champion cap');
+  for(const v of ['NPR 20,000','NPR 98,000','NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 235,000'])
    assert.ok(body.includes(v),lang+' missing '+v);
+  assert.ok(title.includes('NPR 333,000'),lang+' missing total NPR 333,000');
   assert.ok(!/9 winners \+ 10 finalists|9 ranking winners, plus|9名.*另10名|९ .*र १० फाइनलिस्टलाई छुट्टै/.test(title),
    lang+' must not look like 19 finalists');
-  assert.match(translated(lang,'guidePrizeText'),ten);
+  assert.ok(translated(lang,'guidePrizeText').includes('NPR 333,000'),lang+' guidePrizeText');
  }
 });
-test('prize arithmetic and April 14 final are consistent',()=>{
- assert.equal(10*20000,200000);
- assert.equal(1*50000+3*30000+5*15000,215000);
- assert.equal(200000+215000,415000);
- assert.match(news,/2027年4月14日總決賽的10位選手/);
- assert.match(voice,/4月14日總決賽共有10位選手/);
- assert.match(voice,/前9名另獲名次獎金/);
+test('V21 prize arithmetic and April 14 final are consistent',()=>{
+ const regionalPerArea=20000+10000+8000+6000+5000;
+ assert.equal(regionalPerArea,49000);
+ assert.equal(regionalPerArea*2,98000);
+ const grandFinalTotal=1*80000+3*30000+1*15000+5*10000;
+ assert.equal(grandFinalTotal,235000);
+ assert.equal(regionalPerArea*2+grandFinalTotal,333000);
+ assert.equal(20000+80000,100000);
+ assert.match(news,/4 月 14 日|4月14日/);
+ assert.match(voice,/NPR 333,000/);
+ assert.match(voice,/NPR 235,000/);
 });
 test('original award layout, labels and page links remain available',()=>{
  for(const [html,paths] of [
