@@ -37,7 +37,8 @@ test('resolveStreamBudgetSeconds keeps 6000s default, clamps safely, and wrangle
  assert.equal(planSourceReservation({availableSeconds:54000,localReservedSeconds:53611,budgetLimitSeconds:54000}).error,'capacity_limit');
  const cfg=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
  assert.equal(cfg.vars.GHV_STREAM_BUDGET_SECONDS,'54000');
- assert.equal(cfg.vars.STAGING_STREAM_OPEN_TO_ALL_MEMBERS,undefined,'all-member Stream switch stays opt-in/off by default');
+ assert.equal(cfg.vars.STAGING_STREAM_OPEN_TO_ALL_MEMBERS,'true','all-member Stream upload enabled for Jan 1 launch readiness');
+ assert.equal(cfg.vars.STAGING_PASSWORD_SIGNUP_ENABLED,'true','no-Email password backup signup enabled to protect against Resend daily cap');
 });
 
 test('effective V2 ledger releases unused 300s after ready direct original or reclaimed clipped raw source',async t=>{

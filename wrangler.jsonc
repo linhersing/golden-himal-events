@@ -55,6 +55,8 @@
     "GHV_REGISTRATION_WINDOW_MODE": "testing",
     "GHV_PUBLIC_SIGNUP_DAILY_LIMIT": "1000",
     "GHV_STREAM_BUDGET_SECONDS": "54000",
+    "STAGING_STREAM_OPEN_TO_ALL_MEMBERS": "true",
+    "STAGING_PASSWORD_SIGNUP_ENABLED": "true",
     "SITE_TRAFFIC_ENABLED": "true"
   },
   "triggers": {"crons": ["*/5 * * * *"]},

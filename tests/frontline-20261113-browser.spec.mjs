@@ -269,3 +269,35 @@ test('2027 rules require reading and updates stay separate, without fictional se
   await expect(page.locator('.announcement-rules-link')).toHaveAttribute('href','./news.html');
  }
 });
+
+test('Official 2027 launch mode hides TEST banners site-wide and shows official open copy in 3 languages',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route('**/api/staging/registration-window',route=>route.fulfill({
+  json:{
+   ok:true,phase:'official_open',mode:'official',officialMode:true,
+   serverNow:'2027-01-02T06:00:00.000Z',
+   opensAt:'2026-12-31T18:15:00.000Z',closesAt:'2027-01-31T18:15:00.000Z',
+   timeZone:'Asia/Kathmandu',testSubmissionsAllowed:true,officialSubmissionsAllowed:true,publicCountdownVisible:false
+  }
+ }));
+ await page.route('**/api/e2e/**',route=>route.fulfill({json:{ok:false,error:'login_required'},status:401}));
+
+ // 1) Homepage hides TEST MODE banner cleanly
+ await page.goto('/');
+ await expect(page.locator('body')).toHaveAttribute('data-ghv-official-mode','true');
+ await expect(page.locator('.test-site-banner')).toBeHidden();
+
+ // 2) Member page hides TEST banner and displays official 2027 copy across ZH/EN/NE
+ await page.goto('/member.html');
+ await expect(page.locator('body')).toHaveAttribute('data-ghv-official-mode','true');
+ await expect(page.locator('.test-site-banner')).toBeHidden();
+ await page.locator('.ghp-shared-locale [data-lang="zh"]').click();
+ await expect(page.locator('#ghv-entry-window-title')).toHaveText('2027 年 1 月線上海選正式開放報名中');
+ await expect(page.locator('#register')).toContainText('歡迎報名 Golden Himal Voice 2027');
+ await page.locator('.ghp-shared-locale [data-lang="en"]').click();
+ await expect(page.locator('#ghv-entry-window-title')).toHaveText('Official 2027 Audition Registration Is Open');
+ await page.locator('.ghp-shared-locale [data-lang="ne"]').click();
+ await expect(page.locator('#ghv-entry-window-title')).toHaveText('२०२७ अनलाइन अडिसन दर्ता खुला छ');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
