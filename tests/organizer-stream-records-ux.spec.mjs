@@ -215,3 +215,91 @@ test('105 contestants stay paginated at 12 rows, support status+region quick chi
  await expect(page.locator('#organizer-count')).toContainText('105 / 105');
  await expect(page.locator('#organizer-clear-filters')).toBeHidden();
 });
+
+test('organizer can browse full personal-data spreadsheet on screen without downloading any file, filter presets/tabs, and wipe DOM on close',async({page})=>{
+ let downloadTriggered=false;
+ page.on('download',()=>{downloadTriggered=true});
+ const previewPayload={
+  ok:true,testOnly:true,role:'organizer',exportedAt:'2027-01-05 14:20',total:2,
+  sheets:[
+   {
+    id:'entries',title:'選手名單',
+    columns:[
+     {key:'id',label:'報名編號',group:'core'},
+     {key:'stage_name',label:'演出名稱',group:'core'},
+     {key:'competition_region',label:'賽區',group:'core'},
+     {key:'export_state',label:'狀態',group:'core'},
+     {key:'song_1',label:'歌曲 1',group:'songs'},
+     {key:'video_1',label:'影片 1',group:'songs'},
+     {key:'full_name',label:'真實姓名',group:'personal'},
+     {key:'contact_phone',label:'電話',group:'personal'},
+     {key:'contact_email',label:'Email',group:'personal'}
+    ],
+    rows:[
+     {id:'app-1',regionKey:'A',statusKey:'Pending review',statusLabel:'待審核',cells:['app-1','Aarav Vocal','A 區','待審核','Himalayan Echo',{label:'觀看影片 1',href:'/api/e2e/stream-playback-test?application=app-1&position=1',kind:'video'},'Aarav Legal','+977-9800000001','aarav@example.invalid']},
+     {id:'app-2',regionKey:'B',statusKey:'Approved',statusLabel:'已核准',cells:['app-2','Maya Singer','B 區','已核准','Pokhara Breeze',{label:'觀看影片 1',href:'https://youtu.be/dQw4w9WgXcQ',kind:'video'},'Maya Legal','+977-9800000002','maya@example.invalid']}
+    ]
+   },
+   {
+    id:'songs',title:'歌曲明細',
+    columns:[
+     {key:'id',label:'報名編號',group:'core'},
+     {key:'stage_name',label:'演出名稱',group:'core'},
+     {key:'song_title',label:'歌曲',group:'songs'},
+     {key:'demo_url',label:'影片',group:'songs'}
+    ],
+    rows:[
+     {id:'app-1',regionKey:'A',statusKey:'Pending review',statusLabel:'待審核',cells:['app-1','Aarav Vocal','Himalayan Echo',{label:'觀看影片 1',href:'/api/e2e/stream-playback-test?application=app-1&position=1',kind:'video'}]}
+    ]
+   }
+  ]
+ };
+ await page.addInitScript(()=>{try{localStorage.setItem('ghv_ui_language_v1','zh')}catch{}});
+ await page.route('**/api/e2e/**',async route=>{
+  const u=new URL(route.request().url());
+  const path=u.pathname.split('/').at(-1);
+  if(path==='me')return route.fulfill({json:{ok:true,account:{id:'org-1',role:'organizer',available_roles:['organizer']},session_expires_in_seconds:7200}});
+  if(path==='organizer-queue')return route.fulfill({json:{ok:true,applications:[],overview:overviewOf([])}});
+  if(path==='organizer-export'&&u.searchParams.get('format')==='json')return route.fulfill({json:previewPayload});
+  return route.fulfill({json:{ok:true,required:false}});
+ });
+ await page.setViewportSize({width:1280,height:900});
+ await page.goto('/backoffice.html');
+
+ // Open online spreadsheet without triggering any browser file download.
+ await page.locator('#organizer-sheet-preview-open').click();
+ const modal=page.locator('#organizer-sheet-modal');
+ await expect(modal).toBeVisible();
+ await expect(modal).toContainText('Aarav Legal');
+ await expect(modal).toContainText('+977-9800000001');
+ await expect(modal.locator('.staff-sheet-table tbody tr')).toHaveCount(2);
+ await expect(modal.locator('a.staff-sheet-link').first()).toHaveAttribute('href','/api/e2e/stream-playback-test?application=app-1&position=1');
+ expect(downloadTriggered).toBe(false);
+
+ // Column view preset "聯絡與個資" hides song columns while keeping personal fields.
+ await modal.locator('[data-sheet-preset="personal"]').click();
+ await expect(modal.locator('.staff-sheet-table thead')).toContainText('電話');
+ await expect(modal.locator('.staff-sheet-table thead')).not.toContainText('歌曲 1');
+
+ // Region filter + search filter narrow rows immediately.
+ await modal.locator('#staff-sheet-region').selectOption('B');
+ await expect(modal.locator('.staff-sheet-table tbody tr')).toHaveCount(1);
+ await expect(modal.locator('.staff-sheet-table tbody')).toContainText('Maya Legal');
+
+ // Switch to Songs tab.
+ await modal.locator('#staff-sheet-region').selectOption('');
+ await modal.locator('[data-sheet-tab="songs"]').click();
+ await expect(modal.locator('.staff-sheet-table tbody tr')).toHaveCount(1);
+ await expect(modal.locator('.staff-sheet-table tbody')).toContainText('Himalayan Echo');
+
+ // Mobile viewport fits cleanly with zero page overflow.
+ await page.setViewportSize({width:390,height:844});
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(1);
+
+ // Closing wipes all personal data from DOM immediately.
+ await modal.locator('#staff-sheet-close').click();
+ await expect(modal).toBeHidden();
+ await expect(page.locator('#staff-sheet-body')).toBeEmpty();
+ expect(downloadTriggered).toBe(false);
+});

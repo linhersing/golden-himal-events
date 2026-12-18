@@ -1,0 +1,364 @@
+// Organizer-only zero-download online spreadsheet viewer for contestant data (including private registration fields).
+// Fetches POST /api/e2e/organizer-export?format=json on demand (audit-logged, Cache-Control: no-store),
+// renders a frozen-header/frozen-name Excel-like grid in-screen, and clears all DOM/memory immediately on close or logout.
+(()=>{
+ const COPY={
+  zh:{
+   openBtn:'線上瀏覽總表（含個資・免下載）',
+   title:'線上選手總表（含個資・免下載）',
+   privacyNote:'僅於螢幕即時瀏覽，不在電腦下載或留下任何個資檔案（已寫入主辦查閱稽核紀錄）',
+   close:'關閉總表 ✕',
+   refresh:'重新讀取',
+   downloadBackup:'下載 .xlsx 備份',
+   loading:'正在安全讀取線上選手總表…',
+   tooLarge:'名冊超過 2,000 筆，無法一次載入總表。',
+   error:'暫時無法載入線上總表，請稍後重試。',
+   updated:(ts)=>`更新時間（尼泊爾）：${ts}`,
+   presetAll:'全部欄位',
+   presetPersonal:'聯絡與個資',
+   presetSongs:'報名與影片',
+   searchPlaceholder:'搜尋姓名、電話、Email、歌曲、城市或編號…',
+   allRegions:'全部賽區',
+   regionA:'A 區（奇旺主賽區）',
+   regionB:'B 區（其他地區）',
+   regionOther:'未指定賽區',
+   allStatuses:'全部狀態',
+   count:(shown,total)=>`顯示 ${shown} / ${total} 筆`,
+   empty:'目前沒有符合條件的資料。',
+   watch:'▶ 觀看影片',
+   photo:'檢視照片 ↗'
+  },
+  en:{
+   openBtn:'View full sheet online (no download)',
+   title:'Online Contestant Spreadsheet (Includes Personal Data · No Download)',
+   privacyNote:'Viewed securely on screen only — no file is saved to your computer (access is audit-logged).',
+   close:'Close sheet ✕',
+   refresh:'Refresh',
+   downloadBackup:'Download .xlsx backup',
+   loading:'Loading full online sheet securely…',
+   tooLarge:'The roster exceeds 2,000 entries and cannot be loaded at once.',
+   error:'Unable to load the online sheet right now. Please try again.',
+   updated:(ts)=>`Updated (Nepal): ${ts}`,
+   presetAll:'All columns',
+   presetPersonal:'Contacts & personal data',
+   presetSongs:'Songs & videos',
+   searchPlaceholder:'Search name, phone, email, song, city, or ID…',
+   allRegions:'All regions',
+   regionA:'Region A (Chitwan)',
+   regionB:'Region B (Other)',
+   regionOther:'Unspecified',
+   allStatuses:'All statuses',
+   count:(shown,total)=>`Showing ${shown} / ${total} rows`,
+   empty:'No matching rows.',
+   watch:'▶ Watch video',
+   photo:'View photo ↗'
+  },
+  ne:{
+   openBtn:'अनलाइन पूर्ण तालिका हेर्नुहोस् (डाउनलोड बिना)',
+   title:'अनलाइन सहभागी तालिका (व्यक्तिगत विवरण सहित · डाउनलोड बिना)',
+   privacyNote:'स्क्रिनमा मात्र सुरक्षित रूपमा देखाइन्छ; कम्प्युटरमा कुनै फाइल सुरक्षित हुँदैन।',
+   close:'तालिका बन्द गर्नुहोस् ✕',
+   refresh:'ताजा गर्नुहोस्',
+   downloadBackup:'.xlsx डाउनलोड',
+   loading:'अनलाइन तालिका लोड हुँदैछ…',
+   tooLarge:'सूची २,००० भन्दा बढी भएकाले लोड गर्न सकिएन।',
+   error:'अहिले अनलाइन तालिका लोड गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।',
+   updated:(ts)=>`अद्यावधिक (नेपाल): ${ts}`,
+   presetAll:'सबै स्तम्भ',
+   presetPersonal:'सम्पर्क र व्यक्तिगत विवरण',
+   presetSongs:'गीत र भिडियो',
+   searchPlaceholder:'नाम, फोन, इमेल, गीत वा नम्बर खोज्नुहोस्…',
+   allRegions:'सबै क्षेत्र',
+   regionA:'क्षेत्र A (चितवन)',
+   regionB:'क्षेत्र B (अन्य)',
+   regionOther:'अनिर्दिष्ट',
+   allStatuses:'सबै अवस्था',
+   count:(shown,total)=>`${shown} / ${total} देखाइएको छ`,
+   empty:'मिल्दो विवरण छैन।',
+   watch:'▶ भिडियो हेर्नुहोस्',
+   photo:'फोटो हेर्नुहोस् ↗'
+  }
+ };
+
+ let data=null,activeSheet='entries',preset='all',searchText='',regionVal='',statusVal='',loading=false,epoch=0;
+ let isAllowed=()=>false,onExpire=null,onDownload=null,openerEl=null,escBound=false;
+
+ function langKey(){
+  const raw=String(window.GHVLocale?.lang||document.documentElement.lang||'zh').toLowerCase();
+  return raw==='ne'?'ne':raw.startsWith('en')?'en':'zh';
+ }
+ function copy(){return COPY[langKey()]}
+ function el(tag,text,cls){
+  const n=document.createElement(tag);
+  if(text!==undefined&&text!==null)n.textContent=text;
+  if(cls)n.className=cls;
+  return n;
+ }
+ function safeHref(href,kind){
+  const s=String(href||'').trim();
+  if(!s)return null;
+  if(kind==='video'&&s.startsWith('/api/e2e/stream-playback-test?'))return s;
+  try{
+   const u=new URL(s);
+   return u.protocol==='https:'?u.toString():null;
+  }catch{return null}
+ }
+ function cellText(cell){
+  if(cell&&typeof cell==='object')return String(cell.label||'');
+  return String(cell??'');
+ }
+ function visibleColumnIndexes(sheet){
+  if(sheet.id!=='entries'||preset==='all')return sheet.columns.map((_,i)=>i);
+  if(preset==='personal')return sheet.columns.map((c,i)=>(c.group==='core'||c.group==='personal'?i:-1)).filter(i=>i>=0);
+  if(preset==='songs')return sheet.columns.map((c,i)=>(c.group==='core'||c.group==='songs'?i:-1)).filter(i=>i>=0);
+  return sheet.columns.map((_,i)=>i);
+ }
+ function applyButtonLabel(){
+  const btn=document.getElementById('organizer-sheet-preview-open');
+  if(btn)btn.textContent=copy().openBtn;
+ }
+ function render(){
+  const modal=document.getElementById('organizer-sheet-modal');
+  if(!modal||modal.hidden)return;
+  const t=copy();
+  const titleEl=document.getElementById('staff-sheet-title');
+  const noteEl=document.getElementById('staff-sheet-privacy');
+  const updatedEl=document.getElementById('staff-sheet-updated');
+  const closeBtn=document.getElementById('staff-sheet-close');
+  const refreshBtn=document.getElementById('staff-sheet-refresh');
+  const dlBtn=document.getElementById('staff-sheet-download');
+  const tabsEl=document.getElementById('staff-sheet-tabs');
+  const presetsEl=document.getElementById('staff-sheet-presets');
+  const searchEl=document.getElementById('staff-sheet-search');
+  const regionEl=document.getElementById('staff-sheet-region');
+  const statusEl=document.getElementById('staff-sheet-status');
+  const countEl=document.getElementById('staff-sheet-count');
+  const bodyEl=document.getElementById('staff-sheet-body');
+  if(!bodyEl)return;
+
+  if(titleEl)titleEl.textContent=t.title;
+  if(noteEl)noteEl.textContent='🔒 '+t.privacyNote;
+  if(closeBtn)closeBtn.textContent=t.close;
+  if(refreshBtn){refreshBtn.textContent=t.refresh;refreshBtn.disabled=loading;}
+  if(dlBtn){dlBtn.textContent=t.downloadBackup;dlBtn.hidden=typeof onDownload!=='function';}
+  if(searchEl)searchEl.placeholder=t.searchPlaceholder;
+  if(regionEl){
+   regionEl.options[0].textContent=t.allRegions;
+   regionEl.options[1].textContent=t.regionA;
+   regionEl.options[2].textContent=t.regionB;
+   regionEl.options[3].textContent=t.regionOther;
+  }
+
+  if(loading&&!data){
+   if(updatedEl)updatedEl.textContent='';
+   if(countEl)countEl.textContent='';
+   if(tabsEl)tabsEl.replaceChildren();
+   if(presetsEl)presetsEl.replaceChildren();
+   bodyEl.replaceChildren(el('p',t.loading,'staff-sheet-msg'));
+   return;
+  }
+  if(!data||!Array.isArray(data.sheets)){
+   return;
+  }
+  if(updatedEl)updatedEl.textContent=data.exportedAt?t.updated(data.exportedAt):'';
+  const sheet=data.sheets.find(s=>s.id===activeSheet)||data.sheets[0];
+  activeSheet=sheet.id;
+
+  // Sheet tabs (Entries / Songs)
+  if(tabsEl){
+   tabsEl.replaceChildren(...data.sheets.map(s=>{
+    const b=el('button',`${s.title} (${s.rows.length})`,'roster-chip'+(s.id===activeSheet?' is-active':''));
+    b.type='button';b.dataset.sheetTab=s.id;b.setAttribute('aria-pressed',String(s.id===activeSheet));
+    b.onclick=()=>{activeSheet=s.id;render()};
+    return b;
+   }));
+  }
+
+  // Column view presets (only on Entries sheet)
+  if(presetsEl){
+   if(sheet.id==='entries'){
+    presetsEl.hidden=false;
+    const items=[['all',t.presetAll],['personal',t.presetPersonal],['songs',t.presetSongs]];
+    presetsEl.replaceChildren(...items.map(([key,label])=>{
+     const b=el('button',label,'roster-chip roster-chip-region'+(preset===key?' is-active':''));
+     b.type='button';b.dataset.sheetPreset=key;b.setAttribute('aria-pressed',String(preset===key));
+     b.onclick=()=>{preset=key;render()};
+     return b;
+    }));
+   }else{
+    presetsEl.hidden=true;
+    presetsEl.replaceChildren();
+   }
+  }
+
+  // Populate Status dropdown from current sheet rows
+  if(statusEl){
+   const seen=new Map();
+   for(const r of sheet.rows){if(r.statusKey&&!seen.has(r.statusKey))seen.set(r.statusKey,r.statusLabel||r.statusKey);}
+   const prev=statusVal;
+   statusEl.replaceChildren(new Option(t.allStatuses,''));
+   for(const [k,label] of seen.entries())statusEl.append(new Option(label,k));
+   statusEl.value=seen.has(prev)?prev:'';
+   statusVal=statusEl.value;
+  }
+
+  const colIdx=visibleColumnIndexes(sheet);
+  const q=searchText.trim().toLowerCase();
+  const filtered=sheet.rows.filter(r=>{
+   if(regionVal&&r.regionKey!==regionVal)return false;
+   if(statusVal&&r.statusKey!==statusVal)return false;
+   if(q&&!r.cells.some(c=>cellText(c).toLowerCase().includes(q)))return false;
+   return true;
+  });
+
+  if(countEl)countEl.textContent=t.count(filtered.length,sheet.rows.length);
+  if(!filtered.length){
+   bodyEl.replaceChildren(el('p',t.empty,'staff-sheet-msg'));
+   return;
+  }
+
+  const table=el('table',null,'staff-sheet-table');
+  const thead=document.createElement('thead');
+  const headRow=document.createElement('tr');
+  const numTh=el('th','#','sheet-col-num');
+  numTh.scope='col';
+  headRow.append(numTh);
+  colIdx.forEach(idx=>{
+   const col=sheet.columns[idx];
+   const th=el('th',col.label,col.key==='stage_name'?'sheet-col-sticky':'');
+   th.scope='col';
+   headRow.append(th);
+  });
+  thead.append(headRow);
+
+  const tbody=document.createElement('tbody');
+  filtered.forEach((row,rowIndex)=>{
+   const tr=document.createElement('tr');
+   const numTd=el('td',String(rowIndex+1),'sheet-col-num');
+   tr.append(numTd);
+   colIdx.forEach(idx=>{
+    const col=sheet.columns[idx];
+    const cell=row.cells[idx];
+    const td=el('td',null,col.key==='stage_name'?'sheet-col-sticky':'');
+    if(cell&&typeof cell==='object'&&cell.href){
+     const href=safeHref(cell.href,cell.kind);
+     if(href){
+      const a=el('a',cell.kind==='video'?t.watch:t.photo,'btn btn-soft staff-sheet-link');
+      a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+      td.append(a);
+     }else{
+      td.textContent=cellText(cell);
+     }
+    }else{
+     td.textContent=cellText(cell);
+    }
+    tr.append(td);
+   });
+   tbody.append(tr);
+  });
+  table.append(thead,tbody);
+  bodyEl.replaceChildren(table);
+ }
+
+ async function fetchSheet(){
+  if(!isAllowed())return;
+  const ticket=++epoch;
+  loading=true;render();
+  const bodyEl=document.getElementById('staff-sheet-body');
+  const t=copy();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{
+   const locale=encodeURIComponent(window.GHVLocale?.lang||'zh');
+   const res=await fetch('/api/e2e/organizer-export?format=json&lang='+locale,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:'{}',
+    credentials:'same-origin',cache:'no-store',signal:controller.signal
+   });
+   if(ticket!==epoch||!isAllowed())return;
+   if(res.status===401){close();onExpire?.();return;}
+   if(res.status===413){loading=false;data=null;if(bodyEl)bodyEl.replaceChildren(el('p',t.tooLarge,'staff-sheet-msg'));return;}
+   if(!res.ok)throw new Error('sheet_load_failed');
+   const json=await res.json();
+   if(ticket!==epoch||!isAllowed())return;
+   if(!json||json.ok!==true||!Array.isArray(json.sheets))throw new Error('invalid_sheet_payload');
+   data=json;
+  }catch{
+   if(ticket===epoch&&isAllowed()&&bodyEl){
+    data=null;
+    bodyEl.replaceChildren(el('p',t.error,'staff-sheet-msg'));
+   }
+  }finally{
+   clearTimeout(timer);
+   if(ticket===epoch){loading=false;if(data)render();else{const btn=document.getElementById('staff-sheet-refresh');if(btn)btn.disabled=false;}}
+  }
+ }
+
+ function open(trigger){
+  if(!isAllowed())return;
+  const modal=document.getElementById('organizer-sheet-modal');
+  if(!modal)return;
+  openerEl=trigger||document.activeElement;
+  activeSheet='entries';preset='all';searchText='';regionVal='';statusVal='';
+  const searchEl=document.getElementById('staff-sheet-search');
+  const regionEl=document.getElementById('staff-sheet-region');
+  const statusEl=document.getElementById('staff-sheet-status');
+  if(searchEl)searchEl.value='';
+  if(regionEl)regionEl.value='';
+  if(statusEl)statusEl.value='';
+  modal.hidden=false;
+  document.body.classList.add('staff-sheet-open');
+  if(!escBound){
+   escBound=true;
+   window.addEventListener('keydown',onKeyDown);
+  }
+  document.getElementById('staff-sheet-close')?.focus({preventScroll:true});
+  fetchSheet();
+ }
+
+ function onKeyDown(e){
+  const modal=document.getElementById('organizer-sheet-modal');
+  if(e.key==='Escape'&&modal&&!modal.hidden){e.preventDefault();close();}
+ }
+
+ function close({restoreFocus=true}={}){
+  epoch++;
+  data=null;loading=false;
+  const modal=document.getElementById('organizer-sheet-modal');
+  const bodyEl=document.getElementById('staff-sheet-body');
+  if(bodyEl)bodyEl.replaceChildren();
+  if(modal)modal.hidden=true;
+  document.body.classList.remove('staff-sheet-open');
+  if(restoreFocus&&openerEl&&openerEl.isConnected)openerEl.focus({preventScroll:true});
+  openerEl=null;
+ }
+
+ window.GHVSheetViewer={
+  mount({allowed,expire,download}){
+   isAllowed=allowed;onExpire=expire;onDownload=download;
+   applyButtonLabel();
+   const openBtn=document.getElementById('organizer-sheet-preview-open');
+   if(openBtn)openBtn.onclick=()=>open(openBtn);
+   const closeBtn=document.getElementById('staff-sheet-close');
+   if(closeBtn)closeBtn.onclick=()=>close();
+   const refreshBtn=document.getElementById('staff-sheet-refresh');
+   if(refreshBtn)refreshBtn.onclick=()=>fetchSheet();
+   const dlBtn=document.getElementById('staff-sheet-download');
+   if(dlBtn)dlBtn.onclick=()=>onDownload?.(dlBtn);
+   const searchEl=document.getElementById('staff-sheet-search');
+   if(searchEl)searchEl.oninput=()=>{searchText=searchEl.value;render()};
+   const regionEl=document.getElementById('staff-sheet-region');
+   if(regionEl)regionEl.onchange=()=>{regionVal=regionEl.value;render()};
+   const statusEl=document.getElementById('staff-sheet-status');
+   if(statusEl)statusEl.onchange=()=>{statusVal=statusEl.value;render()};
+  },
+  clear(){
+   isAllowed=()=>false;onExpire=null;onDownload=null;
+   close({restoreFocus:false});
+  },
+  relocalize(){
+   applyButtonLabel();
+   const modal=document.getElementById('organizer-sheet-modal');
+   if(modal&&!modal.hidden&&isAllowed())fetchSheet();
+  }
+ };
+})();

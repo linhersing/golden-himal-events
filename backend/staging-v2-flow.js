@@ -1,6 +1,6 @@
 import {rejectionMailReady,rejectionMailTable,reviewMailReady,reviewNoticeState} from './member-mail.js';
 import {MUSE_FIELDS,museAuditionReady} from './muse-audition.js';
-import {buildStaffWorkbook} from './staff-xlsx.js';
+import {buildStaffSheetPreview,buildStaffWorkbook} from './staff-xlsx.js';
 import {profileReady} from './entrant-profile.js';
 import {adminManagementReady} from './staging-admin-registration.js';
 import {attachJanuaryScores,januaryDemoReady,januaryRoster,submitJanuaryScore} from './january-demo-test.js';
@@ -16,13 +16,19 @@ const workbenchRegionColumn=ready=>ready?',fr.competition_region':',NULL AS comp
 const validApplicationId=id=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||'');
 const exportLimit=2000;
 
-async function staffExcel(db,actor,entries,{deny,NOW,uuid,locale}){
+async function staffExcel(db,actor,entries,{deny,json,NOW,uuid,locale,format}){
  const time=NOW();
- const bytes=buildStaffWorkbook({role:actor.role,entries,exportedAt:time,locale});
+ const preview=format==='json';
  const audit=await db.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff)
   VALUES(?,?,?,NULL,'audit_read','success',?,?)`)
-  .bind(uuid(),actor.id,actor.role,time,JSON.stringify({access:'staff_excel_export',entries:entries.length})).run();
+  .bind(uuid(),actor.id,actor.role,time,JSON.stringify({access:preview?'staff_sheet_preview':'staff_excel_export',entries:entries.length})).run();
  if(audit.meta?.changes!==1)return deny('staff_excel_export_unavailable',503);
+ if(preview){
+  return json(buildStaffSheetPreview({role:actor.role,entries,exportedAt:time,locale}),200,{
+   'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
+  });
+ }
+ const bytes=buildStaffWorkbook({role:actor.role,entries,exportedAt:time,locale});
  return new Response(bytes,{headers:{
   'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'Content-Disposition':`attachment; filename="Golden-Himal-Voice-${actor.role}.xlsx"`,
@@ -37,7 +43,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
  const view=url.searchParams.get('view');
  const organizerExport=path==='/api/e2e/organizer-export'&&post;
  const reviewerExport=path==='/api/e2e/reviewer-export'&&post;
- const excelContext={deny,NOW,uuid,locale:url.searchParams.get('lang')};
+ const excelContext={deny,json,NOW,uuid,locale:url.searchParams.get('lang'),format:url.searchParams.get('format')};
  const db=env.DB;
  // Explicit closed rehearsal: link evidence is not identity or payment verification.
  const links=env.STAGING_SUBMISSION_MODE==='links';
