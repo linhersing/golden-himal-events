@@ -48,7 +48,10 @@
    resendProCritMsg:'本月 Resend Pro 寄信量已達 85% 以上，請至 Resend 後台確認用量。',
    resendProToggle:'我已升級 Resend Pro（解除單日 100 封警告）',
    resendBtnPro:'前往 Resend 方案升級 Pro ↗',
-   resendBtnLogs:'查看 Resend 發信紀錄與用量 ↗'
+   resendBtnLogs:'查看 Resend 發信紀錄與用量 ↗',
+   eyebrow:'系統維運與額度監控（設計與管理端專用）',
+   topAlertPrefix:'系統額度提醒：',
+   topAlertJump:'查看下方額度中心 ↓'
   },
   en:{
    title:'Paid Services Live Quota & Action Center',
@@ -93,7 +96,10 @@
    resendProCritMsg:'Monthly Resend Pro usage reached 85%+. Check your Resend dashboard.',
    resendProToggle:'I have upgraded to Resend Pro (clear 100/day warning)',
    resendBtnPro:'Upgrade to Resend Pro ↗',
-   resendBtnLogs:'View Resend Logs & Usage ↗'
+   resendBtnLogs:'View Resend Logs & Usage ↗',
+   eyebrow:'System & Billing Telemetry (Admin / Technical)',
+   topAlertPrefix:'Quota notice: ',
+   topAlertJump:'Jump to quota center ↓'
   },
   ne:{
    title:'सशुल्क सेवा कोटा र कार्य केन्द्र',
@@ -138,7 +144,10 @@
    resendProCritMsg:'मासिक Resend Pro प्रयोग ८५% नाघेको छ।',
    resendProToggle:'मैले Resend Pro मा अपग्रेड गरिसकेँ (दैनिक १०० चेतावनी हटाउनुहोस्)',
    resendBtnPro:'Resend Pro मा अपग्रेड गर्नुहोस् ↗',
-   resendBtnLogs:'Resend लग र प्रयोग हेर्नुहोस् ↗'
+   resendBtnLogs:'Resend लग र प्रयोग हेर्नुहोस् ↗',
+   eyebrow:'प्रणाली र कोटा निगरानी (प्रशासकका लागि)',
+   topAlertPrefix:'कोटा सूचना: ',
+   topAlertJump:'तलको कोटा केन्द्र हेर्नुहोस् ↓'
   }
  };
 
@@ -185,16 +194,22 @@
   const root=document.getElementById('organizer-paid-services');
   if(!root||root.hidden)return;
   const t=COPY[langKey()];
+  const eyebrowEl=document.getElementById('paid-services-eyebrow');
   const titleEl=document.getElementById('paid-services-title');
   const subEl=document.getElementById('paid-services-subtitle');
   const btn=document.getElementById('paid-services-refresh');
   const meta=document.getElementById('paid-services-meta');
   const pulse=document.getElementById('paid-services-pulse');
   const grid=document.getElementById('paid-services-grid');
+  const topAlert=document.getElementById('paid-services-top-alert');
+  const topAlertText=document.getElementById('paid-services-top-alert-text');
+  const topAlertLink=document.getElementById('paid-services-top-alert-link');
   if(!titleEl||!grid)return;
 
+  if(eyebrowEl)eyebrowEl.textContent=t.eyebrow;
   titleEl.textContent=t.title;
   if(subEl)subEl.textContent=t.subtitle;
+  if(topAlertLink)topAlertLink.textContent=t.topAlertJump;
   if(btn){btn.textContent=loading?t.refreshing:t.refresh;btn.disabled=loading}
   if(meta){
    if(state?.checkedAt){
@@ -210,12 +225,14 @@
 
   grid.replaceChildren();
   if(fetchError&&!state){
+   if(topAlert)topAlert.hidden=true;
    const err=el('p',t.apiError,'paid-alert-box paid-status-unavailable');
    err.setAttribute('role','status');
    grid.append(err);
    return;
   }
   if(!state){
+   if(topAlert)topAlert.hidden=true;
    grid.append(el('p',t.refreshing,'minor'));
    return;
   }
@@ -302,6 +319,25 @@
   resendCard.append(resendActions);
 
   grid.append(streamCard,resendCard);
+
+  if(topAlert&&topAlertText){
+   const alerts=[];
+   if(s.status==='critical'||s.status==='warning'||s.status==='unavailable'){
+    alerts.push('Cloudflare Stream ('+streamBadgeText+')');
+   }
+   if(rStatus==='critical'||rStatus==='warning'){
+    alerts.push('Resend ('+resendBadgeText+')');
+   }
+   if(alerts.length){
+    const sev=s.status==='critical'||rStatus==='critical'?'critical':s.status==='warning'||rStatus==='warning'?'warning':'unavailable';
+    topAlert.dataset.severity=sev;
+    topAlertText.textContent=t.topAlertPrefix+alerts.join(' · ');
+    topAlert.hidden=false;
+   }else{
+    topAlert.hidden=true;
+    topAlertText.textContent='';
+   }
+  }
  }
 
  async function refresh(){
@@ -338,6 +374,8 @@
   },
   clear(){
    stopTimer();epoch++;activeApi=null;checkCurrent=()=>false;state=null;fetchError=false;loading=false;
+   const topAlert=document.getElementById('paid-services-top-alert');
+   if(topAlert)topAlert.hidden=true;
    const root=document.getElementById('organizer-paid-services');
    if(root){
     root.hidden=true;

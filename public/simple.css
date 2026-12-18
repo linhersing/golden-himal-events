@@ -2303,7 +2303,7 @@ body[data-page="back"] .organizer-mobile-nav{display:none}
 @media(max-width:600px){
  body[data-page="back"] .organizer-mobile-nav{display:inline-flex;min-height:46px;padding:8px 12px}
  #organizer-dashboard[data-mobile-view="summary"]>#organizer-roster-panel{display:none}
- #organizer-dashboard[data-mobile-view="roster"]>:is(.organizer-overview,.staff-tools,.organizer-management-actions,#organizer-stream-diagnostics){display:none}
+ #organizer-dashboard[data-mobile-view="roster"]>:is(.organizer-overview,.staff-tools,.organizer-management-actions,#organizer-stream-diagnostics,#organizer-paid-services){display:none}
  body[data-page="back"] .organizer-overview-header{padding:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
  body[data-page="back"] .organizer-overview-header h2{font-size:1.13rem}
  body[data-page="back"] .organizer-overview .organizer-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -2596,3 +2596,54 @@ body[data-page="back"] .stream-entry-uploads .stream-diag-rows{margin-top:8px}
  body[data-page="back"] .stream-diag-row-actions{justify-content:flex-start}
 }
 
+/* 2026-12-18：專業前線優先後台編排（精簡信箱條、智慧快速分類膠囊、進度條、上下位切換與底部系統監控） */
+body[data-page="back"] .organizer-inquiry-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:10px 0}
+body[data-page="back"] .inquiry-strip-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0;flex:1 1 260px}
+body[data-page="back"] .inquiry-strip-copy strong{font-size:.94rem;color:#3d2412}
+body[data-page="back"] .inquiry-strip-email{font-size:.86rem;font-weight:600;color:#6c4b27;background:#f5ecdc;padding:2px 8px;border-radius:999px;overflow-wrap:anywhere}
+body[data-page="back"] .inquiry-strip-copy p{margin:0;width:100%;font-size:.83rem;line-height:1.4}
+body[data-page="back"] .inquiry-strip-btn{flex:0 0 auto;min-height:38px;padding:6px 12px;font-size:.86rem;white-space:nowrap}
+
+body[data-page="back"] .paid-top-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin:8px 0;border-radius:10px;border:1px solid #d9a441;background:#fff7e0;color:#6b4400;font-size:.88rem;font-weight:600}
+body[data-page="back"] .paid-top-alert[hidden]{display:none!important}
+body[data-page="back"] .paid-top-alert[data-severity="critical"]{border-color:#d46a6a;background:#fdecec;color:#7e1919}
+body[data-page="back"] .paid-top-alert[data-severity="unavailable"]{border-color:#c6bdb2;background:#f5f2ed;color:#52483e}
+body[data-page="back"] .paid-top-alert .btn{min-height:34px;padding:4px 10px;font-size:.82rem}
+
+body[data-page="back"] .organizer-region-row.is-clickable{cursor:pointer;padding:4px 6px;border-radius:8px;transition:background .12s ease}
+body[data-page="back"] .organizer-region-row.is-clickable:hover{background:#f5ede0}
+body[data-page="back"] .organizer-region-row.is-active{background:#efe2cb;outline:1px solid #b58b4e}
+
+body[data-page="back"] .roster-progress{margin:8px 0 10px;padding:9px 12px;border-radius:10px;background:#faf5eb;border:1px solid #e6dac5;display:grid;gap:6px}
+body[data-page="back"] .roster-progress[hidden]{display:none!important}
+body[data-page="back"] .roster-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem;color:#3d2412}
+body[data-page="back"] .roster-progress progress{width:100%;height:8px;border-radius:999px;overflow:hidden;appearance:none;-webkit-appearance:none;border:0;background:#e8decb}
+body[data-page="back"] .roster-progress progress::-webkit-progress-bar{background:#e8decb;border-radius:999px}
+body[data-page="back"] .roster-progress progress::-webkit-progress-value{background:#2d7a47;border-radius:999px}
+body[data-page="back"] .roster-progress progress::-moz-progress-bar{background:#2d7a47;border-radius:999px}
+
+body[data-page="back"] .roster-quick-filters{display:grid;gap:7px;margin:8px 0 10px;min-width:0}
+body[data-page="back"] .roster-chip-row{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+body[data-page="back"] .roster-chip-row[hidden]{display:none!important}
+body[data-page="back"] .roster-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:5px 11px;border-radius:999px;border:1px solid #d6c4a8;background:#fffdf8;color:#4a3320;font-size:.84rem;font-weight:600;cursor:pointer;line-height:1.25;max-width:100%;box-sizing:border-box}
+body[data-page="back"] .roster-chip:hover{background:#f7efe1;border-color:#b89768}
+body[data-page="back"] .roster-chip.is-active{background:#594534;color:#fff;border-color:#594534}
+body[data-page="back"] .roster-chip-region{border-style:dashed;background:#fcf8f0}
+body[data-page="back"] .roster-chip-region.is-active{border-style:solid;background:#78532a;color:#fff;border-color:#78532a}
+body[data-page="back"] .roster-chip-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;padding:1px 6px;border-radius:999px;font-size:.76rem;background:rgba(89,69,52,.11);color:inherit;font-variant-numeric:tabular-nums}
+body[data-page="back"] .roster-chip.is-active .roster-chip-count{background:rgba(255,255,255,.22)}
+
+body[data-page="back"] .roster-status-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px}
+body[data-page="back"] .roster-status-bar .roster-count{margin:0}
+body[data-page="back"] .roster-clear-btn{min-height:34px;padding:4px 10px;font-size:.82rem}
+body[data-page="back"] .roster-clear-btn[hidden]{display:none!important}
+
+body[data-page="back"] .pill-info{background:#e7f0fb;color:#1d4e89;border-color:#c2d7f2}
+body[data-page="back"] .pill-danger{background:#fdeaea;color:#8e1e1e;border-color:#efc2c2}
+
+body[data-page="back"] .organizer-entry-seq{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:1px solid #eadfcd;background:#faf5eb}
+body[data-page="back"] .organizer-entry-seq[hidden]{display:none!important}
+body[data-page="back"] .organizer-entry-seq .btn{min-height:36px;padding:5px 11px;font-size:.84rem}
+
+body[data-page="back"] .organizer-paid-services-bottom{margin-top:22px;border-top:2px dashed #d6c3a3}
+body[data-page="back"] .paid-services-eyebrow{display:inline-flex;align-items:center;justify-self:start;padding:3px 10px;border-radius:999px;background:#efe4d0;color:#5c4124;font-size:.78rem;font-weight:700;letter-spacing:.02em}
