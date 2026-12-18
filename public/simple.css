@@ -811,6 +811,27 @@ body[data-page="news"] .news-row[id]{scroll-margin-top:18px}
 .ghv-contact-call:hover,
 .ghv-contact-call:focus-visible{background:#775039}
 .ghv-contact-call:focus-visible{outline:3px solid #bb925f;outline-offset:4px}
+.ghv-contact-whatsapp{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:5px 13px;
+ padding:12px 14px;
+ min-height:56px;
+ min-width:0;
+ max-width:100%;
+ box-sizing:border-box;
+ border-radius:10px;
+ background:#1d6b45;
+ color:#fff;
+ text-decoration:none;
+ box-shadow:0 2px 8px rgba(29,107,69,.14);
+}
+.ghv-contact-whatsapp:hover,
+.ghv-contact-whatsapp:focus-visible{background:#165436}
+.ghv-contact-whatsapp:focus-visible{outline:3px solid #bb925f;outline-offset:4px}
+.ghv-contact-whatsapp .ghv-contact-phone{font-size:1rem;white-space:normal;overflow-wrap:anywhere}
 .ghv-contact-phone{
  font-size:clamp(1.07rem,2vw,1.2rem);
  letter-spacing:.012em;

@@ -321,3 +321,17 @@ test('owner-provided clean Palace logo is original PNG and home navigation URLs 
   assert.ok(html.includes('href="'+href+'"'),'preserve original link: '+href);
  }
 });
+
+test('visitor contest pages provide verified WhatsApp help and consistent 5-Demo & open-access video guidance',async()=>{
+ for(const path of ['public/voice.html','public/news.html','public/member.html']){
+  const html=await read(path);
+  assert.match(html,/href="https:\/\/wa\.me\/9779801199996"/,path+' must include official WhatsApp link');
+ }
+ const news=await read('public/news.html');
+ assert.doesNotMatch(news,/TEST表單目前僅支援1支連結/);
+ const locale=await read('public/page-locale.js');
+ assert.match(locale,/supplementOpenAccessHint/);
+ assert.match(locale,/contactWhatsapp/);
+ assert.match(locale,/up to 1 GB \/ 5 min/);
+});
+

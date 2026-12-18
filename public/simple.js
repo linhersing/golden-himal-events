@@ -14,9 +14,9 @@ Object.assign(translations.ne,{rewardsEyebrow:"२०२७ · पुरस्�
 Object.assign(translations.zh,{rewardsEyebrow:"2027 · 比賽獎項",rewardsTitle:"讓努力被看見，讓歌聲有舞台。",rewardsTop:"大學組、社會組各設第一名 1 位 NPR 45,000、第二名 3 位各 NPR 22,000、第三名 5 位各 NPR 11,000。",rewardsStatus:"以上為 2027 年度比賽辦法資訊；正式報名、付款及領券尚未開放。",rewardsLink:"查看獎項與評選規則 ↗"});
 
 /* Public Golden Himal Palace contact translations: approved number only. */
-Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽、參賽規則或活動相關問題，可撥打 Golden Himal Palace 官方洽詢電話。","contactCall":"撥打電話","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactShortcut":"對比賽有疑問？聯絡我們 →"});
-Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For competition, entry or event questions, call the official Golden Himal Palace inquiry number.","contactCall":"Call now","contactNote":"Nepal mobile number; carrier charges may apply.","contactShortcut":"Questions? Contact us →"});
-Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"प्रतियोगिता, सहभागी हुने नियम वा कार्यक्रमबारे प्रश्न भए Golden Himal Palace को आधिकारिक सम्पर्क नम्बरमा फोन गर्नुहोस्।","contactCall":"फोन गर्नुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactShortcut":"प्रश्न छ? सम्पर्क गर्नुहोस् →"});
+Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽、參賽規則或活動相關問題，可撥打 Golden Himal Palace 官方電話或透過 WhatsApp 聯絡。","contactCall":"撥打電話","contactWhatsapp":"WhatsApp 傳訊息","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactShortcut":"對比賽有疑問？聯絡我們 →"});
+Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For competition, entry or event questions, call or message Golden Himal Palace on WhatsApp.","contactCall":"Call now","contactWhatsapp":"Message on WhatsApp","contactNote":"Nepal mobile number; carrier charges may apply.","contactShortcut":"Questions? Contact us →"});
+Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"प्रतियोगिता, सहभागी हुने नियम वा कार्यक्रमबारे प्रश्न भए Golden Himal Palace को आधिकारिक नम्बरमा फोन वा WhatsApp गर्नुहोस्।","contactCall":"फोन गर्नुहोस्","contactWhatsapp":"WhatsApp मा सन्देश पठाउनुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactShortcut":"प्रश्न छ? सम्पर्क गर्नुहोस् →"});
 
 
 
@@ -919,6 +919,7 @@ function drawMemberSupplement(box,a){
  box.append(node('p',mt({pending:'supplementPending',expired:'supplementExpired',submitted:'supplementSubmitted'}[state]),'helper-banner'));
  if(state!=='pending')return;
  box.append(node('p',supplementDeadline(a),'minor'));
+ box.append(node('p',mt('supplementOpenAccessHint'),'minor'));
  const form=node('form',undefined,'form-grid');
  for(const [name,key] of [['demo_url','videoUrl'],['stage_name','stageName'],...(a.eligibility_basis==='age_18'?[]:[['affiliation','occupation']]),['song_title','songTitle'],['original_artist','artist'],['song_key','songKey']]){
   const label=node('label',undefined,'field'),input=node('input');
@@ -929,7 +930,16 @@ function drawMemberSupplement(box,a){
  }
  const save=node('button',mt('supplementSubmit'),'btn btn-primary');save.type='submit';
  form.append(save);
- form.oninput=()=>{form.dataset.editing='true';};
+ form.oninput=()=>{
+  form.dataset.editing='true';
+  const urlInput=form.elements.demo_url;
+  if(urlInput&&urlInput.value){
+   const matches=urlInput.value.match(new RegExp('https:'+'//[^\\s<>"\'()]+','gi'))||[];
+   if(matches.length===1&&urlInput.value.trim()!==matches[0]){
+    urlInput.value=matches[0].replace(/[.,!?;:)\]}，。！？、；：】》]+$/,'');
+   }
+  }
+ };
  form.onsubmit=e=>{e.preventDefault();run(async()=>{
   const changes=Object.fromEntries(Object.entries(formValues(form)).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value));
   if(!Object.keys(changes).length){status(mt('supplementEnterChange'),true);return;}
