@@ -22,7 +22,7 @@ test('member controls use authenticated D1 endpoints',()=>{
 });
 test('full-width prize area keeps the link and published amounts',()=>{
  const html=read('public/voice.html'),css=read('public/simple.css');
- for(const value of ['NPR 50,000','NPR 30,000','NPR 15,000','NPR 20,000'])assert.ok(html.includes(value));
+ for(const value of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 20,000'])assert.ok(html.includes(value));
  assert.ok(html.includes('href="./news.html#rules-awards"'));
  assert.ok(html.includes('voice-prize-grid'));
  assert.ok(css.includes('.voice-prize-link:hover'));

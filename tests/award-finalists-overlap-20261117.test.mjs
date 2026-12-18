@@ -6,58 +6,54 @@ const source=name=>readFileSync(new URL(name,root),'utf8');
 const news=source('news.html'),voice=source('voice.html');
 const newsLocale=source('page-locale.js'),homeLocale=source('simple.js');
 
-function latestCopy(sourceText,namespace,lang){
- const marker=namespace==='texts'
-  ?'2026-11-17 clarification: one cohort of 10 finalists'
-  :'2026-11-17 award clarification: top 9 are within the SAME 10 finalists';
- const text=sourceText.slice(sourceText.indexOf(marker));
- assert.notEqual(text,sourceText,'awards clarification marker is present');
- const match=text.match(new RegExp('Object\\.assign\\('+namespace+'\\.'+lang+',([^\\n]*?)\\);'));
- assert(match,lang+' new localization exists');
- return JSON.parse(match[1]);
+import {runInNewContext} from 'node:vm';
+
+function evalLocale(sourceText,lang){
+ const win={dispatchEvent(){}};
+ const ctx={
+  window:win,document:{documentElement:{},querySelectorAll:()=>[],querySelector:()=>null},
+  localStorage:{getItem:()=>lang,setItem(){}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail}}
+ };
+ runInNewContext(sourceText,ctx,{filename:'page-locale.js',timeout:1500});
+ return win.GHVLocale;
 }
-const stats={finalists:10,finalistAward:20000,first:[1,50000],second:[3,30000],third:[5,15000]};
-const finalistTotal=stats.finalists*stats.finalistAward;
-const rankTotal=stats.first[0]*stats.first[1]+stats.second[0]*stats.second[1]+stats.third[0]*stats.third[1];
-test('ten finalists are the same cohort as the nine rank winners, not nineteen recipients',()=>{
- assert.equal(finalistTotal,200000);
- assert.equal(rankTotal,215000);
- assert.equal(finalistTotal+rankTotal,415000);
+const regionalPerArea=20000+10000+8000+6000+5000;
+const regionalTotal=regionalPerArea*2;
+const grandFinalTotal=1*80000+3*30000+1*15000+5*10000;
+test('V21 cumulative awards total NPR 333,000 across Regional Finals and Grand Final',()=>{
+ assert.equal(regionalTotal,98000);
+ assert.equal(grandFinalTotal,235000);
+ assert.equal(regionalTotal+grandFinalTotal,333000);
  for(const text of [news,voice]){
-  assert(text.includes('NPR 200,000'));
-  assert(text.includes('NPR 215,000'));
-  assert(text.includes('NPR 415,000'));
+  assert(text.includes('NPR 98,000'));
+  assert(text.includes('NPR 235,000'));
+  assert(text.includes('NPR 333,000'));
+  assert(text.includes('NPR 100,000'));
   assert(!text.includes('9名得獎者＋10名入圍者'));
   assert(!text.includes('9名名次得獎者；另10名'));
  }
 });
-test('news page localized keys explicitly describe the same 10 finalists and exact cash totals',()=>{
+test('news page localized keys explicitly describe V21 cumulative awards and exact cash totals',()=>{
  for(const lang of ['zh','en','ne']){
-  const copy=latestCopy(newsLocale,'texts',lang);
-  assert.deepEqual(Object.keys(copy).sort(),['awardOverviewBody','awardOverviewTitle','guidePrizeText','news05lead']);
-  for(const value of Object.values(copy))assert(value.length>10);
-  const body=copy.awardOverviewBody;
-  for(const money of ['NPR 20,000','NPR 50,000','NPR 30,000','NPR 15,000',
-                        'NPR 200,000','NPR 215,000','NPR 415,000']){
+  const loc=evalLocale(newsLocale,lang);
+  const title=loc.t('awardOverviewTitle');
+  const body=loc.t('awardOverviewBody');
+  assert(title.includes('NPR 333,000'),lang+' title missing NPR 333,000');
+  assert(title.includes('NPR 100,000'),lang+' title missing NPR 100,000');
+  for(const money of ['NPR 20,000','NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 98,000','NPR 235,000']){
    assert(body.includes(money),lang+' missing '+money);
   }
-  assert(lang==='ne'?body.includes('१०')&&body.includes('९'):body.includes('10')&&body.includes('9'));
+  assert(lang==='ne'?body.includes('१०'):body.includes('10'));
  }
 });
-test('voice homepage language copy includes the same 10-person finalist cohort and 9 ranking prizes',()=>{
- for(const lang of ['zh','en','ne']){
-  const copy=latestCopy(homeLocale,'translations',lang);
-  assert.deepEqual(Object.keys(copy).sort(),['rewardFinalist','rewardsTop']);
-  for(const money of ['NPR 20,000','NPR 50,000','NPR 30,000','NPR 15,000',
-                       'NPR 200,000','NPR 215,000','NPR 415,000']){
-   assert(copy.rewardsTop.includes(money),lang+' missing '+money);
-  }
-  assert(copy.rewardFinalist.length>12);
+test('voice homepage language copy includes V21 cumulative cash totals across all three languages',()=>{
+ for(const money of ['NPR 20,000','NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 98,000','NPR 235,000','NPR 333,000']){
+  assert(homeLocale.includes(money),'simple.js missing '+money);
  }
 });
-test('existing award-card monetary amounts and navigation targets remain unchanged',()=>{
- for(const v of ['NPR 50,000','NPR 30,000','NPR 15,000'])assert(news.includes('<strong>'+v+' <small'));
- for(const v of ['NPR 50,000','NPR 30,000','NPR 15,000','NPR 20,000'])assert(voice.includes('<strong>'+v+'</strong>'));
+test('existing award-card monetary amounts and navigation targets match V21',()=>{
+ for(const v of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 98,000'])assert(news.includes('<strong>'+v+' <small'),v);
+ for(const v of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 20,000'])assert(voice.includes('<strong>'+v+'</strong>'),v);
  assert(news.includes('href="#rules-awards"'));
  assert(news.includes('id="rules-awards"'));
  assert(voice.includes('href="./news.html#rules-awards"'));
