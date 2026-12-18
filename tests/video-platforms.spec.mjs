@@ -193,3 +193,37 @@ test('each link needs its own confirmation and hiding a wizard step does not cle
  await second.evaluate(el=>el.disabled=false);
  expect(await second.evaluate(el=>el.validity.valid)).toBe(false);
 });
+
+test('auto-extracts share text, previews Google Drive & IG /reels/, and warns about open access and 48h resubmission',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route(/https:\/\/(www\.(youtube-nocookie|instagram)\.com|drive\.google\.com)\//,r=>r.fulfill({contentType:'text/html',body:'<p>Provider fixture</p>'}));
+ await form(page);
+ const input=page.locator('[name=demo_url]'),box=page.locator('.video-platform-picker').first(),frame=box.locator('iframe');
+ await page.evaluate(()=>{document.documentElement.lang='zh-Hant'});
+
+ // 1) Messy mobile share text auto-extracts clean URL
+ await input.fill('快來聽我清唱 https://youtu.be/M7lc1UVf-VE！');
+ await expect(input).toHaveValue('https://youtu.be/M7lc1UVf-VE');
+ await expect(box.getByRole('status')).toContainText('已自動從分享文字中擷取乾淨的影片連結');
+ await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/M7lc1UVf-VE');
+ await expect(box.locator('.video-platform-access')).toContainText('48 小時內補件');
+
+ // 2) Google Drive shows dedicated open-access guidance & built-in /preview iframe
+ await input.fill('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing');
+ await expect(frame).toBeVisible();
+ await expect(frame).toHaveAttribute('src','https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview');
+ await expect(box.locator('.video-platform-help')).toContainText('知道連結的任何人皆可檢視');
+ await expect(box.locator('.video-platform-help')).toContainText('回信通知您補件');
+
+ // 3) Instagram /reels/ plural builds embed iframe
+ await input.fill('https://www.instagram.com/reels/XYZ_987/?igsh=share');
+ await expect(frame).toHaveAttribute('src','https://www.instagram.com/reel/XYZ_987/embed/');
+
+ // 4) English & Nepali open-access + 48h warning check with zero mobile overflow
+ await page.evaluate(()=>{document.documentElement.lang='en'});
+ await expect(box.locator('.video-platform-access')).toContainText('48 hours');
+ await page.evaluate(()=>{document.documentElement.lang='ne'});
+ await expect(box.locator('.video-platform-access')).toContainText('४८ घण्टाभित्र');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
+

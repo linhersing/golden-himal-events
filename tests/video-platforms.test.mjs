@@ -36,3 +36,41 @@ test('channel, folder and profile URLs cannot be confirmed as entries',()=>{
   assert.equal(module.videoPlatform(url),null,url);
  }
 });
+
+test('extractSharedVideoUrl cleanly extracts a single valid link from messy mobile share text',()=>{
+ assert.equal(typeof module.extractSharedVideoUrl,'function');
+ assert.deepEqual(module.extractSharedVideoUrl('https://youtu.be/dQw4w9WgXcQ'),{url:'https://youtu.be/dQw4w9WgXcQ',extracted:false});
+ assert.deepEqual(
+  module.extractSharedVideoUrl('快來聽我參加黃金喜馬拉雅之聲的清唱！ https://youtu.be/dQw4w9WgXcQ。'),
+  {url:'https://youtu.be/dQw4w9WgXcQ',extracted:true}
+ );
+ assert.deepEqual(
+  module.extractSharedVideoUrl('Check my TikTok audition: https://vm.tiktok.com/ZM8AbC123/)'),
+  {url:'https://vm.tiktok.com/ZM8AbC123/',extracted:true}
+ );
+ // Multiple distinct links or invalid/channel links must not be auto-extracted.
+ assert.equal(module.extractSharedVideoUrl('https://youtu.be/dQw4w9WgXcQ and https://vimeo.com/12345').extracted,false);
+ assert.equal(module.extractSharedVideoUrl('My channel https://www.youtube.com/@singer').extracted,false);
+});
+
+test('videoPreview supports Instagram /reels/ plural and Google Drive file preview safely',()=>{
+ assert.equal(
+  module.videoPreview('https://www.instagram.com/reels/XYZ_987/?igsh=share')?.src,
+  'https://www.instagram.com/reel/XYZ_987/embed/'
+ );
+ assert.equal(
+  module.videoPreview('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing')?.src,
+  'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview'
+ );
+ assert.equal(
+  module.videoPreview('https://drive.google.com/file/u/0/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view')?.src,
+  'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview'
+ );
+ assert.equal(
+  module.videoPreview('https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUvWxYz')?.src,
+  'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview'
+ );
+ assert.equal(module.videoPreview('https://drive.google.com/file/d/short/view'),null);
+ assert.equal(module.videoPreview('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz'),null);
+});
+

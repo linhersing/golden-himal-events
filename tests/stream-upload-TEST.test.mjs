@@ -23,3 +23,20 @@ test('aborted requests never contact provider',async()=>{
  const c=new AbortController();c.abort();let calls=0;
  await assert.rejects(transferStreamFile({file,uploadURL:url,signal:c.signal,fetcher:async()=>{calls++}}),/upload_cancelled/);assert.equal(calls,0);
 });
+test('V2 upload uses 5 MB chunks and survives 4 transient failures with adaptive backoff',async()=>{
+ let at=0,failures=0;const progress=[],waits=[];
+ const result=await transferStreamFile({file,uploadURL:url,originalV2:true,wait:async ms=>{waits.push(ms)},onProgress:n=>progress.push(n),fetcher:async(u,o)=>{
+  assert.equal(u,url);
+  if(o.method==='HEAD')return new Response(null,{status:200,headers:{'Upload-Offset':String(at),'Upload-Length':String(file.size)}});
+  assert.equal(Number(o.headers['Upload-Offset']),at);
+  assert.ok(o.body.size<=5*1024*1024,'V2 chunk must not exceed 5 MB');
+  if(failures<4){failures++;throw Error('weak mobile 4g drop')}
+  at+=o.body.size;
+  return new Response(null,{status:204,headers:{'Upload-Offset':String(at)}});
+ }});
+ assert.equal(result.state,'processing');
+ assert.equal(result.bytes,file.size);
+ assert.deepEqual(progress,[0,5*1024*1024,file.size]);
+ assert.deepEqual(waits,[1000,2000,4000,6000]);
+});
+

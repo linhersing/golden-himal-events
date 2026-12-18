@@ -1,20 +1,24 @@
 // TEST transport only. Caller obtains a one-time TUS URL from an authenticated server.
 // Do not store the URL in localStorage, logs or analytics. No automatic new intent.
 const hosts=new Set(['upload.videodelivery.net','videodelivery.net','upload.cloudflarestream.com']);
-const CHUNK=8*1024*1024;
+const CHUNK_V1=8*1024*1024;
+const CHUNK_V2=5*1024*1024; // Cloudflare Stream TUS minimum non-final chunk (5 MB) for faster weak-network recovery
+const V2_BACKOFF=[1000,2000,4000,6000,10000];
 function endpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!hosts.has(u.hostname))throw Error('invalid_upload_endpoint');return u.href;}
 function offset(response,size){const raw=response.headers.get('Upload-Offset');if(raw===null||!/^\d+$/.test(raw))throw Error('invalid_upload_offset');const n=Number(raw);if(!Number.isSafeInteger(n)||n<0||n>size)throw Error('invalid_upload_offset');return n;}
 function aborted(signal){if(signal?.aborted)throw Error('upload_cancelled');}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{},fetcher=fetch,wait=delay,maxRetries=3,originalV2=false}={}){
+export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{},fetcher=fetch,wait=delay,maxRetries,originalV2=false}={}){
  if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>(originalV2?1000000000:100000000)||(!originalV2&&!['video/mp4','video/quicktime'].includes(file.type))||typeof file.slice!=='function')throw Error('invalid_file');
+ const chunk=originalV2?CHUNK_V2:CHUNK_V1;
+ const retryLimit=Number.isSafeInteger(maxRetries)&&maxRetries>=0?maxRetries:(originalV2?5:3);
  const url=endpoint(uploadURL),size=file.size;
  const headers={'Tus-Resumable':'1.0.0'};
  async function head(){aborted(signal);const r=await fetcher(url,{method:'HEAD',headers,redirect:'error',credentials:'omit',cache:'no-store',signal});if(!r.ok)throw Error('upload_status_unavailable');const len=r.headers.get('Upload-Length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)!==size))throw Error('upload_length_mismatch');return offset(r,size);}
  let sent=await head();onProgress(sent,size);
  let retries=0;
  while(sent<size){
-  aborted(signal);const end=Math.min(sent+CHUNK,size);
+  aborted(signal);const end=Math.min(sent+chunk,size);
   let r;
   try{r=await fetcher(url,{method:'PATCH',headers:{...headers,'Upload-Offset':String(sent),'Content-Type':'application/offset+octet-stream'},body:file.slice(sent,end),redirect:'error',credentials:'omit',signal});}catch{aborted(signal);}
   if(r?.status===204){
@@ -23,8 +27,9 @@ export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{
    sent=next;retries=0;onProgress(sent,size);continue;
   }
   if(r&&![409,423,429,500,502,503,504].includes(r.status))throw Error('upload_rejected');
-  if(retries++>=maxRetries)throw Error('upload_retry_limit');
-  await wait(500*2**(retries-1));aborted(signal);
+  if(retries++>=retryLimit)throw Error('upload_retry_limit');
+  const waitMs=originalV2?(V2_BACKOFF[retries-1]??10000):(500*2**(retries-1));
+  await wait(waitMs);aborted(signal);
   // Recover the authoritative offset after an ambiguous PATCH response.
   const next=await head();if(next<sent||next>end)throw Error('invalid_upload_offset');
   if(next>sent){sent=next;onProgress(sent,size);}
