@@ -160,3 +160,58 @@ test('mobile viewport has zero horizontal overflow and reviewer never sees organ
  await mountBackoffice(page,'reviewer');
  await expect(page.locator('#organizer-stream-diagnostics')).toBeHidden();
 });
+
+test('105 contestants stay paginated at 12 rows, support status+region quick chips, sorting, clear filters, and Prev/Next sequential switcher',async({page})=>{
+ const many=Array.from({length:105},(_,i)=>({
+  id:`app-${String(i+1).padStart(3,'0')}`,
+  account_id:`acc-${i+1}`,
+  round_code:'2027-01',
+  category:'university',
+  competition_region:i<60?'A':'B',
+  province:i<60?'bagmati':'gandaki',
+  stage_name:`Singer ${String(i+1).padStart(3,'0')}`,
+  song_title:`Song ${i+1}`,
+  original_artist:'Artist',
+  song_language:'Nepali',
+  song_key:'C',
+  status:'submitted',
+  approval_state:i%3===0?'approved':'pending',
+  demo_url:'https://example.org/demo'
+ }));
+ await page.addInitScript(()=>{try{localStorage.setItem('ghv_ui_language_v1','zh')}catch{}});
+ await page.route('**/api/e2e/**',async route=>{
+  const path=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(path==='me')return route.fulfill({json:{ok:true,account:{id:'org-1',role:'organizer',available_roles:['organizer']},session_expires_in_seconds:7200}});
+  if(path==='organizer-queue')return route.fulfill({json:{ok:true,applications:many,overview:overviewOf(many)}});
+  return route.fulfill({json:{ok:true,required:false}});
+ });
+ await page.setViewportSize({width:1280,height:900});
+ await page.goto('/backoffice.html');
+
+ // Always capped at 12 rows per page even with 105 contestants.
+ await expect(page.locator('#admin-apps .organizer-record-row')).toHaveCount(12);
+ await expect(page.locator('#organizer-work-progress')).toContainText('已完成 35 / 105 位');
+
+ // Filter by Region B using 1-click quick chip -> 45 contestants.
+ await page.locator('[data-roster-region-tab="B"]').click();
+ await expect(page.locator('#organizer-count')).toContainText('45 / 105');
+ await expect(page.locator('#organizer-clear-filters')).toBeVisible();
+
+ // Combine with Pending quick chip -> 30 contestants (45 * 2/3).
+ await page.locator('[data-roster-status-tab="pending"]').click();
+ await expect(page.locator('#organizer-count')).toContainText('30 / 105');
+
+ // Open first contestant -> sequential Prev/Next switcher moves cleanly across filtered list.
+ await page.locator('#admin-apps .organizer-record-open').first().click();
+ await expect(page.locator('#organizer-entry-seq')).toBeVisible();
+ await expect(page.locator('#organizer-entry-seq-pos')).toContainText('1 / 30');
+ await expect(page.locator('#organizer-entry-prev')).toBeDisabled();
+ await page.locator('#organizer-entry-next').click();
+ await expect(page.locator('#organizer-entry-seq-pos')).toContainText('2 / 30');
+ await page.locator('#organizer-entry-close').click();
+
+ // Clear filters restores full 105 count.
+ await page.locator('#organizer-clear-filters').click();
+ await expect(page.locator('#organizer-count')).toContainText('105 / 105');
+ await expect(page.locator('#organizer-clear-filters')).toBeHidden();
+});

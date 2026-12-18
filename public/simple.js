@@ -1394,6 +1394,7 @@ function createStaffWorkspace(staffRole,list,workspace,content,render){
  staffRoute={
   state,open,go,back,close,display,
   replace(view,detail){const route=state();if(route?.id){save({...route,view,detail},'replaceState');display()}},
+  switchEntry(entry){const route=state();if(route?.id&&entry?.id){save({...route,id:entry.id,view:'overview',detail:undefined},'replaceState');display()}},
   dispose(){
    window.removeEventListener('popstate',restore);
    render.cleanup?.();content.replaceChildren();workspace.hidden=true;list.hidden=false;
@@ -1850,16 +1851,25 @@ async function renderOrganizer(){
   january.ontoggle=()=>{if(january.open)run(renderJanuaryRoster)};
  }
  let toolArea=dashboard.querySelector('.staff-tools');
+ const paidServicesEl=$('organizer-paid-services');
  if(!toolArea){
   toolArea=node('div',undefined,'staff-tools');
-  dashboard.append(toolArea);
-  // Secondary organizer tools stay cleanly collapsed below the main roster.
+  if(paidServicesEl&&paidServicesEl.parentElement===dashboard)paidServicesEl.before(toolArea);
+  else dashboard.append(toolArea);
+  // Secondary organizer tools stay cleanly collapsed below the main roster; billing monitor stays at very bottom.
   for(const element of [$('organizer-corrections'),$('organizer-stream-diagnostics'),$('january-roster-tools'),dashboard.querySelector('.staff-system-note')]){
    if(element)toolArea.append(element);
   }
+ }else if(paidServicesEl&&paidServicesEl.parentElement===dashboard){
+  dashboard.append(paidServicesEl);
  }
  const holder=$('admin-apps'),pager=$('organizer-pagination'),summary=$('organizer-count');
  const search=$('organizer-search'),language=$('organizer-language'),category=$('organizer-category'),statusFilter=$('organizer-status');
+ const sortFilter=$('organizer-sort'),clearFiltersBtn=$('organizer-clear-filters');
+ const statusChipsEl=$('organizer-status-chips'),regionChipsEl=$('organizer-region-chips');
+ const workProgEl=$('organizer-work-progress'),workProgText=$('organizer-work-progress-text'),workProgPct=$('organizer-work-progress-pct'),workProgBar=$('organizer-work-progress-bar');
+ const seqBar=$('organizer-entry-seq'),seqPrev=$('organizer-entry-prev'),seqNext=$('organizer-entry-next'),seqPos=$('organizer-entry-seq-pos');
+ let regionFilter='',currentFound=[];
  const workspace=$('organizer-entry-dialog'),panel=$('organizer-entry-content');
  const back=$('organizer-entry-back'),close=$('organizer-entry-close');
  let pageNo=staffListPages.organizer;const perPage=12;
@@ -1928,6 +1938,7 @@ async function renderOrganizer(){
   });
  }
  function showRecord(route){
+  if(seqBar)seqBar.hidden=true;
   if(route.id==='_management'){
    $('organizer-entry-title').textContent=sw('選手名單管理');
    $('organizer-entry-step').textContent=sw('測試資料');
@@ -1949,6 +1960,26 @@ async function renderOrganizer(){
   }
   const entry=apps.find(item=>item.id===route.id)||(reviewReadback?.id===route.id?reviewReadback:null);
   if(!entry){panel.append(node('p',sw('沒有符合條件的資料。')));return;}
+  if(seqBar&&seqPrev&&seqNext&&seqPos){
+   const seqList=currentFound.length?currentFound:apps;
+   const idx=seqList.findIndex(item=>item.id===entry.id);
+   const lang=window.GHVLocale?.lang||'zh';
+   const ui=lang==='ne'
+    ?{prev:'← अघिल्लो सहभागी',next:'अर्को सहभागी →',pos:(a,b)=>`${a} / ${b}`}
+    :lang.startsWith('en')
+     ?{prev:'← Prev contestant',next:'Next contestant →',pos:(a,b)=>`Contestant ${a} of ${b}`}
+     :{prev:'← 上一位選手',next:'下一位選手 →',pos:(a,b)=>`目前清單第 ${a} / ${b} 位`};
+   if(idx>=0&&seqList.length>1){
+    seqBar.hidden=false;
+    seqPrev.textContent=ui.prev;seqNext.textContent=ui.next;
+    seqPos.textContent=ui.pos(idx+1,seqList.length);
+    seqPrev.disabled=idx<=0;seqNext.disabled=idx>=seqList.length-1;
+    seqPrev.onclick=()=>{if(idx>0)nav.switchEntry(seqList[idx-1])};
+    seqNext.onclick=()=>{if(idx<seqList.length-1)nav.switchEntry(seqList[idx+1])};
+   }else{
+    seqBar.hidden=true;
+   }
+  }
   const works=staffWorks(entry),step=route.view;
   const title=step==='contact-group'?contactViews[route.detail]?.[0]:viewLabels[step];
   $('organizer-entry-title').textContent=(entry.stage_name||sw('選手'))+' · '+sw(title||'選手總覽');
@@ -2094,21 +2125,170 @@ async function renderOrganizer(){
    panel.append(actions);
   }
  }
+ function entryRegionKey(entry){
+  return entry?.competition_region==='A'?'A':entry?.competition_region==='B'?'B':'other';
+ }
+ function rosterUiCopy(){
+  const lang=window.GHVLocale?.lang||'zh';
+  if(lang==='ne')return {
+   all:'सबै',allRegions:'सबै क्षेत्र',regionA:'क्षेत्र A (चितवन)',regionB:'क्षेत्र B (अन्य)',regionOther:'अनिर्दिष्ट',
+   regionShortA:'क्षेत्र A',regionShortB:'क्षेत्र B',
+   sortLabel:'क्रमबद्धता',sortDefault:'पछिल्लो दर्ता (पूर्वनिर्धारित)',sortTodo:'बाँकी काम पहिले',sortRegion:'क्षेत्र अनुसार (A → B)',sortName:'नाम A → Z',
+   clear:'फिल्टर हटाउनुहोस्',
+   progress:(done,total,todo)=>`समीक्षा प्रगति: ${done} / ${total} सम्पन्न · ${todo} बाँकी`,
+   statusAria:'अवस्था अनुसार द्रुत फिल्टर',regionAria:'क्षेत्र अनुसार द्रुत फिल्टर'
+  };
+  if(lang.startsWith('en'))return {
+   all:'All',allRegions:'All regions',regionA:'Region A (Chitwan)',regionB:'Region B (Other)',regionOther:'Unassigned',
+   regionShortA:'Region A',regionShortB:'Region B',
+   sortLabel:'Sort order',sortDefault:'Latest entries (default)',sortTodo:'Pending work first',sortRegion:'Group by region (A → B)',sortName:'Stage name A → Z',
+   clear:'Clear filters',
+   progress:(done,total,todo)=>`Review progress: ${done} / ${total} completed · ${todo} to review`,
+   statusAria:'Quick filter by review status',regionAria:'Quick filter by region'
+  };
+  return {
+   all:'全部',allRegions:'全部賽區',regionA:'A 區（奇旺主賽區）',regionB:'B 區（其他地區）',regionOther:'未指定賽區',
+   regionShortA:'A 區',regionShortB:'B 區',
+   sortLabel:'名單排序',sortDefault:'預設順序（最新報名）',sortTodo:'待處理優先（待審核／逾期在前）',sortRegion:'依賽區分組（A 區 → B 區）',sortName:'依姓名 A → Z',
+   clear:'清除篩選',
+   progress:(done,total,todo)=>`審核進度：已完成 ${done} / ${total} 位 · 尚待處理 ${todo} 位`,
+   statusAria:'依審核狀態快速分類',regionAria:'依賽區快速分類'
+  };
+ }
+ function statusPillClass(state){
+  if(state==='已核准')return 'pill pill-pass';
+  if(state==='待補件')return 'pill pill-info';
+  if(state==='補件已逾期'||state==='未通過')return 'pill pill-danger';
+  return 'pill pill-warn';
+ }
+ function todoRank(entry){
+  const s=organizerState(entry);
+  return s==='補件已逾期'?0:s==='待審核'?1:s==='待補件'?2:s==='待核對'?3:s==='已核准'?4:5;
+ }
  function paint(){
   paintOrganizerOverview(overview);
   $('scores-count').textContent=String(overview?.scores??'—');
-  const q=search.value.trim().toLowerCase(),lang=language.value,cat=category.value,st=statusFilter.value;
+  const ui=rosterUiCopy();
+  const sortLbl=$('organizer-sort-label');
+  if(sortLbl)sortLbl.textContent=ui.sortLabel;
+  if(sortFilter){
+   sortFilter.options[0].textContent=ui.sortDefault;
+   sortFilter.options[1].textContent=ui.sortTodo;
+   sortFilter.options[2].textContent=ui.sortRegion;
+   sortFilter.options[3].textContent=ui.sortName;
+  }
+  if(clearFiltersBtn)clearFiltersBtn.textContent=ui.clear;
+  const q=search.value.trim().toLowerCase(),lang=language.value,cat=category.value,st=statusFilter.value,sortMode=sortFilter?.value||'default';
   dashboard.querySelectorAll('[data-overview-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.overviewFilter===st)));
-  const found=apps.filter(entry=>{
+
+  // Make overview region bars clickable to filter the roster directly.
+  dashboard.querySelectorAll('#organizer-region-bars .organizer-region-row').forEach(row=>{
+   const key=row.dataset.region;
+   if(!key)return;
+   row.classList.add('is-clickable');
+   row.classList.toggle('is-active',regionFilter===key);
+   row.tabIndex=0;
+   row.setAttribute('role','button');
+   row.setAttribute('aria-pressed',String(regionFilter===key));
+   const toggle=()=>{regionFilter=regionFilter===key?'':key;pageNo=1;paint();$('organizer-roster-panel')?.scrollIntoView({block:'nearest',behavior:'smooth'});};
+   row.onclick=toggle;
+   row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};
+  });
+
+  // Render organizer work progress bar.
+  if(workProgEl&&workProgText&&workProgPct&&workProgBar){
+   const totalAll=Number(overview?.total ?? apps.length);
+   if(totalAll>0){
+    const doneCount=overview?.status
+     ?Number(overview.status.approved||0)+Number(overview.status.rejected||0)
+     :apps.filter(e=>{const s=organizerState(e);return s==='已核准'||s==='未通過'}).length;
+    const todoCount=Math.max(0,totalAll-doneCount);
+    const pct=Math.min(100,Math.round(doneCount/totalAll*100));
+    workProgText.textContent=ui.progress(doneCount,totalAll,todoCount);
+    workProgPct.textContent=pct+'%';
+    workProgBar.value=pct;
+    workProgEl.hidden=false;
+   }else{
+    workProgEl.hidden=true;
+   }
+  }
+
+  // Render two-axis quick filter chips (Status + Region).
+  if(statusChipsEl){
+   statusChipsEl.setAttribute('aria-label',ui.statusAria);
+   const sc={all:apps.length,pending:0,supplement:0,expired:0,approved:0,rejected:0};
+   for(const e of apps){
+    const s=organizerState(e);
+    if(s==='待審核')sc.pending++;
+    else if(s==='待補件')sc.supplement++;
+    else if(s==='補件已逾期')sc.expired++;
+    else if(s==='已核准')sc.approved++;
+    else if(s==='未通過')sc.rejected++;
+   }
+   const tabs=[
+    ['',ui.all,sc.all],
+    ['pending',sw('待審核'),sc.pending],
+    ['supplement',sw('待補件'),sc.supplement],
+    ...(sc.expired>0||st==='expired'?[['expired',sw('補件已逾期'),sc.expired]]:[]),
+    ['approved',sw('已核准'),sc.approved],
+    ...(sc.rejected>0||st==='rejected'?[['rejected',sw('未通過'),sc.rejected]]:[])
+   ];
+   statusChipsEl.replaceChildren(...tabs.map(([val,label,cnt])=>{
+    const b=node('button',null,'roster-chip'+(st===val?' is-active':''));
+    b.type='button';b.dataset.rosterStatusTab=val;b.setAttribute('aria-pressed',String(st===val));
+    b.append(node('span',label),node('span',String(cnt),'roster-chip-count'));
+    b.onclick=()=>run(()=>showFilter(val));
+    return b;
+   }));
+  }
+  if(regionChipsEl){
+   regionChipsEl.setAttribute('aria-label',ui.regionAria);
+   const rc={all:apps.length,A:0,B:0,other:0};
+   for(const e of apps)rc[entryRegionKey(e)]++;
+   if(apps.length>0&&(rc.A>0||rc.B>0)){
+    const rTabs=[
+     ['',ui.allRegions,rc.all],
+     ['A',ui.regionA,rc.A],
+     ['B',ui.regionB,rc.B],
+     ...(rc.other>0||regionFilter==='other'?[['other',ui.regionOther,rc.other]]:[])
+    ];
+    regionChipsEl.hidden=false;
+    regionChipsEl.replaceChildren(...rTabs.map(([val,label,cnt])=>{
+     const b=node('button',null,'roster-chip roster-chip-region'+(regionFilter===val?' is-active':''));
+     b.type='button';b.dataset.rosterRegionTab=val;b.setAttribute('aria-pressed',String(regionFilter===val));
+     b.append(node('span',label),node('span',String(cnt),'roster-chip-count'));
+     b.onclick=()=>{regionFilter=val;pageNo=1;paint()};
+     return b;
+    }));
+   }else{
+    regionChipsEl.hidden=true;
+    regionChipsEl.replaceChildren();
+   }
+  }
+
+  let found=apps.filter(entry=>{
    const works=staffWorks(entry);
    if(q&&![entry.stage_name,entry.id,staffShortId(entry),entry.round_code,...works.flatMap(work=>[work.song_title,work.original_artist])].some(value=>String(value||'').toLowerCase().includes(q)))return false;
    if(lang&&!works.some(work=>work.song_language===lang))return false;
    if(cat&&(cat==='single'?!staffGroup(entry).startsWith(sw('單一組別')):entry.category!==cat||staffGroup(entry).startsWith(sw('單一組別'))))return false;
+   if(regionFilter&&entryRegionKey(entry)!==regionFilter)return false;
    const judged=Number(entry.demo_judges||0)+Number(entry.live_judges||0)>0;
    if(st==='scored')return judged;
    if(st==='unscored')return !judged;
    return !Object.hasOwn(organizerReviewLabels,st)||organizerState(entry)===organizerReviewLabels[st];
   });
+  if(sortMode==='todo'){
+   found=[...found].sort((a,b)=>todoRank(a)-todoRank(b));
+  }else if(sortMode==='region'){
+   const rOrd={A:0,B:1,other:2};
+   found=[...found].sort((a,b)=>(rOrd[entryRegionKey(a)]-rOrd[entryRegionKey(b)])||String(a.stage_name||'').localeCompare(String(b.stage_name||'')));
+  }else if(sortMode==='name'){
+   found=[...found].sort((a,b)=>String(a.stage_name||'').localeCompare(String(b.stage_name||'')));
+  }
+  currentFound=found;
+  if(clearFiltersBtn){
+   clearFiltersBtn.hidden=!(q||lang||cat||st||regionFilter||sortMode!=='default');
+  }
   const pages=Math.max(1,Math.ceil(found.length/perPage));
   pageNo=staffListPages.organizer=Math.min(pageNo,pages);holder.replaceChildren();
   summary.textContent=sw('符合資料')+' '+found.length+' / '+apps.length;
@@ -2120,9 +2300,11 @@ async function renderOrganizer(){
    const info=node('span',undefined,'roster-entry-text');
    const shownId=found.some(other=>other.id!==entry.id&&staffShortId(other)===staffShortId(entry))?entry.id:staffShortId(entry);
    const id=node('span',shownId,'roster-mini staff-entry-id');id.title=entry.id;
-   info.append(node('strong',entry.stage_name||sw('選手')),id,node('span',[entry.round_code,staffGroup(entry),staffWorks(entry).length+' '+sw('首作品')].filter(Boolean).join(' · '),'roster-mini'));
+   const rKey=entryRegionKey(entry);
+   const regionBadge=rKey==='A'?ui.regionShortA:rKey==='B'?ui.regionShortB:'';
+   info.append(node('strong',entry.stage_name||sw('選手')),id,node('span',[regionBadge,entry.round_code,staffGroup(entry),staffWorks(entry).length+' '+sw('首作品')].filter(Boolean).join(' · '),'roster-mini'));
    open.append(info,node('span',sw('查看選手')+' ›','organizer-record-arrow'));
-   const state=organizerState(entry),badge=node('span',sw(state),'pill '+(state==='已核准'?'pill-pass':'pill-warn'));
+   const state=organizerState(entry),badge=node('span',sw(state),statusPillClass(state));
    const side=node('div',undefined,'organizer-record-status');side.append(badge);
    card.append(open,side);holder.append(card);
   }
@@ -2141,7 +2323,14 @@ async function renderOrganizer(){
   }
  }
  search.oninput=()=>{pageNo=1;paint()};
- for(const control of [language,category])control.onchange=search.oninput;
+ for(const control of [language,category,sortFilter].filter(Boolean))control.onchange=search.oninput;
+ if(clearFiltersBtn){
+  clearFiltersBtn.onclick=()=>run(async()=>{
+   search.value='';language.value='';category.value='';regionFilter='';
+   if(sortFilter)sortFilter.value='default';
+   await showFilter('');
+  });
+ }
  async function showFilter(next,trigger){
   const filter=Object.hasOwn(organizerReviewLabels,next)?next:'';
   if((overview?.total>batchSize||batchFilter||batchOffset)&&(filter!==batchFilter||batchOffset)){
@@ -2149,7 +2338,7 @@ async function renderOrganizer(){
    if(!await loadBatch(filter,0))return;
   }
   statusFilter.value=next;
-  if(trigger){search.value='';language.value='';category.value=''}
+  if(trigger){search.value='';language.value='';category.value='';regionFilter=''}
   pageNo=1;paint();
   if(trigger&&!mobileRoster(trigger)){statusFilter.focus({preventScroll:true});summary.scrollIntoView({block:'nearest',behavior:'instant'});}
  }
@@ -2216,6 +2405,7 @@ async function renderJudge(){
  if(!account||role!=='reviewer')return;
  const list=$('judge-list'),pager=$('judge-pagination'),summary=$('judge-count');
  const search=$('judge-search'),filter=$('judge-status');
+ const judgeProgEl=$('judge-work-progress'),judgeProgText=$('judge-work-progress-text'),judgeProgPct=$('judge-work-progress-pct'),judgeProgBar=$('judge-work-progress-bar'),judgeTabsEl=$('judge-quick-tabs');
  const roster=$('judge-roster-panel'),workspace=$('judge-detail'),content=$('judge-queue');
  const back=$('judge-back-step'),close=$('judge-back-list');
  const drafts=new Map(),requests=new Set();
@@ -2241,6 +2431,44 @@ async function renderJudge(){
  }
  function paint(){
   const q=search.value.trim().toLowerCase(),st=filter.value;
+  const scoredCount=queue.filter(entry=>scoredByJudge(entry)).length;
+  const unscoredCount=queue.length-scoredCount;
+  const lang=window.GHVLocale?.lang||'zh';
+  if(judgeProgEl&&judgeProgText&&judgeProgPct&&judgeProgBar){
+   if(queue.length>0){
+    const pct=Math.min(100,Math.round(scoredCount/queue.length*100));
+    judgeProgText.textContent=lang==='ne'
+     ?`मूल्याङ्कन प्रगति: ${scoredCount} / ${queue.length} सम्पन्न · ${unscoredCount} बाँकी`
+     :lang.startsWith('en')
+      ?`Judging progress: ${scoredCount} / ${queue.length} scored · ${unscoredCount} remaining`
+      :`評分進度：已完成 ${scoredCount} / ${queue.length} 位 · 待評分 ${unscoredCount} 位`;
+    judgeProgPct.textContent=pct+'%';
+    judgeProgBar.value=pct;
+    judgeProgEl.hidden=false;
+   }else{
+    judgeProgEl.hidden=true;
+   }
+  }
+  if(judgeTabsEl){
+   if(queue.length>0){
+    const jTabs=[
+     ['',sw('全部'),queue.length],
+     ['unscored',sw('尚未評分'),unscoredCount],
+     ['scored',sw('已評分'),scoredCount]
+    ];
+    judgeTabsEl.hidden=false;
+    judgeTabsEl.replaceChildren(...jTabs.map(([val,label,cnt])=>{
+     const b=node('button',null,'roster-chip'+(st===val?' is-active':''));
+     b.type='button';b.dataset.judgeStatusTab=val;b.setAttribute('aria-pressed',String(st===val));
+     b.append(node('span',label),node('span',String(cnt),'roster-chip-count'));
+     b.onclick=()=>{filter.value=val;pageNo=1;paint()};
+     return b;
+    }));
+   }else{
+    judgeTabsEl.hidden=true;
+    judgeTabsEl.replaceChildren();
+   }
+  }
   const found=queue.filter(entry=>{
    if(st==='scored'&&!scoredByJudge(entry)||st==='unscored'&&scoredByJudge(entry))return false;
    return !q||[entry.stage_name,entry.id,staffShortId(entry),entry.round_code,...songs(entry).flatMap(work=>[work.song_title,work.original_artist])].some(x=>String(x||'').toLowerCase().includes(q));

@@ -21,21 +21,8 @@
  <div class="dash-stat organizer-stat"><small data-t="scoresCount" data-staff-text="評審回覆筆數">評審回覆筆數</small><div class="dashboard-number" id="scores-count">—</div></div>
  </div>
  <p id="organizer-overview-error" class="minor" role="status" hidden data-staff-text="無法讀取統計，請重新整理。">無法讀取統計，請重新整理。</p>
- <aside class="notice" id="organizer-inquiry-reminder"><strong data-l="organizerInquiryTitle">Participant inquiries</strong><p data-l="organizerInquiryBody">Please check the official Gmail inbox and spam folder regularly, and reply kindly to questions about registration and video uploads.</p><a class="btn btn-soft" href="https://accounts.google.com/AccountChooser?Email=goldenhimalpalace@gmail.com&amp;continue=https%3A%2F%2Fmail.google.com%2Fmail%2F%3Fauthuser%3Dgoldenhimalpalace%2540gmail.com" target="_blank" rel="noopener noreferrer" data-l="organizerInbox">Open Gmail</a><p class="minor">goldenhimalpalace@gmail.com</p></aside>
- <section id="organizer-paid-services" class="organizer-paid-services" aria-labelledby="paid-services-title" hidden>
-  <header class="paid-services-head">
-   <div>
-    <h3 id="paid-services-title">付費服務主動偵測與額度應對中心</h3>
-    <p id="paid-services-subtitle" class="minor"></p>
-   </div>
-   <div class="paid-services-controls">
-    <button id="paid-services-refresh" type="button" class="btn btn-soft">立即重新偵測</button>
-    <small id="paid-services-meta" class="minor" aria-live="polite"></small>
-   </div>
-  </header>
-  <p id="paid-services-pulse" class="paid-services-pulse" role="status" aria-live="polite" hidden></p>
-  <div id="paid-services-grid" class="paid-services-grid" aria-live="polite"></div>
- </section>
+ <aside class="notice organizer-inquiry-strip" id="organizer-inquiry-reminder"><div class="inquiry-strip-copy"><strong data-l="organizerInquiryTitle">Participant inquiries</strong><span class="inquiry-strip-email">goldenhimalpalace@gmail.com</span><p class="minor" data-l="organizerInquiryBody">Please check the official Gmail inbox and spam folder regularly, and reply kindly to questions about registration and video uploads.</p></div><a class="btn btn-soft inquiry-strip-btn" href="https://accounts.google.com/AccountChooser?Email=goldenhimalpalace@gmail.com&amp;continue=https%3A%2F%2Fmail.google.com%2Fmail%2F%3Fauthuser%3Dgoldenhimalpalace%2540gmail.com" target="_blank" rel="noopener noreferrer" data-l="organizerInbox">Open Gmail</a></aside>
+ <div id="paid-services-top-alert" class="paid-top-alert" role="status" aria-live="polite" hidden><span id="paid-services-top-alert-text"></span><a href="#organizer-paid-services" id="paid-services-top-alert-link" class="btn btn-soft">查看下方額度中心 ↓</a></div>
  <details id="organizer-chart-panel" class="organizer-chart-panel" open hidden>
  <summary data-staff-text="查看審核分布與賽區">查看審核分布與賽區</summary><div id="organizer-charts" class="organizer-charts">
   <section aria-labelledby="organizer-review-chart-title">
@@ -103,15 +90,40 @@
  <div id="admin-registration-list" class="roster-list"></div>
  <div id="admin-registration-pager" class="form-actions"></div>
 </details>
-<details id="january-roster-tools" class="panel staff-secondary" hidden><summary data-staff-text="1 月海選晉級名冊（TEST）">1 月海選晉級名冊（TEST）</summary><section id="january-test-roster" aria-live="polite"></section></details><section class="panel staff-roster" id="organizer-roster-panel" aria-labelledby="organizer-roster-heading"><div class="organizer-roster-heading"><h2 id="organizer-roster-heading" tabindex="-1" data-t="registrationList" data-staff-text="選手名冊">選手名冊</h2><button id="organizer-summary-back" type="button" class="btn btn-soft organizer-mobile-nav" data-staff-text="返回報名總覽">返回報名總覽</button></div><div class="roster-toolbar organizer-toolbar" aria-label="報名名冊搜尋與篩選">
+<details id="january-roster-tools" class="panel staff-secondary" hidden><summary data-staff-text="1 月海選晉級名冊（TEST）">1 月海選晉級名冊（TEST）</summary><section id="january-test-roster" aria-live="polite"></section></details><section class="panel staff-roster" id="organizer-roster-panel" aria-labelledby="organizer-roster-heading"><div class="organizer-roster-heading"><h2 id="organizer-roster-heading" tabindex="-1" data-t="registrationList" data-staff-text="選手名冊">選手名冊</h2><button id="organizer-summary-back" type="button" class="btn btn-soft organizer-mobile-nav" data-staff-text="返回報名總覽">返回報名總覽</button></div>
+<div id="organizer-work-progress" class="roster-progress" hidden><div class="roster-progress-head"><strong id="organizer-work-progress-text"></strong><span id="organizer-work-progress-pct" class="minor"></span></div><progress id="organizer-work-progress-bar" max="100" value="0"></progress></div>
+<div id="organizer-quick-tabs" class="roster-quick-filters" aria-label="快速分類">
+ <div class="roster-chip-row" id="organizer-status-chips" role="group"></div>
+ <div class="roster-chip-row" id="organizer-region-chips" role="group"></div>
+</div>
+<div class="roster-toolbar organizer-toolbar" aria-label="報名名冊搜尋與篩選">
 <label class="roster-field"><span data-staff-text="搜尋姓名、歌曲、報名編號">搜尋姓名、歌曲、報名編號</span><input id="organizer-search" type="search" placeholder="搜尋姓名、歌曲、報名編號" data-staff-placeholder="搜尋姓名、歌曲、報名編號"></label>
 <details class="organizer-filter-panel"><summary data-staff-text="進階篩選">進階篩選</summary><div class="organizer-filter-grid">
 <label class="roster-field"><span data-staff-text="歌曲語言">歌曲語言</span><select id="organizer-language"><option value="" data-staff-text="所有語言">所有語言</option><option value="Nepali">尼泊爾語</option><option value="English">英文</option><option value="Hindi">印地語</option><option value="Maithili">邁蒂利語</option><option value="Bhojpuri">博傑普爾語</option><option value="Tamang">塔芒語</option><option value="Chinese">中文</option><option value="Other">其他</option></select></label>
 <label class="roster-field"><span data-staff-text="比賽組別">比賽組別</span><select id="organizer-category"><option value="" data-staff-text="所有組別">所有組別</option><option value="single" data-staff-text="單一組別">單一組別</option><option value="university" data-staff-text="大學組">大學組</option><option value="community" data-staff-text="舊制社會組">舊制社會組</option></select></label>
 <label class="roster-field"><span data-staff-text="報名狀態">報名狀態</span><select id="organizer-status"><option value="" data-staff-text="所有狀態">所有狀態</option><option value="scored" data-staff-text="已有評分">已有評分</option><option value="unscored" data-staff-text="尚未評分">尚未評分</option><option value="pending" data-staff-text="待審核">待審核</option><option value="approved" data-staff-text="已核准">已核准</option><option value="supplement" data-staff-text="待補件">待補件</option><option value="expired" data-staff-text="補件已逾期">補件已逾期</option><option value="rejected" data-staff-text="未通過">未通過</option><option value="unverified" data-staff-text="待核對">待核對</option></select></label>
+<label class="roster-field"><span id="organizer-sort-label">名單排序</span><select id="organizer-sort"><option value="default">預設順序（最新報名）</option><option value="todo">待處理優先（待審核／逾期在前）</option><option value="region">依賽區分組（A 區 → B 區）</option><option value="name">依姓名 A → Z</option></select></label>
 </div></details>
-</div><p class="roster-count" id="organizer-count" role="status" aria-live="polite"></p><p id="organizer-roster-range" class="minor" hidden data-staff-text="搜尋與其他篩選適用於目前這批名單。">搜尋與其他篩選適用於目前這批名單。</p><div id="organizer-roster-batches" class="form-actions" hidden></div>
-<div id="admin-apps" class="roster-list"></div><nav id="organizer-pagination" class="roster-pagination" aria-label="報名名單分頁" data-staff-aria="報名名單分頁"></nav></section></div><div id="judge-dashboard" hidden><section class="panel"><div id="judge-roster-panel"><h2 data-t="judgeTitle" data-staff-text="評審名冊">評審名冊</h2><button type="button" class="btn btn-soft" data-staff-excel="reviewer" data-staff-text="匯出評審名冊 Excel">匯出評審名冊 Excel</button>
+</div><div class="roster-status-bar"><p class="roster-count" id="organizer-count" role="status" aria-live="polite"></p><button type="button" id="organizer-clear-filters" class="btn btn-soft roster-clear-btn" hidden>清除篩選</button></div><p id="organizer-roster-range" class="minor" hidden data-staff-text="搜尋與其他篩選適用於目前這批名單。">搜尋與其他篩選適用於目前這批名單。</p><div id="organizer-roster-batches" class="form-actions" hidden></div>
+<div id="admin-apps" class="roster-list"></div><nav id="organizer-pagination" class="roster-pagination" aria-label="報名名單分頁" data-staff-aria="報名名單分頁"></nav></section>
+<section id="organizer-paid-services" class="organizer-paid-services organizer-paid-services-bottom" aria-labelledby="paid-services-title" hidden>
+ <div class="paid-services-eyebrow" id="paid-services-eyebrow">系統維運與額度監控（設計與管理端專用）</div>
+ <header class="paid-services-head">
+  <div>
+   <h3 id="paid-services-title">付費服務主動偵測與額度應對中心</h3>
+   <p id="paid-services-subtitle" class="minor"></p>
+  </div>
+  <div class="paid-services-controls">
+   <button id="paid-services-refresh" type="button" class="btn btn-soft">立即重新偵測</button>
+   <small id="paid-services-meta" class="minor" aria-live="polite"></small>
+  </div>
+ </header>
+ <p id="paid-services-pulse" class="paid-services-pulse" role="status" aria-live="polite" hidden></p>
+ <div id="paid-services-grid" class="paid-services-grid" aria-live="polite"></div>
+</section>
+</div><div id="judge-dashboard" hidden><section class="panel"><div id="judge-roster-panel"><h2 data-t="judgeTitle" data-staff-text="評審名冊">評審名冊</h2><button type="button" class="btn btn-soft" data-staff-excel="reviewer" data-staff-text="匯出評審名冊 Excel">匯出評審名冊 Excel</button>
+<div id="judge-work-progress" class="roster-progress" hidden><div class="roster-progress-head"><strong id="judge-work-progress-text"></strong><span id="judge-work-progress-pct" class="minor"></span></div><progress id="judge-work-progress-bar" max="100" value="0"></progress></div>
+<div id="judge-quick-tabs" class="roster-chip-row" role="group"></div>
 <div class="roster-toolbar">
 <label class="roster-field"><span data-staff-text="搜尋姓名、歌曲、報名編號">搜尋姓名、歌曲、報名編號</span><input id="judge-search" type="search" placeholder="搜尋姓名、歌曲、報名編號" data-staff-placeholder="搜尋姓名、歌曲、報名編號"></label>
 <label class="roster-field"><span data-staff-text="我的評分狀態">我的評分狀態</span><select id="judge-status"><option value="" data-staff-text="全部">全部</option><option value="unscored" data-staff-text="尚未評分">尚未評分</option><option value="scored">已評分</option></select></label>
@@ -131,6 +143,11 @@
    <div class="organizer-dialog-heading"><p id="organizer-entry-step" class="organizer-step"></p><h2 id="organizer-entry-title">選手專屬資料</h2></div>
    <button id="organizer-entry-close" class="btn btn-soft organizer-dialog-close" type="button" aria-label="關閉選手資料" data-staff-text="返回名冊 ✕">返回名冊 ✕</button>
   </header>
+  <nav id="organizer-entry-seq" class="organizer-entry-seq" aria-label="快速切換上下位選手" hidden>
+   <button id="organizer-entry-prev" type="button" class="btn btn-soft">← 上一位</button>
+   <span id="organizer-entry-seq-pos" class="minor" aria-live="polite"></span>
+   <button id="organizer-entry-next" type="button" class="btn btn-soft">下一位 →</button>
+  </nav>
   <div id="organizer-entry-content" class="organizer-dialog-content" tabindex="-1"></div>
  </div>
 </section>
