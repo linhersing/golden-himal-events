@@ -206,15 +206,20 @@ test('official Golden Himal Palace phone contact is readable in mobile and deskt
     await expect(email).toHaveCount(1);await expect(email).toBeVisible();
     expect((await email.boundingBox()).height).toBeGreaterThanOrEqual(44);
    }
-   await expect(call).toHaveAttribute('href','tel:+9779801199996');
-   await expect(call).toContainText('+977 9801199996');
+   await expect(call).toHaveAttribute('href','tel:+9779825499996');
+   await expect(call).toContainText('+977 9825499996');
+   const contest=panel.locator('a.ghv-contact-contest-phone[href^="tel:"]');
+   await expect(contest).toHaveCount(1);
+   await expect(contest).toHaveAttribute('href','tel:+9779802888858');
+   await expect(contest).toContainText('+977 9802888858');
    const measures=await call.evaluate(n=>({height:n.getBoundingClientRect().height,width:n.getBoundingClientRect().width}));
    expect(measures.height).toBeGreaterThanOrEqual(44);
    expect(measures.width).toBeGreaterThan(180);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
    await page.locator('[data-lang=en]').click();
    await expect(panel.locator('h2')).toContainText('Questions about the contest?');
-   await expect(call).toContainText('Call now');
+   await expect(call).toContainText('Palace support');
+   await expect(contest).toContainText('Contest support');
    await page.locator('[data-lang=ne]').click();
    await expect(panel.locator('h2')).toContainText('प्रतियोगिताबारे');
    await page.locator('[data-lang=zh]').click();
@@ -246,7 +251,8 @@ test('2027 rules require reading and updates stay separate, without fictional se
   await expect(page.locator('h1')).toHaveText('最新公告');
   await expect(page.locator('.contest-section-nav a[aria-current="page"]')).toHaveText('最新公告');
   await expect(page.locator('.announcement-empty h2')).toContainText('尚未公布入選名單');
-  await expect(page.locator('.ghv-contact-call')).toHaveAttribute('href','tel:+9779801199996');
+  await expect(page.locator('.ghv-contact-call')).toHaveAttribute('href','tel:+9779825499996');
+  await expect(page.locator('.ghv-contact-contest-phone')).toHaveAttribute('href','tel:+9779802888858');
   await page.locator('.announcement-rules-link').click();
   await expect(page).toHaveURL(/\/news\.html$/);
   await page.goto('/member.html');

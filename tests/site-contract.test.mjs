@@ -212,8 +212,11 @@ test('approved Golden Himal Palace public call line is reachable on all visitor 
  for(const path of files){
   const html=await read(path);
   assert.equal((html.match(/id="contact"/g)||[]).length,1,path+' should have one contact destination');
-  assert.equal((html.match(/href="tel:\+9779801199996"/g)||[]).length,1,path+' must link only to the verified phone');
-  assert.match(html,/\+977 9801199996/,path+' must display the full Nepal international number');
+  assert.equal((html.match(/href="tel:\+9779825499996"/g)||[]).length,1,path+' must link to the verified Golden Himal Palace phone');
+  assert.match(html,/\+977 9825499996/,path+' must display the full Nepal international Palace number');
+  assert.equal((html.match(/href="tel:\+9779802888858"/g)||[]).length,1,path+' must link to the verified Voice of Golden Himal phone');
+  assert.match(html,/\+977 9802888858/,path+' must display the full Nepal international Contest number');
+  assert.doesNotMatch(html,/9801199996/,path+' must not retain retired phone 9801199996');
   assert.doesNotMatch(html,/mailto:\s*(?:fake|support@example|test@)/i,path+' must not advertise a fake support mailbox');
  }
  for(const file of ['public/page-locale.js','public/brand-portal.js','public/simple.js']){
@@ -252,7 +255,9 @@ test('rules and updates have distinct destinations without changing existing con
  for(const url of ['./member.html#register','./member.html#login','./news.html']){
   assert.ok(voice.includes('href="'+url+'"'),"existing primary route "+url);
  }
- assert.match(announcements,/href="tel:\+9779801199996"/);
+ assert.match(announcements,/href="tel:\+9779825499996"/);
+ assert.match(announcements,/href="tel:\+9779802888858"/);
+ assert.doesNotMatch(announcements,/9801199996/);
  assert.doesNotMatch(announcements,/winner-item|announced-winners|confirmed-results/);
  for(const term of ['rulesNav','announcementsTitle','announcementsEmptyTitle','rulesRequiredHeading']){
   assert.ok(locale.includes(term),"missing localized key "+term);
@@ -325,7 +330,7 @@ test('owner-provided clean Palace logo is original PNG and home navigation URLs 
 test('visitor contest pages provide verified WhatsApp help and consistent 5-Demo & open-access video guidance',async()=>{
  for(const path of ['public/voice.html','public/news.html','public/member.html']){
   const html=await read(path);
-  assert.match(html,/href="https:\/\/wa\.me\/9779801199996"/,path+' must include official WhatsApp link');
+  assert.match(html,/href="https:\/\/wa\.me\/9779802888858"/,path+' must include official Voice of Golden Himal WhatsApp link');
  }
  const news=await read('public/news.html');
  assert.doesNotMatch(news,/TEST表單目前僅支援1支連結/);

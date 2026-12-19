@@ -94,7 +94,7 @@ test('V2 verified upload is ready without optional private preview',async({page}
  const card=page.locator('[data-stream-position="1"]');
  await expect(card.getByRole('button',{name:/選擇我的影片/})).toBeVisible();
  await expect(card.locator('a[href="mailto:goldenhimalpalace@gmail.com"]')).toBeVisible();
- await expect(card.locator('a[href="tel:+9779801199996"]')).toBeVisible();
+ await expect(card.locator('a[href="tel:+9779802888858"]')).toBeVisible();
  expect((await card.getByRole('button',{name:/選擇我的影片/}).boundingBox()).height).toBeGreaterThanOrEqual(60);
  await card.locator('input[type=file]').setInputFiles({name:'test.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
  await card.getByRole('button',{name:'2. 開始上傳'}).click();
@@ -223,7 +223,7 @@ test('short videos show a localized next step with no technical code',async({pag
  await expect(status).toHaveText('謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！');
  await expect(card.getByRole('button',{name:'更換影片'})).toBeEnabled();
  await expect(card.locator('a[href="mailto:goldenhimalpalace@gmail.com"]')).toBeVisible();
- await expect(card.locator('a[href="tel:+9779801199996"]')).toBeVisible();
+ await expect(card.locator('a[href="tel:+9779802888858"]')).toBeVisible();
  await expect(page.locator('#contact a[href="mailto:goldenhimalpalace@gmail.com"]')).toHaveCount(1);
  await card.screenshot({path:info.outputPath('short-video-notice-zh.png')});
  for(const [lang,expected] of [['en','Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!'],['ne','आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!']]){
