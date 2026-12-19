@@ -47,15 +47,25 @@ test('V21 prizes, quotas, judging panel, and free entry are aligned in all three
  }
 });
 
-test('V21 Contest Desk phone (9802888858) is shown alongside verified Palace line (+9779801199996) without breaking contact contracts',()=>{
+test('Finalized Voice of Golden Himal (+9779802888858) and Golden Himal Palace (+9779825499996) lines are consistent site-wide with zero retired 9801199996',()=>{
+ for(const file of ['index.html','public/golden-himal.html','public/announcements.html','public/voice.html','public/news.html','public/member.html']){
+  const html=read(file);
+  assert.equal((html.match(/href="tel:\+9779825499996"/g)||[]).length,1,file+' keeps single verified Golden Himal Palace tel');
+  assert.equal((html.match(/href="tel:\+9779802888858"/g)||[]).length,1,file+' keeps single verified Voice of Golden Himal tel');
+  assert.ok(html.includes('ghv-contact-contest-phone'),file+' uses dedicated contest phone class');
+  assert.ok(!html.includes('9801199996'),file+' must not retain retired number 9801199996');
+ }
  for(const file of ['public/voice.html','public/news.html','public/member.html']){
   const html=read(file);
-  assert.equal((html.match(/href="tel:\+9779801199996"/g)||[]).length,1,file+' keeps single verified palace tel');
-  assert.ok(html.includes('href="tel:+9779802888858"'),file+' includes Muse contest desk tel');
-  assert.ok(html.includes('ghv-contact-contest-phone'),file+' uses dedicated contest phone class');
+  assert.ok(html.includes('https://wa.me/9779802888858'),file+' uses Voice of Golden Himal WhatsApp');
  }
+ const streamJs=read('public/stream-member-TEST.js');
+ assert.ok(streamJs.includes('tel:+9779802888858'),'stream upload help uses Voice of Golden Himal tel');
+ assert.ok(!streamJs.includes('9801199996'),'stream upload help removes retired number');
  const brief=read('public/print-brief.html');
- assert.ok(brief.includes('9802888858'),'print-brief includes Muse phone');
+ assert.ok(brief.includes('9802888858'),'print-brief includes Voice of Golden Himal phone');
+ assert.ok(brief.includes('9825499996'),'print-brief includes Golden Himal Palace phone');
+ assert.ok(!brief.includes('9801199996'),'print-brief removes retired number');
  assert.ok(!brief.includes('歌唱嘉年華'),'print-brief retired old name');
  assert.ok(!brief.includes('V21'),'print-brief does not expose internal draft tag');
 });

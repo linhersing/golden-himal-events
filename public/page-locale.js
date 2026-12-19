@@ -207,9 +207,9 @@ Object.assign(texts.ne,{
 
 
 /* Public Golden Himal Palace contact translations: approved number only. */
-Object.assign(texts.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽、參賽規則或活動相關問題，可撥打 Golden Himal Palace 官方洽詢電話。","contactCall":"撥打電話","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactNav":"聯絡我們"});
-Object.assign(texts.en,{"contactHeading":"Questions about the contest?","contactIntro":"For competition, entry or event questions, call the official Golden Himal Palace inquiry number.","contactCall":"Call now","contactNote":"Nepal mobile number; carrier charges may apply.","contactNav":"Contact us"});
-Object.assign(texts.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"प्रतियोगिता, सहभागी हुने नियम वा कार्यक्रमबारे प्रश्न भए Golden Himal Palace को आधिकारिक सम्पर्क नम्बरमा फोन गर्नुहोस्।","contactCall":"फोन गर्नुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactNav":"सम्पर्क"});
+Object.assign(texts.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽相關問題請洽 Voice of Golden Himal 客服；場地與宮殿服務請洽 Golden Himal Palace 客服。","contactCall":"宮殿客服","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactNav":"聯絡我們"});
+Object.assign(texts.en,{"contactHeading":"Questions about the contest?","contactIntro":"For singing competition support, call Voice of Golden Himal; for venue and Palace inquiries, call Golden Himal Palace.","contactCall":"Palace support","contactNote":"Nepal mobile number; carrier charges may apply.","contactNav":"Contact us"});
+Object.assign(texts.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"गायन प्रतियोगितासम्बन्धी सहायताका लागि Voice of Golden Himal र स्थान/प्यालेससम्बन्धी प्रश्नका लागि Golden Himal Palace मा सम्पर्क गर्नुहोस्।","contactCall":"प्यालेस सहायता","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactNav":"सम्पर्क"});
 
 
 /* Audience copy: separate rules from updates; talent discovery is an aim, not a training/employment guarantee. */
@@ -572,7 +572,7 @@ Object.assign(texts.zh,{
  "judges":"由合作電台（Synergy FM、Kalika FM）推薦音樂專業人士，A、B 區初賽、複賽、決賽及總決賽每場各邀 2 位評審與 1 位主持人；各評審等權計分，有直接利害關係者須揭露並迴避。",
  "scoring":"海選 Demo 技巧 60 分、情感 40 分，取最高分一支作為成績；實體階段技巧 40、情感 30、台風 20、儀態 10。區域複賽採評審加總分排名，其餘階段採評審平均分；各階段成績獨立不帶入下一階段。",
  "appealMuse":"對資格、計票或程序有異議者，於結果公布後 48 小時內檢附具體事證，向活動窗口 Muse（9802888858 / goldenhimalpalace@gmail.com）提出。",
- "contactContestDesk":"賽事窗口專線",
+ "contactContestDesk":"賽事客服",
  "scheduleRound1":"2月12日 · 區域初賽（100→40）",
  "scheduleRound2":"3月5日 · 區域複賽（40→20）",
  "scheduleRound3":"3月12日 · 區域決賽（20→10）",
@@ -632,7 +632,7 @@ Object.assign(texts.en,{
  "judges":"Music professionals recommended by partner stations (Synergy FM and Kalika FM): 2 judges and 1 host per round across Regional Round 1, Semi-Final, Final, and Grand Final. Judges carry equal weight and must disclose and recuse themselves from any conflict of interest.",
  "scoring":"Online Demo: Technique 60%, Emotion 40% (highest-scoring Demo counts). Live stages: Technique 40%, Emotion 30%, Stage Presence 20%, Presentation 10%. Regional Semi-Final uses judges' sum score; all other rounds use judges' average. Scores do not carry over between rounds.",
  "appealMuse":"For eligibility, voting, or procedural appeals, submit concrete evidence within 48 hours of results to Contest Desk Muse (9802888858 / goldenhimalpalace@gmail.com).",
- "contactContestDesk":"Contest Desk",
+ "contactContestDesk":"Contest support",
  "scheduleRound1":"Feb 12 · Regional Round 1 (100→40)",
  "scheduleRound2":"Mar 5 · Regional Semi-Final (40→20)",
  "scheduleRound3":"Mar 12 · Regional Final (20→10)",
@@ -692,7 +692,7 @@ Object.assign(texts.ne,{
  "judges":"सहयोगी रेडियो (Synergy FM, Kalika FM) बाट सिफारिस व्यावसायिक निर्णायकहरू: प्रत्येक चरणमा २ निर्णायक र १ उद्घोषक रहनेछन्। स्वार्थको द्वन्द्व भएमा अलग रहनुपर्छ।",
  "scoring":"डेमो: प्रविधि ६०%, भावना ४०% (उच्चतम डेमो गणना)। प्रत्यक्ष चरण: प्रविधि ४०%, भावना ३०%, मञ्च प्रस्तुति २०%, व्यक्तित्व १०%। सेमिफाइनलमा निर्णायकको कुल योग र अन्य चरणमा औसत अङ्क प्रयोग हुन्छ।",
  "appealMuse":"योग्यता, मतगणना वा प्रक्रियाबारे उजुरी भए नतिजा सार्वजनिक भएको ४८ घण्टाभित्र प्रमाणसहित सम्पर्क व्यक्ति Muse (9802888858 / goldenhimalpalace@gmail.com) मा पठाउनुहोस्।",
- "contactContestDesk":"प्रतियोगिता सम्पर्क (Muse)",
+ "contactContestDesk":"प्रतियोगिता सहायता",
  "scheduleRound1":"फेब्रुअरी १२ · क्षेत्रीय प्राथमिक (100→40)",
  "scheduleRound2":"मार्च ५ · क्षेत्रीय सेमिफाइनल (40→20)",
  "scheduleRound3":"मार्च १२ · क्षेत्रीय फाइनल (20→10)",

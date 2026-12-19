@@ -14,9 +14,9 @@ Object.assign(translations.ne,{rewardsEyebrow:"२०२७ · पुरस्�
 Object.assign(translations.zh,{rewardsEyebrow:"2027 · 比賽獎項",rewardsTitle:"讓努力被看見，讓歌聲有舞台。",rewardsTop:"大學組、社會組各設第一名 1 位 NPR 45,000、第二名 3 位各 NPR 22,000、第三名 5 位各 NPR 11,000。",rewardsStatus:"以上為 2027 年度比賽辦法資訊；正式報名、付款及領券尚未開放。",rewardsLink:"查看獎項與評選規則 ↗"});
 
 /* Public Golden Himal Palace contact translations: approved number only. */
-Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽、參賽規則或活動相關問題，可撥打 Golden Himal Palace 官方電話或透過 WhatsApp 聯絡。","contactCall":"撥打電話","contactWhatsapp":"WhatsApp 傳訊息","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactShortcut":"對比賽有疑問？聯絡我們 →"});
-Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For competition, entry or event questions, call or message Golden Himal Palace on WhatsApp.","contactCall":"Call now","contactWhatsapp":"Message on WhatsApp","contactNote":"Nepal mobile number; carrier charges may apply.","contactShortcut":"Questions? Contact us →"});
-Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"प्रतियोगिता, सहभागी हुने नियम वा कार्यक्रमबारे प्रश्न भए Golden Himal Palace को आधिकारिक नम्बरमा फोन वा WhatsApp गर्नुहोस्।","contactCall":"फोन गर्नुहोस्","contactWhatsapp":"WhatsApp मा सन्देश पठाउनुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactShortcut":"प्रश्न छ? सम्पर्क गर्नुहोस् →"});
+Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽相關問題請洽 Voice of Golden Himal 客服或 WhatsApp；場地與宮殿服務請洽 Golden Himal Palace 客服。","contactCall":"宮殿客服","contactWhatsapp":"WhatsApp 傳訊息","contactNote":"尼泊爾電話；通話費用依電信業者規定。","contactShortcut":"對比賽有疑問？聯絡我們 →"});
+Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For singing competition support, call or message Voice of Golden Himal on WhatsApp; for venue inquiries, call Golden Himal Palace.","contactCall":"Palace support","contactWhatsapp":"Message on WhatsApp","contactNote":"Nepal mobile number; carrier charges may apply.","contactShortcut":"Questions? Contact us →"});
+Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"गायन प्रतियोगितासम्बन्धी सहायताका लागि Voice of Golden Himal मा फोन वा WhatsApp गर्नुहोस्; स्थान/प्यालेसका लागि Golden Himal Palace मा सम्पर्क गर्नुहोस्।","contactCall":"प्यालेस सहायता","contactWhatsapp":"WhatsApp मा सन्देश पठाउनुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।","contactShortcut":"प्रश्न छ? सम्पर्क गर्नुहोस् →"});
 
 
 
@@ -98,8 +98,8 @@ Object.assign(translations.zh,{
  rewardThird:'總決賽第三名 · 1位（第5名）',
  rewardFinalist:'第6–10名各 10,000｜區域冠軍最高',
  rewardsStatus:'以上為2027年預定賽事獎項；免報名費，正式報名與餐券核發尚未開放。',
- contactIntro:'可透過 Golden Himal Palace 官方電話、賽事窗口 Muse 或 WhatsApp 聯絡洽詢。',
- contactContestDesk:'賽事窗口專線',
+ contactIntro:'歌唱比賽相關問題請洽 Voice of Golden Himal 客服或 WhatsApp；場地與宮殿服務請洽 Golden Himal Palace 客服。',
+ contactContestDesk:'賽事客服',
  entryFeeLabel:'免費報名與海選',
  entryFeeAmount:'免費參賽',
  entryFeeNote:'全程免報名費！每人最多 5 支 60–90 秒 Demo 影片，年滿 18 歲不限學歷。'
@@ -129,8 +129,8 @@ Object.assign(translations.en,{
  rewardThird:'Grand Final 3rd (Rank 5) · 1 winner',
  rewardFinalist:'Ranks 6–10: 10,000 ea · Regional 1st',
  rewardsStatus:'2027 competition awards; free entry. Official registration and voucher issuance are not yet open.',
- contactIntro:'Reach Golden Himal Palace by phone, Contest Desk Muse, or WhatsApp.',
- contactContestDesk:'Contest Desk',
+ contactIntro:'For singing competition support, call or message Voice of Golden Himal on WhatsApp; for venue inquiries, call Golden Himal Palace.',
+ contactContestDesk:'Contest support',
  entryFeeLabel:'Free entry & audition',
  entryFeeAmount:'Free to enter',
  entryFeeNote:'No registration fee! Submit up to 5 Demos (60–90s each). Open to singers aged 18+ with no education limit.'
@@ -160,8 +160,8 @@ Object.assign(translations.ne,{
  rewardThird:'ग्रान्ड फाइनल तृतीय (स्थान ५) · १ जना',
  rewardFinalist:'स्थान ६–१०: 10,000 · क्षेत्रीय प्रथम',
  rewardsStatus:'२०२७ को प्रतियोगिता पुरस्कार विवरण; निःशुल्क दर्ता। आधिकारिक दर्ता र भौचर वितरण खुला छैन।',
- contactIntro:'Golden Himal Palace को आधिकारिक फोन, प्रतियोगिता सम्पर्क Muse वा WhatsApp बाट सम्पर्क गर्नुहोस्।',
- contactContestDesk:'प्रतियोगिता सम्पर्क (Muse)',
+ contactIntro:'गायन प्रतियोगितासम्बन्धी सहायताका लागि Voice of Golden Himal मा फोन वा WhatsApp गर्नुहोस्; स्थान/प्यालेसका लागि Golden Himal Palace मा सम्पर्क गर्नुहोस्।',
+ contactContestDesk:'प्रतियोगिता सहायता',
  entryFeeLabel:'निःशुल्क दर्ता र अडिसन',
  entryFeeAmount:'निःशुल्क प्रवेश',
  entryFeeNote:'कुनै दर्ता शुल्क छैन! ६०–९० सेकेन्डका बढीमा ५ डेमो पठाउनुहोस्। १८ वर्ष पूरा भएका सबैका लागि खुला।'

@@ -273,9 +273,9 @@ Object.assign(translations.ne,{
 });
 
 /* Public Golden Himal Palace contact translations: approved number only. */
-Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽、參賽規則或活動相關問題，可撥打 Golden Himal Palace 官方洽詢電話。","contactCall":"撥打電話","contactNote":"尼泊爾電話；通話費用依電信業者規定。"});
-Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For competition, entry or event questions, call the official Golden Himal Palace inquiry number.","contactCall":"Call now","contactNote":"Nepal mobile number; carrier charges may apply."});
-Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"प्रतियोगिता, सहभागी हुने नियम वा कार्यक्रमबारे प्रश्न भए Golden Himal Palace को आधिकारिक सम्पर्क नम्बरमा फोन गर्नुहोस्।","contactCall":"फोन गर्नुहोस्","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।"});
+Object.assign(translations.zh,{"contactHeading":"有問題需要聯絡我們？","contactIntro":"歌唱比賽相關問題請洽 Voice of Golden Himal 客服；場地與宮殿服務請洽 Golden Himal Palace 客服。","contactCall":"宮殿客服","contactContestDesk":"賽事客服","contactNote":"尼泊爾電話；通話費用依電信業者規定。"});
+Object.assign(translations.en,{"contactHeading":"Questions about the contest?","contactIntro":"For singing competition support, call Voice of Golden Himal; for venue and Palace inquiries, call Golden Himal Palace.","contactCall":"Palace support","contactContestDesk":"Contest support","contactNote":"Nepal mobile number; carrier charges may apply."});
+Object.assign(translations.ne,{"contactHeading":"प्रतियोगिताबारे प्रश्न छ?","contactIntro":"गायन प्रतियोगितासम्बन्धी सहायताका लागि Voice of Golden Himal र स्थान/प्यालेससम्बन्धी प्रश्नका लागि Golden Himal Palace मा सम्पर्क गर्नुहोस्।","contactCall":"प्यालेस सहायता","contactContestDesk":"प्रतियोगिता सहायता","contactNote":"यो नेपालको मोबाइल नम्बर हो; सेवा प्रदायकको शुल्क लाग्न सक्छ।"});
 
 
 /* Audience copy: separate rules from updates; talent discovery is an aim, not a training/employment guarantee. */
