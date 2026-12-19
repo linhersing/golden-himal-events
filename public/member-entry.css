@@ -33,7 +33,7 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 .entry-stage-actions>.btn{min-height:48px}
 @media(max-width:560px){.entry-stage{gap:1rem}.entry-stage-actions>.btn-primary{flex:2 1 130px}.entry-stage .entry-disclosure summary{font-size:.95rem}.entry-steps button{min-height:48px}}
 
-/* 2026-12-19: Full-width edge-to-edge mobile registration form (maximize usable typing width, remove nested side borders) */
+/* 2026-12-19: Single-layer full-width mobile registration form — maximize input width (8px safe edge), zero nested side frames, unmistakable warm section dividers & headers */
 @media(max-width:640px){
  body[data-page="member"] main.page-shell{
   width:100%;
@@ -53,9 +53,9 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  body[data-page="member"] main.page-shell > #ghv-entry-window,
  body[data-page="member"] #member-panel > #new-application-callout,
  body[data-page="member"] #member-panel > #member-account-tools{
-  width:calc(100% - 20px);
+  width:calc(100% - 16px);
   max-width:100%;
-  margin-inline:10px;
+  margin-inline:8px;
   box-sizing:border-box;
  }
  body[data-page="member"] #signin-panel.panel,
@@ -65,40 +65,69 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
   width:100%;
   max-width:100%;
   margin-inline:0;
-  padding:18px 10px;
+  padding:14px 8px 18px;
   border-left:0;
   border-right:0;
   border-radius:0;
   box-shadow:none;
   box-sizing:border-box;
  }
+ body[data-page="member"] #application-form .entry-stage-title{
+  padding-bottom:8px;
+  border-bottom:2px solid #e6d8c3;
+ }
+ /* Single-layer section blocks: thick warm divider band on top, zero left/right nested box walls */
  body[data-page="member"] #application-form .muse-test-fields,
  body[data-page="member"] #application-form #frontline-test-fields,
  body[data-page="member"] #application-form .entrant-profile-fields,
  body[data-page="member"] #application-form .demo-multi,
  body[data-page="member"] #application-form .demo-extra-card,
+ body[data-page="member"] #application-form .demo-work-card,
  body[data-page="member"] #application-form .stream-member-card,
  body[data-page="member"] #application-form .stream-trim-box{
   width:100%;
   max-width:100%;
-  margin:8px 0;
+  margin:16px 0 4px;
   padding:14px 0 4px;
   border-left:0;
   border-right:0;
   border-bottom:0;
-  border-top:2px solid #e4d6c0;
+  border-top:8px solid #efe5d5;
   border-radius:0;
   background:transparent;
   box-shadow:none;
   box-sizing:border-box;
   min-width:0;
  }
+ body[data-page="member"] #application-form .demo-extra-card,
+ body[data-page="member"] #application-form .demo-work-card{
+  margin-top:12px;
+  border-top:4px solid #efe5d5;
+  padding-top:10px;
+ }
+ /* Unmistakable section header strip with gold-espresso left accent (overflow-safe width:auto) */
  body[data-page="member"] #application-form .muse-test-fields legend,
  body[data-page="member"] #application-form #frontline-test-fields legend,
  body[data-page="member"] #application-form .entrant-profile-fields legend,
- body[data-page="member"] #application-form .demo-extra-card legend{
-  padding:0 0 6px;
+ body[data-page="member"] #application-form .demo-extra-card legend,
+ body[data-page="member"] #application-form .demo-work-card > summary,
+ body[data-page="member"] #application-form .demo-multi-heading h3,
+ body[data-page="member"] #application-form .stream-member-card > h3{
+  padding:7px 11px;
+  margin:0 0 10px;
   width:auto;
+  max-width:100%;
+  box-sizing:border-box;
+  border-left:4px solid #8c6030;
+  border-radius:0 8px 8px 0;
+  background:#f6eedf;
+  color:#4b2e21;
+  font-weight:800;
+  line-height:1.4;
+ }
+ body[data-page="member"] #application-form .demo-work-body{
+  padding:4px 0 0;
+  width:100%;
   max-width:100%;
   box-sizing:border-box;
  }

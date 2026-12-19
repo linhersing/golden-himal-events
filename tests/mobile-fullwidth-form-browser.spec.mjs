@@ -36,6 +36,7 @@ test('mobile registration form uses full edge-to-edge width without nested side 
     viewport:document.documentElement.clientWidth,
     scroll:document.documentElement.scrollWidth,
     panelWidth:panel.width,
+    fsBorderTop:fsStyle.borderTopWidth,
     fsBorderLeft:fsStyle.borderLeftWidth,
     fsBorderRight:fsStyle.borderRightWidth,
     stageWidth:stageInput.width,
@@ -45,10 +46,11 @@ test('mobile registration form uses full edge-to-edge width without nested side 
 
   expect(metrics.scroll).toBeLessThanOrEqual(metrics.viewport);
   expect(metrics.panelWidth).toBeGreaterThanOrEqual(width-1);
+  expect(parseFloat(metrics.fsBorderTop)).toBeGreaterThanOrEqual(4);
   expect(metrics.fsBorderLeft).toBe('0px');
   expect(metrics.fsBorderRight).toBe('0px');
-  expect(metrics.stageWidth/width).toBeGreaterThanOrEqual(0.92);
-  expect(metrics.fullNameWidth/width).toBeGreaterThanOrEqual(0.92);
+  expect(metrics.stageWidth/width).toBeGreaterThanOrEqual(0.94);
+  expect(metrics.fullNameWidth/width).toBeGreaterThanOrEqual(0.94);
  }
 
  // Verify desktop stays cleanly framed
