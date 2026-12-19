@@ -32,3 +32,104 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 .entry-stage .video-platform-open:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .75rem;border:1px solid #ac936e;border-radius:8px;font-weight:700;text-align:center}
 .entry-stage-actions>.btn{min-height:48px}
 @media(max-width:560px){.entry-stage{gap:1rem}.entry-stage-actions>.btn-primary{flex:2 1 130px}.entry-stage .entry-disclosure summary{font-size:.95rem}.entry-steps button{min-height:48px}}
+
+/* 2026-12-19: Full-width edge-to-edge mobile registration form (maximize usable typing width, remove nested side borders) */
+@media(max-width:640px){
+ body[data-page="member"] main.page-shell{
+  width:100%;
+  max-width:100%;
+  margin-inline:0;
+  padding-inline:0;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] main.page-shell > .section-eyebrow,
+ body[data-page="member"] main.page-shell > .page-heading,
+ body[data-page="member"] main.page-shell > .page-intro,
+ body[data-page="member"] main.page-shell > .notice,
+ body[data-page="member"] main.page-shell > .member-rules-prep,
+ body[data-page="member"] main.page-shell > .steps,
+ body[data-page="member"] main.page-shell > .feedback,
+ body[data-page="member"] main.page-shell > .phone-video-guide,
+ body[data-page="member"] main.page-shell > #ghv-entry-window,
+ body[data-page="member"] #member-panel > #new-application-callout,
+ body[data-page="member"] #member-panel > #member-account-tools{
+  width:calc(100% - 20px);
+  max-width:100%;
+  margin-inline:10px;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] #signin-panel.panel,
+ body[data-page="member"] #application-details.panel.application-panel,
+ body[data-page="member"] #member-panel .member-home,
+ body[data-page="member"] #member-panel .member-edit-box{
+  width:100%;
+  max-width:100%;
+  margin-inline:0;
+  padding:18px 10px;
+  border-left:0;
+  border-right:0;
+  border-radius:0;
+  box-shadow:none;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] #application-form .muse-test-fields,
+ body[data-page="member"] #application-form #frontline-test-fields,
+ body[data-page="member"] #application-form .entrant-profile-fields,
+ body[data-page="member"] #application-form .demo-multi,
+ body[data-page="member"] #application-form .demo-extra-card,
+ body[data-page="member"] #application-form .stream-member-card,
+ body[data-page="member"] #application-form .stream-trim-box{
+  width:100%;
+  max-width:100%;
+  margin:8px 0;
+  padding:14px 0 4px;
+  border-left:0;
+  border-right:0;
+  border-bottom:0;
+  border-top:2px solid #e4d6c0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  box-sizing:border-box;
+  min-width:0;
+ }
+ body[data-page="member"] #application-form .muse-test-fields legend,
+ body[data-page="member"] #application-form #frontline-test-fields legend,
+ body[data-page="member"] #application-form .entrant-profile-fields legend,
+ body[data-page="member"] #application-form .demo-extra-card legend{
+  padding:0 0 6px;
+  width:100%;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] #application-form .muse-fields-grid,
+ body[data-page="member"] #application-form .demo-extra-grid,
+ body[data-page="member"] #application-form .entry-stage,
+ body[data-page="member"] #member-edit-box .form-grid{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] #application-form .helper-banner,
+ body[data-page="member"] #application-form .entry-disclosure,
+ body[data-page="member"] #application-form .entry-video-privacy,
+ body[data-page="member"] #application-form .audition-guidance,
+ body[data-page="member"] #application-form .registration-deadline{
+  width:100%;
+  max-width:100%;
+  padding-inline:10px;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] #application-form input:not([type="checkbox"]):not([type="radio"]),
+ body[data-page="member"] #application-form select,
+ body[data-page="member"] #application-form textarea,
+ body[data-page="member"] #signin-panel input:not([type="checkbox"]):not([type="radio"]),
+ body[data-page="member"] #member-edit-box input:not([type="checkbox"]):not([type="radio"]),
+ body[data-page="member"] #member-edit-box select,
+ body[data-page="member"] #member-edit-box textarea{
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+ }
+}
+
