@@ -89,7 +89,28 @@ test('official mode counts down before Jan 1 NPT, opens automatically Jan 1–31
  const closed=state('official','2027-01-31T18:15:00.000Z');
  assert.equal(closed.phase,'closed');
  assert.equal(closed.officialMode,true);
+ assert.equal(closed.competitionStage,'audition_judging');
  assert.equal(closed.testSubmissionsAllowed,false);
  assert.equal(closed.officialSubmissionsAllowed,false);
+});
+
+test('official mode automatically tracks all 2027 V21 competition milestones in Nepal time',()=>{
+ const cases=[
+  ['2026-12-31T18:14:59.999Z','pre_launch','2026-12-31T18:15:00.000Z'],
+  ['2026-12-31T18:15:00.000Z','audition_open','2027-01-31T18:15:00.000Z'],
+  ['2027-01-31T18:15:00.000Z','audition_judging','2027-02-11T18:15:00.000Z'],
+  ['2027-02-11T18:15:00.000Z','round1_live','2027-03-04T18:15:00.000Z'],
+  ['2027-03-04T18:15:00.000Z','semifinal_live','2027-03-11T18:15:00.000Z'],
+  ['2027-03-11T18:15:00.000Z','regional_final_live','2027-04-13T18:15:00.000Z'],
+  ['2027-04-13T18:15:00.000Z','grand_final_live','2027-04-15T18:15:00.000Z'],
+  ['2027-04-15T18:15:00.000Z','season_complete',null]
+ ];
+ for(const [iso,expectedStage,expectedNext] of cases){
+  const s=state('official',iso);
+  assert.equal(s.competitionStage,expectedStage,'stage at '+iso);
+  assert.equal(s.nextMilestoneAt,expectedNext,'next milestone at '+iso);
+ }
+ const testingState=state('testing','2026-12-19T12:00:00.000Z');
+ assert.equal(testingState.competitionStage,'testing');
 });
 

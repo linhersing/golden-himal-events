@@ -307,5 +307,39 @@ test('Official 2027 launch mode hides TEST banners site-wide and shows official 
  await page.locator('.ghp-shared-locale [data-lang="ne"]').click();
  await expect(page.locator('#ghv-entry-window-title')).toHaveText('२०२७ अनलाइन अडिसन दर्ता खुला छ');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+
+ // 3) News, Voice, and Print Brief automatically replace testing/not-open copy
+ await page.goto('/news.html');
+ await page.locator('[data-lang="zh"]').click();
+ await expect(page.locator('.test-site-banner')).toBeHidden();
+ await expect(page.locator('[data-l="publicRegistrationStatus"]')).toHaveText('2027 線上海選正式報名中');
+ await expect(page.locator('[data-l="registrationPrepareStatus"]')).not.toContainText('測試階段');
+
+ await page.goto('/voice.html');
+ await page.locator('[data-lang="zh"]').click();
+ await expect(page.locator('.test-site-banner')).toBeHidden();
+ await expect(page.locator('[data-t="journeyStatus"]')).toContainText('2027 年 1 月線上海選正式開放報名中');
+
+ await page.goto('/print-brief.html');
+ await expect(page.locator('[data-l="printBriefState"]')).toContainText('2027 年 1 月線上海選正式開放報名中');
+ await expect(page.locator('[data-l="printBriefState"]')).not.toContainText('尚未開放');
+});
+
+test('Official mode transitions automatically across competition milestones (e.g., Grand Final Apr 14)',async({page})=>{
+ await page.route('**/api/staging/registration-window',route=>route.fulfill({
+  json:{
+   ok:true,phase:'closed',mode:'official',officialMode:true,competitionStage:'grand_final_live',
+   serverNow:'2027-04-14T06:00:00.000Z',
+   opensAt:'2026-12-31T18:15:00.000Z',closesAt:'2027-01-31T18:15:00.000Z',
+   timeZone:'Asia/Kathmandu',testSubmissionsAllowed:false,officialSubmissionsAllowed:false,publicCountdownVisible:false
+  }
+ }));
+ await page.route('**/api/e2e/**',route=>route.fulfill({json:{ok:false,error:'login_required'},status:401}));
+ await page.goto('/member.html');
+ await page.locator('.ghp-shared-locale [data-lang="zh"]').click();
+ await expect(page.locator('body')).toHaveAttribute('data-ghv-stage','grand_final_live');
+ await expect(page.locator('#ghv-entry-window-title')).toContainText('季度總決賽盛典進行中');
+ await page.locator('.ghp-shared-locale [data-lang="en"]').click();
+ await expect(page.locator('#ghv-entry-window-title')).toContainText('Quarterly Grand Final Is Live');
 });
 

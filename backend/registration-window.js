@@ -5,9 +5,26 @@
 // The "scheduled" mode stops accepting TEST applications; reaching January 1
 // yields "awaiting_launch_approval", never silently turns test data into live.
 // Actual official admissions require a separate audited release.
-export const OFFICIAL_START_UTC=Date.parse('2026-12-31T18:15:00Z'); // 2027-01-01 00:00 Nepal
-export const OFFICIAL_END_UTC=Date.parse('2027-01-31T18:15:00Z');   // 2027-02-01 00:00 Nepal
+export const OFFICIAL_START_UTC=Date.parse('2026-12-31T18:15:00Z');       // 2027-01-01 00:00 Nepal (Audition Opens)
+export const OFFICIAL_END_UTC=Date.parse('2027-01-31T18:15:00Z');         // 2027-02-01 00:00 Nepal (Audition Closes -> Judging)
+export const ROUND1_START_UTC=Date.parse('2027-02-11T18:15:00Z');         // 2027-02-12 00:00 Nepal (Regional Round 1: 100->40)
+export const SEMIFINAL_START_UTC=Date.parse('2027-03-04T18:15:00Z');      // 2027-03-05 00:00 Nepal (Regional Semi-Final: 40->20)
+export const REGIONAL_FINAL_START_UTC=Date.parse('2027-03-11T18:15:00Z'); // 2027-03-12 00:00 Nepal (Regional Final PK: 20->10)
+export const GRAND_FINAL_START_UTC=Date.parse('2027-04-13T18:15:00Z');    // 2027-04-14 00:00 Nepal (Quarterly Grand Final: Top 10)
+export const SEASON_COMPLETE_UTC=Date.parse('2027-04-15T18:15:00Z');      // 2027-04-16 00:00 Nepal (Q1 2027 Complete)
 const MODES=['testing','paused','scheduled','official'];
+
+function resolveCompetitionStage(isOfficial,now){
+ if(!isOfficial)return {competitionStage:'testing',nextMilestoneAt:new Date(OFFICIAL_START_UTC).toISOString()};
+ if(now<OFFICIAL_START_UTC)return {competitionStage:'pre_launch',nextMilestoneAt:new Date(OFFICIAL_START_UTC).toISOString()};
+ if(now<OFFICIAL_END_UTC)return {competitionStage:'audition_open',nextMilestoneAt:new Date(OFFICIAL_END_UTC).toISOString()};
+ if(now<ROUND1_START_UTC)return {competitionStage:'audition_judging',nextMilestoneAt:new Date(ROUND1_START_UTC).toISOString()};
+ if(now<SEMIFINAL_START_UTC)return {competitionStage:'round1_live',nextMilestoneAt:new Date(SEMIFINAL_START_UTC).toISOString()};
+ if(now<REGIONAL_FINAL_START_UTC)return {competitionStage:'semifinal_live',nextMilestoneAt:new Date(REGIONAL_FINAL_START_UTC).toISOString()};
+ if(now<GRAND_FINAL_START_UTC)return {competitionStage:'regional_final_live',nextMilestoneAt:new Date(GRAND_FINAL_START_UTC).toISOString()};
+ if(now<SEASON_COMPLETE_UTC)return {competitionStage:'grand_final_live',nextMilestoneAt:new Date(SEASON_COMPLETE_UTC).toISOString()};
+ return {competitionStage:'season_complete',nextMilestoneAt:null};
+}
 
 export function registrationWindow(env={},now=Date.now()){
  const requested=env.GHV_REGISTRATION_WINDOW_MODE;
@@ -23,8 +40,9 @@ export function registrationWindow(env={},now=Date.now()){
   :now<OFFICIAL_START_UTC?'countdown'
   :within?'awaiting_launch_approval':'closed';
  const officialOpen=isOfficial&&within;
+ const {competitionStage,nextMilestoneAt}=resolveCompetitionStage(isOfficial,now);
  return {
-  phase,mode,officialMode:isOfficial,serverNow:new Date(now).toISOString(),
+  phase,mode,officialMode:isOfficial,competitionStage,nextMilestoneAt,serverNow:new Date(now).toISOString(),
   opensAt:new Date(OFFICIAL_START_UTC).toISOString(),
   closesAt:new Date(OFFICIAL_END_UTC).toISOString(),
   timeZone:'Asia/Kathmandu',
@@ -33,7 +51,7 @@ export function registrationWindow(env={},now=Date.now()){
   publicCountdownVisible:mode==='scheduled'||mode==='paused'||phase==='official_countdown',
   ...(env.STAGING_FRONTLINE_2027_AGE_ENABLED==='true'?{januaryEligibility:'age_18'}:{}),
   note:isOfficial
-   ?(officialOpen?'Official 2027 January audition registration is open (Nepal time).':'Official 2027 registration opens January 1, 2027 at 00:00 Nepal time.')
+   ?(officialOpen?'Official 2027 January audition registration is open (Nepal time).':'Official 2027 competition lifecycle active (Nepal time).')
    :'Official opening requires approved real-registration backend deployment; countdown alone never opens TEST writes.'
  };
 }
