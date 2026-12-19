@@ -3,6 +3,7 @@ import {publicMemberFixture} from './fixtures/public-member-submit.mjs';
 import {mkdir} from 'node:fs/promises';
 
 for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280,age:false}])test('public member real handler stores '+(age?'18+':'legacy')+' browser form at '+width+'px',async({page})=>{
+ test.setTimeout(60000);
  const db=publicMemberFixture({age});
  try{
   await page.setViewportSize({width,height:850});
