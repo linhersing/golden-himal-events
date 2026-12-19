@@ -59,3 +59,21 @@
 }
 .ghv-journey-poster img{max-width:280px;margin-top:8px}
 .ghv-step-content figcaption,.ghv-journey-poster p{font-size:.88rem;color:#655646;margin:.35rem 0}
+
+/* At-a-glance advancement and non-elimination schedule milestones. */
+.ghv-advancement{margin:22px 0 0;padding:16px;border:1px solid #e8e2d9;border-radius:14px;background:#f9f7f3}
+.ghv-advancement h3{margin:0 0 12px;color:#4d382d;font-size:1rem;font-weight:800}
+.ghv-advancement-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ghv-advancement-grid li{display:grid;grid-template-rows:auto 1fr auto;min-width:0;gap:4px;padding:11px 8px;text-align:center;border:1px solid #e8e2d9;border-radius:10px;background:#fff;overflow-wrap:anywhere}
+.ghv-advancement-grid li:last-child{background:#f2e8d7;border-color:#d9c39b}
+.ghv-advancement-grid span{font-size:.83rem;font-weight:700;color:#4d382d;line-height:1.45}
+.ghv-advancement-grid strong{font-size:clamp(1.45rem,3vw,2rem);line-height:1.15;font-variant-numeric:tabular-nums;color:#4d382d;align-self:center}
+.ghv-advancement-grid small{font-size:.8rem;color:#62554a;line-height:1.45}
+.ghv-journey-milestone{grid-column:2 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0;border:1px dashed #b99e78;border-radius:9px;padding:9px 12px;background:#faf7f2;color:#5c5148;line-height:1.6;font-size:.89rem;overflow-wrap:anywhere}
+.ghv-journey-milestone strong{color:#715743;font-weight:800}
+@media(max-width:690px){
+ .ghv-advancement{padding:12px;margin-top:17px}
+ .ghv-advancement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ghv-journey-milestone{grid-column:2;grid-row:3;padding:9px 10px;display:block}
+ .ghv-journey-milestone strong{display:block;margin-bottom:3px}
+}
