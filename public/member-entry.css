@@ -98,7 +98,8 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  body[data-page="member"] #application-form .entrant-profile-fields legend,
  body[data-page="member"] #application-form .demo-extra-card legend{
   padding:0 0 6px;
-  width:100%;
+  width:auto;
+  max-width:100%;
   box-sizing:border-box;
  }
  body[data-page="member"] #application-form .muse-fields-grid,
