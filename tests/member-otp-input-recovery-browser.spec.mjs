@@ -5,13 +5,13 @@ import {test,expect} from '@playwright/test';
 for(const language of ['zh','en','ne']){
  test('video sharing instructions clarify YouTube is optional in '+language,async({page})=>{
   const expected={zh:'不必有自己的 YouTube 頻道',en:'No YouTube channel is required',ne:'YouTube च्यानल अनिवार्य छैन'};
-  await page.addInitScript(lang=>localStorage.setItem('ghv_ui_language_v1',lang),language);
-  await page.goto('/member');
+  // Select the language explicitly for this translated fixture.
+  await page.goto('/member?lang='+language);
   await expect(page.locator('[data-l="videoPlatformSimpleNote"]')).toContainText(expected[language]);
  });
  test('member OTP keeps editable draft and retries safely in '+language,async({page})=>{
   let verified=false,entryReads=0,submissions=0;
-  await page.addInitScript(lang=>localStorage.setItem('ghv_ui_language_v1',lang),language);
+  // Select the language explicitly for this translated fixture.
   await page.route('**/api/e2e/**',async route=>{
    const path=new URL(route.request().url()).pathname;
    let status=200,body={ok:true,testOnly:true};
@@ -30,7 +30,7 @@ for(const language of ['zh','en','ne']){
    }
    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
   });
-  await page.goto('/member');
+  await page.goto('/member?lang='+language);
   await page.locator('#member-email-form input[name="email"]').fill('test@example.org');
   await page.locator('#member-email-form button[type="submit"]').click();
   await expect(page.locator('#member-code-form')).toBeVisible();
@@ -54,7 +54,7 @@ for(const language of ['zh','en','ne']){
  });
 
  test('member private fields remain locked without server storage capability in '+language,async({page})=>{
-  await page.addInitScript(lang=>localStorage.setItem('ghv_ui_language_v1',lang),language);
+  // Select the language explicitly for this translated fixture.
   await page.route('**/api/e2e/**',async route=>{
    const path=new URL(route.request().url()).pathname;
    let status=200,body={ok:true,testOnly:true};
@@ -63,7 +63,7 @@ for(const language of ['zh','en','ne']){
    else if(path.endsWith('/signup-config'))body={ok:true,mode:'invited'};
    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
   });
-  await page.goto('/member');
+  await page.goto('/member?lang='+language);
   await expect(page.locator('#member-panel')).toBeVisible();
   await expect(page.locator('#muse-test-fields input[name="full_name"]')).toBeDisabled();
   await expect(page.locator('#signin-panel')).toBeHidden();
@@ -102,7 +102,7 @@ for(const copy of emailGuidance)test('registration email explains where to find 
  const address='entry.guide@example.org';
  let requests=0;
  await page.setViewportSize({width:320,height:760});
- await page.addInitScript(lang=>localStorage.setItem('ghv_ui_language_v1',lang),copy.lang);
+ // Select the language explicitly for this translated fixture.
  await page.route('**/api/e2e/**',async route=>{
   const path=new URL(route.request().url()).pathname.split('/').pop();
   if(path==='signup-config')return route.fulfill({json:{ok:true,mode:'invited'}});
@@ -114,7 +114,7 @@ for(const copy of emailGuidance)test('registration email explains where to find 
   }
   return route.fulfill({status:401,json:{ok:false,error:'login_required'}});
  });
- await page.goto('/member.html#register');
+ await page.goto('/member.html?lang='+copy.lang+'#register');
  const email=page.locator('#member-email-form [name=email]');
  const send=page.locator('#member-email-form button[type=submit]');
  await expect(page.locator('#member-email-purpose')).toContainText(copy.purpose);

@@ -172,8 +172,13 @@ if(document.getElementById('contest-journey')){
 }
 if(page==='home'){
  const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:null;if(!nav)return 'zh';const list=Array.isArray(nav.languages)&&nav.languages.length?nav.languages:[nav.language||''];for(const raw of list){const code=String(raw||'').trim().toLowerCase().replace(/_/g,'-');if(!code)continue;if(code==='zh'||code.startsWith('zh-'))return 'zh';if(code==='ne'||code.startsWith('ne-'))return 'ne';if(code==='en'||code.startsWith('en-'))return 'en'}return 'en'};
- let lang=detectDeviceLang(),homeState='anonymous';
- try{const stored=localStorage.getItem('ghv_ui_language_v1');if(translations[stored])lang=stored}catch{}
+const readUrlLanguage=()=>{try{const value=new URL(location.href).searchParams.get('lang');if(['en','ne','zh'].includes(value)){try{sessionStorage.setItem('ghv_manual_language',value)}catch{}return value}return null}catch{return null}};
+const readManualLanguage=()=>{try{const value=sessionStorage.getItem('ghv_manual_language');return ['en','ne','zh'].includes(value)?value:null}catch{return null}};
+const setUrlLanguage=value=>{try{sessionStorage.setItem('ghv_manual_language',value)}catch{}try{const url=new URL(location.href);url.searchParams.set('lang',value);history.replaceState(history.state,'',url.href)}catch{}};
+
+ let lang=readUrlLanguage()||readManualLanguage()||detectDeviceLang(),homeState='anonymous';
+// Non-browser test harnesses may provide only localStorage.
+if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const saved=localStorage.getItem('ghv_ui_language_v1');if(['en','ne','zh'].includes(saved))lang=saved}catch{}}
  const applyHomeState=()=>{
   const first=document.getElementById('home-apply'),second=document.getElementById('home-login');
   if(!first||!second)return;
@@ -196,7 +201,7 @@ if(page==='home'){
   applyHomeState();
  };
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
-  lang=b.dataset.lang;try{localStorage.setItem('ghv_ui_language_v1',lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))
+  lang=b.dataset.lang;setUrlLanguage(lang);try{localStorage.setItem('ghv_ui_language_v1',lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))
  }));
  apply();
  // Read the HttpOnly server session; never infer a member account from localStorage.
