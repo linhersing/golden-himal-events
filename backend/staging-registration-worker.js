@@ -228,11 +228,27 @@ async function handleE2EReadiness(request,env){
   note:'Read-only capability flags. READY does not prove an email was delivered, a record saved, or a file uploaded.'
  });
 }
+// Select the entire identity, entry, scoring and audit store together.
+// A TEST session must never grant access to an official entry.
+async function contestStore(env){
+ if(!registrationWindow(env).officialMode)return env.E2E_DB;
+ const db=env.OFFICIAL_DB;
+ if(!db||!env.E2E_DB||db===env.E2E_DB)return null;
+ try{
+  const [season,alias]=await Promise.all([
+   db.prepare("SELECT season FROM ghv_official_season WHERE season='2027-01'").first(),
+   env.E2E_DB.prepare("SELECT name FROM sqlite_master WHERE name='ghv_official_season'").first()
+  ]);
+  return season?.season==='2027-01'&&!alias?db:null;
+ }catch{return null}
+}
 export default {
   async scheduled(controller,env,ctx){
-    await Promise.all([runPracticeSchedule(env),drainRemovedMemberMedia(env.E2E_DB,env.STAGING_MEDIA),
-      monitorSecurity(env),pruneSiteTraffic(env),drainReviewMail({...env,DB:env.E2E_DB}).catch(()=>console.error('member_review_mail_drain_unavailable')),
-      runStreamV2Cron(env).catch(()=>console.error('stream_v2_cleanup_cron_unavailable'))]);
+    const db=await contestStore(env);
+    const contest={...env,E2E_DB:db,DB:db};
+    await Promise.all([runPracticeSchedule(env),db&&drainRemovedMemberMedia(db,env.STAGING_MEDIA),
+      db&&monitorSecurity(contest),pruneSiteTraffic(env),db&&drainReviewMail(contest).catch(()=>console.error('member_review_mail_drain_unavailable')),
+      db&&runStreamV2Cron(contest).catch(()=>console.error('stream_v2_cleanup_cron_unavailable'))]);
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
@@ -246,6 +262,13 @@ export default {
       return Response.redirect(new URL('/backoffice.html',url),302);
     if(brand&&alias==='architecture-preview')return Response.redirect(new URL('/news.html',url),302);
     if(brand&&pathname==='/api/e2e/mock-payment')return failure('checkout_paused',404);
+    if(registrationWindow(env).officialMode&&(pathname.startsWith('/api/e2e/')||
+       pathname==='/api/staging/registration-window'||pathname.startsWith('/api/staging/management/')||
+       pathname==='/api/staging/e2e-readiness')){
+      const db=await contestStore(env);
+      if(!db)return failure('official_database_unavailable',503);
+      env={...env,E2E_DB:db};
+    }
     if(pathname==='/api/staging/registration-window'){
       if(request.method!=='GET')return failure('method_not_allowed',405);
       return Response.json({ok:true,...registrationWindow(env)},{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
