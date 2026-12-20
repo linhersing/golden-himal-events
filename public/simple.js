@@ -181,6 +181,8 @@ if(typeof document.addEventListener==='function'&&!window.__ghvLanguageLinks){wi
  url.searchParams.set('lang',lang);link.href=url.href}catch{}
 },true)}
  let lang=readUrlLanguage()||detectDeviceLang(),homeState='anonymous';
+// Non-browser test harnesses may provide only localStorage.
+if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const saved=localStorage.getItem('ghv_ui_language_v1');if(['en','ne','zh'].includes(saved))lang=saved}catch{}}
  const applyHomeState=()=>{
   const first=document.getElementById('home-apply'),second=document.getElementById('home-login');
   if(!first||!second)return;
