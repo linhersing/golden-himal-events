@@ -1572,7 +1572,7 @@ function showAdminRegistrations(enabled){
   actionButton.textContent=sw(isTrash()?'還原所選':'移到資源回收桶')+' '+checked+' '+sw('筆');
   hint.textContent=isTrash()
    ?sw('這裡的選手還保留在資料庫，可還原到主要名單；不會永久刪除。')
-   :sw('只整理你勾選的選手；移到資源回收桶後仍可還原。已評分或晉級資料受保護。');
+   :sw('只整理你勾選的選手；即使已評分或晉級，仍可移到回收桶並還原。成績與歷史會保留。');
  }
  async function search(){
   const generation=++searchGeneration;
