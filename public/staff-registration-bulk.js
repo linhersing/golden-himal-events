@@ -20,7 +20,7 @@ window.GHVRegistrationBulk={create({api,t,onChanged,isAllowed}){
  async function readRecent(stamp){const data=await api('organizer-registration-bulk',{operation:'recent'});if(stamp===generation)recent=data.batches||[];}
  async function preview(source){
   await act(async stamp=>{
-   const data=await api('organizer-registration-bulk',{operation:source?'preview_restore':'preview',...(source?{batch_id:source}:selection?{ids:selection,action:selectionAction}:{})});
+   const data=await api('organizer-registration-bulk',{operation:source?'preview_restore':'preview',...(source?{batch_id:source}:selection?{ids:selection,action:selectionAction,force:true}:{})});
    if(stamp!==generation)return;
    plan=data;result=null;uncertain=false;message=t(data.total?'請核對筆數後輸入確認文字。':'沒有可處理的資料。');
    await readRecent(stamp);
