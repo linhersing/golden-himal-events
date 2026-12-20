@@ -173,14 +173,15 @@ if(document.getElementById('contest-journey')){
 if(page==='home'){
  const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:null;if(!nav)return 'zh';const list=Array.isArray(nav.languages)&&nav.languages.length?nav.languages:[nav.language||''];for(const raw of list){const code=String(raw||'').trim().toLowerCase().replace(/_/g,'-');if(!code)continue;if(code==='zh'||code.startsWith('zh-'))return 'zh';if(code==='ne'||code.startsWith('ne-'))return 'ne';if(code==='en'||code.startsWith('en-'))return 'en'}return 'en'};
 const readUrlLanguage=()=>{try{const value=new URL(location.href).searchParams.get('lang');return ['en','ne','zh'].includes(value)?value:null}catch{return null}};
-const setUrlLanguage=value=>{try{const url=new URL(location.href);url.searchParams.set('lang',value);history.replaceState(history.state,'',url.href)}catch{}};
+const readManualLanguage=()=>{try{const value=sessionStorage.getItem('ghv_manual_language');return ['en','ne','zh'].includes(value)?value:null}catch{return null}};
+const setUrlLanguage=value=>{try{sessionStorage.setItem('ghv_manual_language',value)}catch{}try{const url=new URL(location.href);url.searchParams.set('lang',value);history.replaceState(history.state,'',url.href)}catch{}};
 // Keep an explicitly chosen language while following links within this site.
 if(typeof document.addEventListener==='function'&&!window.__ghvLanguageLinks){window.__ghvLanguageLinks=true;document.addEventListener('click',event=>{
  const link=event.target?.closest?.('a[href]');const lang=readUrlLanguage();if(!link||!lang)return;
  try{const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname===location.pathname||url.searchParams.has('lang')||!/^\/(?:[a-z0-9_-]+(?:\.html)?\/?)*$/i.test(url.pathname))return;
  url.searchParams.set('lang',lang);link.href=url.href}catch{}
 },true)}
- let lang=readUrlLanguage()||detectDeviceLang(),homeState='anonymous';
+ let lang=readUrlLanguage()||readManualLanguage()||detectDeviceLang(),homeState='anonymous';
 // Non-browser test harnesses may provide only localStorage.
 if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const saved=localStorage.getItem('ghv_ui_language_v1');if(['en','ne','zh'].includes(saved))lang=saved}catch{}}
  const applyHomeState=()=>{
