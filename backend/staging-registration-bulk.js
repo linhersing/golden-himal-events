@@ -31,7 +31,7 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
    counts.current_applied+=row.current_applied;
   }
   const first=rows.results.findIndex(row=>row.result===null);
-  return {ok:true,testOnly:true,batch_id:plan.batch_id,action:plan.action,total:plan.targets.length,protected_count:plan.protected_count,remaining_count:plan.remaining_count,expires_at:plan.expires_at,chunk_size:chunkSize,...counts,next_offset:first<0?null:Math.floor(first/chunkSize)*chunkSize};
+  return {ok:true,testOnly:true,batch_id:plan.batch_id,action:plan.action,total:plan.targets.length,protected_count:plan.protected_count,protected_included:plan.protected_included??0,remaining_count:plan.remaining_count,expires_at:plan.expires_at,chunk_size:chunkSize,...counts,next_offset:first<0?null:Math.floor(first/chunkSize)*chunkSize};
  }
  try{
   if(body.operation==='recent'){
@@ -60,12 +60,13 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
        body.action==='restore'&&row.state!=='deleted'))return deny('admin_bulk_stale_selection',409);
     candidates={results:matched};
     protectedCount=matched.filter(row=>row.protected).length;
+    forceAll=body.force===true;
     eligibleCount=forceAll?matched.length:matched.length-protectedCount;
     explicitAction=body.action;
-    forceAll=body.force===true;
    }else if(body.operation==='preview_restore'){
     source=await load(body.batch_id);
     if(!source||source.action!=='delete')return deny('admin_bulk_not_found',404);
+    forceAll=source.force===true;
     candidates=await db.prepare(`SELECT a.id,a.version,a.updated_at,a.protected FROM json_each(?) t
      JOIN e2e_admin_registrations a ON a.id=json_extract(t.value,'$.id') JOIN e2e_registration_controls c ON c.application_id=a.id
      WHERE c.state='deleted' AND c.last_event_id=?||':'||a.id ORDER BY a.id`).bind(JSON.stringify(source.targets),source.batch_id).all();
@@ -77,10 +78,12 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
    }
    if(source)protectedCount=candidates.results.filter(r=>r.protected).length;
    const eligible=forceAll?candidates.results:candidates.results.filter(r=>!r.protected),targets=eligible.slice(0,limit).map(({id,version,updated_at})=>({id,version,updated_at}));
+   const protectedIncluded=forceAll?eligible.filter(r=>r.protected).length:0;
+   if(forceAll)protectedCount=0;
    const action=explicitAction||(source?'restore':'delete'),expires_at=NOW()+lifetime,remaining_count=Math.max(0,(eligibleCount??eligible.length)-limit);
    const batch_id=targets.length?uuid():null;
-   if(batch_id)await writeEvent(db,actor,{id:batch_id,time:NOW(),target:null,action:'search',result:'success',detail:{access:scope,action,expires_at,force:forceAll,targets,protected_count:protectedCount,remaining_count,...(source?{source_batch_id:source.batch_id}:{})}});
-   return json({ok:true,testOnly:true,batch_id,action,total:targets.length,protected_count:protectedCount,remaining_count,expires_at,chunk_size:chunkSize});
+   if(batch_id)await writeEvent(db,actor,{id:batch_id,time:NOW(),target:null,action:'search',result:'success',detail:{access:scope,action,expires_at,force:forceAll,targets,protected_count:protectedCount,protected_included:protectedIncluded,remaining_count,...(source?{source_batch_id:source.batch_id}:{})}});
+   return json({ok:true,testOnly:true,batch_id,action,total:targets.length,protected_count:protectedCount,protected_included:protectedIncluded,remaining_count,expires_at,chunk_size:chunkSize});
   }
   const plan=await load(body.batch_id);
   if(!plan)return deny('admin_bulk_not_found',404);
