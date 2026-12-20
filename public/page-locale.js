@@ -9,7 +9,7 @@ const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:n
 const readUrlLanguage=()=>{try{const value=new URL(location.href).searchParams.get('lang');return ['en','ne','zh'].includes(value)?value:null}catch{return null}};
 const setUrlLanguage=value=>{try{const url=new URL(location.href);url.searchParams.set('lang',value);history.replaceState(history.state,'',url.href)}catch{}};
 // Keep an explicitly chosen language while following links within this site.
-if(!window.__ghvLanguageLinks){window.__ghvLanguageLinks=true;document.addEventListener('click',event=>{
+if(typeof document.addEventListener==='function'&&!window.__ghvLanguageLinks){window.__ghvLanguageLinks=true;document.addEventListener('click',event=>{
  const link=event.target?.closest?.('a[href]');const lang=readUrlLanguage();if(!link||!lang)return;
  try{const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname===location.pathname||url.searchParams.has('lang')||!/^\/(?:[a-z0-9_-]+(?:\.html)?\/?)*$/i.test(url.pathname))return;
  url.searchParams.set('lang',lang);link.href=url.href}catch{}
