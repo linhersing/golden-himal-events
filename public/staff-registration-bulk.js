@@ -60,7 +60,7 @@ window.GHVRegistrationBulk={create({api,t,onChanged,isAllowed}){
    n('p',selection?t('你明確勾選了')+' '+selection.length+' '+t('筆')+'，'+t('請核對實際可處理數量後再確認。'):t('請返回選手名單，勾選要整理的選手。'),'minor'));
   const feedback=n('p',message||t('先預覽，再確認；不會立即刪除。'),'feedback');feedback.setAttribute('role','status');root.append(feedback);
   if(plan){
-   root.append(stats([['這次動作',t(plan.action==='delete'?'移到資源回收桶':'還原到主要名單')],['這次將處理',plan.total],['受保護，不處理',plan.protected_count]]));
+   root.append(stats([['這次動作',t(plan.action==='delete'?'移到資源回收桶':'還原到主要名單')],['這次將處理',plan.total],['受保護，不處理',plan.protected_count],...(plan.protected_included?[['已有評分或晉級，仍可回收或還原',plan.protected_included]]:[])]));
    if(plan.batch_id){const id=n('p',t('批次編號')+' '+plan.batch_id,'minor');root.append(id);}
    if(result){
     root.append(stats(Object.entries({success:'寫入成功',current_applied:'目前仍生效',pending:'尚未處理',protected:'新評分或晉級，跳過',conflict:'資料變更，跳過',missing:'已不存在，跳過'}).map(([key,label])=>[label,result[key]])));
