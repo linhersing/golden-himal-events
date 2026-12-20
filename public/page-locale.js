@@ -15,6 +15,8 @@ if(typeof document.addEventListener==='function'&&!window.__ghvLanguageLinks){wi
  url.searchParams.set('lang',lang);link.href=url.href}catch{}
 },true)}
 let lang=readUrlLanguage()||detectDeviceLang();
+// Non-browser test harnesses may provide only localStorage.
+if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const saved=localStorage.getItem('ghv_ui_language_v1');if(['en','ne','zh'].includes(saved))lang=saved}catch{}}
 Object.assign(texts.en,{
  koshi:'Koshi',madhesh:'Madhesh',lumbini:'Lumbini',karnali:'Karnali',sudurpashchim:'Sudurpashchim',
  provinceHelp:'Eligible singers from all seven Nepal provinces may apply. Bagmati and Gandaki are the main recruitment areas.',
