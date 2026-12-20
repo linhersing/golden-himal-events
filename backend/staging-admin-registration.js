@@ -73,14 +73,17 @@ async function changeRegistration(db,actor,body,event){
  const affiliation=action==='edit'?body.affiliation?.trim()??null:null;
  const usesLegacy=action==='edit'?await legacyAffiliationExpression(db,'a'):'1';
  const next=transitions[action];
+ // Organizer-only override: scored/advanced or member-withdrawn entries may still be moved to or
+ // restored from the recycle bin. This is a soft delete; scores and audit history are kept.
+ const force=body.force===true&&actor.role==='organizer'&&(action==='delete'||action==='restore')?1:0;
  // All checks, the masked audit, the update and the readback share a D1 transaction.
  const decision=db.prepare(`INSERT INTO e2e_staff_audit
  (id,actor_id,actor_role,target_id,action,occurred_at,result,diff)
- WITH requested(action,version,updated_at,name,affiliation) AS (VALUES(?,?,?,?,?)),
+ WITH requested(action,version,updated_at,name,affiliation,force) AS (VALUES(?,?,?,?,?,?)),
  classified AS (
   SELECT a.*,r.action,r.name,r.affiliation AS new_affiliation,
    CASE WHEN a.id IS NULL THEN 'missing'
-    WHEN a.protected=1 OR EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=a.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1) THEN 'protected'
+    WHEN r.force=0 AND (a.protected=1 OR EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=a.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)) THEN 'protected'
     WHEN a.version<>r.version OR a.updated_at<>r.updated_at THEN 'conflict'
     WHEN r.action IN ('edit','disable') AND a.state<>'active' THEN 'conflict'
     WHEN r.action='delete' AND a.state='deleted' THEN 'conflict'
@@ -99,7 +102,7 @@ async function changeRegistration(db,actor,body,event){
   ELSE json_object('state',json_array(state,?),'status',json_array(status,CASE WHEN action='restore'
    THEN (SELECT previous_status FROM e2e_registration_controls WHERE application_id=classified.id) ELSE 'withdrawn' END))
  END FROM classified`)
- .bind(action,version,updatedAt,name,affiliation,target,event.id,actor.id,actor.role,target,action,event.time,next);
+ .bind(action,version,updatedAt,name,affiliation,force,target,event.id,actor.id,actor.role,target,action,event.time,next);
  const store=db.prepare(`INSERT INTO e2e_registration_controls(application_id,state,previous_status,version,last_event_id)
   SELECT a.id,?,a.status,a.version+1,? FROM e2e_admin_registrations a
   JOIN e2e_staff_audit e ON e.id=? AND e.target_id=a.id AND e.result='success'

@@ -15,7 +15,7 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
   if(!row)return null;
   const plan=JSON.parse(row.diff||'null');
   if(plan?.access!==scope||!['delete','restore'].includes(plan.action)||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>limit||!Number.isSafeInteger(plan.expires_at)||plan.targets.some(t=>!validId(t.id)||!Number.isSafeInteger(t.version)||!Number.isSafeInteger(t.updated_at)))return null;
-  return {...plan,batch_id:id,created_at:row.occurred_at};
+  return {...plan,force:plan.force===true,batch_id:id,created_at:row.occurred_at};
  }
  async function status(plan){
   const rows=await db.prepare(`SELECT json_extract(t.value,'$.id') AS id,e.result,
@@ -42,7 +42,7 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
    return json({ok:true,testOnly:true,batches:rows.results});
   }
   if(body.operation==='preview'||body.operation==='preview_restore'){
-   let candidates,protectedCount=0,source,eligibleCount,explicitAction;
+   let candidates,protectedCount=0,source,eligibleCount,explicitAction,forceAll=false;
    const selected=body.operation==='preview'&&body.ids!==undefined;
    if(selected){
     // A user's selection is never permission to delete arbitrary IDs.
@@ -60,8 +60,9 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
        body.action==='restore'&&row.state!=='deleted'))return deny('admin_bulk_stale_selection',409);
     candidates={results:matched};
     protectedCount=matched.filter(row=>row.protected).length;
-    eligibleCount=matched.length-protectedCount;
+    eligibleCount=forceAll?matched.length:matched.length-protectedCount;
     explicitAction=body.action;
+    forceAll=body.force===true;
    }else if(body.operation==='preview_restore'){
     source=await load(body.batch_id);
     if(!source||source.action!=='delete')return deny('admin_bulk_not_found',404);
@@ -75,10 +76,10 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
     candidates=await db.prepare("SELECT id,version,updated_at,protected FROM e2e_admin_registrations WHERE state<>'deleted' AND protected=0 ORDER BY id LIMIT 500").all();
    }
    if(source)protectedCount=candidates.results.filter(r=>r.protected).length;
-   const eligible=candidates.results.filter(r=>!r.protected),targets=eligible.slice(0,limit).map(({id,version,updated_at})=>({id,version,updated_at}));
+   const eligible=forceAll?candidates.results:candidates.results.filter(r=>!r.protected),targets=eligible.slice(0,limit).map(({id,version,updated_at})=>({id,version,updated_at}));
    const action=explicitAction||(source?'restore':'delete'),expires_at=NOW()+lifetime,remaining_count=Math.max(0,(eligibleCount??eligible.length)-limit);
    const batch_id=targets.length?uuid():null;
-   if(batch_id)await writeEvent(db,actor,{id:batch_id,time:NOW(),target:null,action:'search',result:'success',detail:{access:scope,action,expires_at,targets,protected_count:protectedCount,remaining_count,...(source?{source_batch_id:source.batch_id}:{})}});
+   if(batch_id)await writeEvent(db,actor,{id:batch_id,time:NOW(),target:null,action:'search',result:'success',detail:{access:scope,action,expires_at,force:forceAll,targets,protected_count:protectedCount,remaining_count,...(source?{source_batch_id:source.batch_id}:{})}});
    return json({ok:true,testOnly:true,batch_id,action,total:targets.length,protected_count:protectedCount,remaining_count,expires_at,chunk_size:chunkSize});
   }
   const plan=await load(body.batch_id);
@@ -96,7 +97,7 @@ export async function handleRegistrationBulk(request,env,actor,{json,deny,NOW,uu
    // A retry reports the original decision, including after a later restoration.
    // Concurrent attempts share a unique event ID and cannot commit twice.
    if(recorded)continue;
-   await changeRegistration(db,actor,{...target,action:plan.action},{id:eventId,time:NOW()});
+   await changeRegistration(db,actor,{...target,action:plan.action,force:plan.force===true},{id:eventId,time:NOW()});
   }
   return json(await status(plan));
  }catch{

@@ -1561,7 +1561,7 @@ function showAdminRegistrations(enabled){
  let offset=0,rows=[],selected=new Set(),searchGeneration=0;
  const currentTab=$('admin-current-tab'),trashTab=$('admin-trash-tab');
  function isTrash(){return stateFilter.value==='deleted'}
- function selectable(row){return !row.member_withdrawn&&!row.protected&&(isTrash()?row.state==='deleted':row.state!=='deleted')}
+ function selectable(row){return (isTrash()?row.state==='deleted':row.state!=='deleted')}
  function syncSelected(){
   const allowed=rows.filter(selectable),checked=allowed.filter(row=>selected.has(row.id)).length;
   count.textContent=sw('已選')+' '+checked+' '+sw('筆');
@@ -1637,14 +1637,14 @@ function showAdminRegistrations(enabled){
    const button=staffButton(undefined,'roster-entry roster-action',()=>staffManageNavigate?.(row));
    const text=node('span',undefined,'roster-entry-text');
    text.append(node('strong',row.stage_name),node('span',row.id+' · '+sw(row.member_withdrawn?'選手自行棄權':registrationStates[row.state]),'minor'));
-   if(row.protected)text.append(node('span',sw('已有評分或晉級，不能批次移除'),'minor'));
+   if(row.protected)text.append(node('span',sw('已有評分或晉級；仍可移到資源回收桶（可還原）'),'minor'));
    button.append(text,node('span',sw('查看選手')+' ›'));
    wrapper.append(label,button);return wrapper;
   }
   const item=node('article',undefined,'roster-entry');
   const info=node('div',undefined,'roster-entry-text');
   info.append(node('strong',row.stage_name),node('p',row.id+' · '+sw(row.member_withdrawn?'選手自行棄權':registrationStates[row.state]),'minor'));
-  if(row.protected)info.append(node('p',sw('已有評分或晉級。這筆資料已鎖定。'),'minor'));
+  if(row.protected)info.append(node('p',sw('已有評分或晉級。內容已鎖定不可編輯，但仍可移到資源回收桶（可還原）。'),'minor'));
   if(!row.member_withdrawn&&!row.protected&&row.state==='active'){
    const edit=node('details');edit.append(node('summary',sw(registrationActions.edit)));
    const fields=node('form');
@@ -1658,12 +1658,13 @@ function showAdminRegistrations(enabled){
    edit.append(fields);info.append(edit);
   }
   const side=node('div',undefined,'roster-entry-side');
-  if(!row.member_withdrawn&&!row.protected){
-   const actions=row.state==='active'?['disable','delete']:row.state==='disabled'?['delete','restore']:['restore'];
-   for(const action of actions){
+  {
+   const locked=Boolean(row.member_withdrawn||row.protected);
+   const base=row.state==='active'?['disable','delete']:row.state==='disabled'?['delete','restore']:['restore'];
+   for(const action of locked?base.filter(a=>a==='delete'||a==='restore'):base){
     const button=node('button',sw(registrationActions[action]),'btn btn-soft');button.type='button';
     button.onclick=()=>{
-     if(confirm(sw('確認這項操作？')+' '+sw(registrationActions[action])))run(()=>mutate(row,action));
+     if(confirm(sw('確認這項操作？')+' '+sw(registrationActions[action])+(locked?'\n'+sw('此選手已有評分、晉級或自行棄權紀錄；仍會移到資源回收桶，可還原。'):'')))run(()=>mutate(row,action,locked?{force:true}:{}));
     };
     side.append(button);
    }

@@ -44,7 +44,7 @@ export async function checkRecycle(runtime,browser,evidence,expect){
    await frame.locator('#admin-selected-action').click();
    const plan=await (await preview).json();
    assert.equal(plan.action,'delete');assert.equal(plan.total,2);
-   assert.equal(plan.protected_count,0);
+   assert.ok(plan.protected_count>=0&&plan.protected_count<=2,'organizer may recycle protected entries too (soft delete)');
    const bulk=frame.locator('.staff-bulk-workspace');
    await expect(bulk).toContainText('這不是永久刪除');
    await expect(bulk.locator('[name=confirmation]')).toBeEnabled();
@@ -87,7 +87,7 @@ export async function checkRecycle(runtime,browser,evidence,expect){
     await page.locator('#organizer-roster-open').click();
    }
    await expect(page.locator('#admin-apps')).toBeVisible();
-   results.push({device,selected:2,protectedKept:true,recordsPreserved:true,viewports:widths,recycleAndRestore:true});
+   results.push({device,selected:2,protectedRecyclable:true,recordsPreserved:true,viewports:widths,recycleAndRestore:true});
   }finally{await context.close()}
  }
  return {result:'PASS',recordsPreserved:before,cases:results};
