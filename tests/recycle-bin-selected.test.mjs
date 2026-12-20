@@ -79,3 +79,25 @@ test('organizer UI defaults to active records, explicit selection and separate t
  assert.match(bulk,/openSelection\(ids,action\)/);
  assert.doesNotMatch(bulk,/button\('預覽全部可回收報名'/);
 });
+
+
+test('organizer can explicitly recycle approved/scored entries and undo the same batch, preserving scores',async()=>{
+ const f=bulkFixture(5);
+ try{
+  const ids=f.ids.slice(0,2);
+  const before=f.sqlite.prepare('SELECT id,status,phase FROM e2e_applications ORDER BY id').all();
+  const scores=f.sqlite.prepare('SELECT * FROM e2e_judge_scores').all();
+  assert.equal((await f.call('preview',{ids,action:'delete',force:true},'reviewer')).status,403);
+  const plan=await (await f.call('preview',{ids,action:'delete',force:true})).json();
+  assert.equal(plan.total,2);assert.equal(plan.protected_count,0);assert.equal(plan.protected_included,2);
+  await applyFull(f,plan,'DELETE TEST');
+  const result=await (await f.call('status',{batch_id:plan.batch_id})).json();
+  assert.equal(result.current_applied,2);assert.equal(result.protected_included,2);
+  for(const id of ids)assert.equal(f.sqlite.prepare('SELECT state FROM e2e_admin_registrations WHERE id=?').get(id).state,'deleted');
+  const undo=await (await f.call('preview_restore',{batch_id:plan.batch_id})).json();
+  assert.equal(undo.total,2);assert.equal(undo.protected_count,0);
+  await applyFull(f,undo,'RESTORE TEST');
+  assert.deepEqual(f.sqlite.prepare('SELECT id,status,phase FROM e2e_applications ORDER BY id').all(),before);
+  assert.deepEqual(f.sqlite.prepare('SELECT * FROM e2e_judge_scores').all(),scores);
+ }finally{f.close()}
+});
