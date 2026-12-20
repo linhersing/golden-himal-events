@@ -318,7 +318,9 @@ Object.assign(translations.ne,{
 });
 
 const detectDeviceLang=()=>{const nav=typeof navigator!=='undefined'?navigator:null;if(!nav)return 'zh';const list=Array.isArray(nav.languages)&&nav.languages.length?nav.languages:[nav.language||''];for(const raw of list){const code=String(raw||'').trim().toLowerCase().replace(/_/g,'-');if(!code)continue;if(code==='zh'||code.startsWith('zh-'))return 'zh';if(code==='ne'||code.startsWith('ne-'))return 'ne';if(code==='en'||code.startsWith('en-'))return 'en'}return 'en'};
-let lang=detectDeviceLang();try{const saved=localStorage.getItem(key);if(Object.prototype.hasOwnProperty.call(translations,saved))lang=saved}catch{}
+let lang=detectDeviceLang();
+try{const manual=sessionStorage.getItem('ghv_manual_language');if(['en','ne','zh'].includes(manual))lang=manual;
+const requested=new URL(location.href).searchParams.get('lang');if(['en','ne','zh'].includes(requested)){lang=requested;sessionStorage.setItem('ghv_manual_language',lang)}}catch{}
 Object.assign(translations.zh,{"skipToMain":"跳至主要內容"});
 Object.assign(translations.en,{"skipToMain":"Skip to main content"});
 Object.assign(translations.ne,{"skipToMain":"मुख्य सामग्रीमा जानुहोस्"});
@@ -330,7 +332,7 @@ function apply(){document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  if(next)next.setAttribute('aria-label',translations[lang].galleryNext);
  document.title=document.body.dataset.page==='story'?(lang==='zh'?'認識 Golden Himal｜Golden Himal Palace':lang==='ne'?'हाम्रो कथा | Golden Himal Palace':'Our Story | Golden Himal Palace'):'Golden Himal Palace | Chitwan, Nepal';
 }
-document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.lang;if(!Object.prototype.hasOwnProperty.call(translations,next))return;lang=next;try{localStorage.setItem(key,lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))}));
+document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.lang;if(!Object.prototype.hasOwnProperty.call(translations,next))return;lang=next;try{sessionStorage.setItem('ghv_manual_language',lang);localStorage.setItem(key,lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))}));
 // Mobile photo browsing must not depend on discovering a hidden swipe gesture.
 const gallery=document.getElementById('portal-photo-gallery');
 const previous=document.getElementById('portal-gallery-prev');
