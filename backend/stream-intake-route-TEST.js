@@ -4,6 +4,7 @@ import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {makeStreamIntentService} from './stream-intent-service-TEST.js';
 import {makePrivateClipAdapter} from './stream-private-clip-v2-TEST.js';
 import {makeV2Intake} from './stream-intake-v2-TEST.js';
+import {reentryEnabled,reentrySchema,identityMatch,blocked,archiveRecycled,organizerRecycled} from './registration-reentry.js';
 import {resolveStreamBudgetSeconds} from './stream-source-v2-TEST.js';
 export async function streamV2Schema(db){try{return Number((await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_sources_v2_test','e2e_stream_receipts_v2_test')").first())?.n)===2}catch{return false}}
 export function streamMemberAuthorized(env,actor){
@@ -32,9 +33,18 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   if(!registrationWindow(env).testSubmissionsAllowed)return false;
   if(!Number.isInteger(position)||position<1||position>5||round!=='2027-01')return false; // Pilot January only. April/supplements not connected.
   if(position>1&&(!await fiveDemoReady(env)||!fiveDemoRehearsal(env)))return false;
+  if(reentryEnabled(env)){
+   if(!await reentrySchema(env.DB)||await blocked(env.DB,round,await identityMatch(env.DB,env,a)))return false;
+   if(registrationWindow(env).officialMode){const legacy=env.TEST_REENTRY_DB;if(!legacy||!await reentrySchema(legacy)||await blocked(legacy,round,await identityMatch(legacy,env,a)))return false}
+   return true;
+  }
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=? LIMIT 1').bind(a.id,round).first();
   return !existing; // New application draft only; no overwrite of submitted work.
  };
+ if(body.action==='start'&&reentryEnabled(env)&&await authorizeSlot(actor,body.round_code,body.position)){
+  const recycled=await env.DB.prepare(`SELECT p.id FROM e2e_applications p WHERE p.account_id=? AND p.round_code=? AND ${organizerRecycled('p')} LIMIT 1`).bind(actor.id,body.round_code).first();
+  if(recycled){try{await env.DB.batch(await archiveRecycled(env.DB,actor.id,body.round_code,NOW(),crypto.randomUUID()))}catch{return deny('registration_reentry_unavailable',503)}}
+ }
  const v2=await streamV2Ready(env,actor);
  if(body.version===2){
   if(!v2)return deny('stream_test_unavailable',503);
