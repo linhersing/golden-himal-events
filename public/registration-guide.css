@@ -1,0 +1,38 @@
+/* Shared guide entry links: CSS follows existing site language state. */
+.ghv-guide-entry{display:inline-flex;align-items:center;gap:.45em;color:#66451f;font-weight:750;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.ghv-guide-entry [data-guide-label]{display:none}
+.ghv-guide-entry [data-guide-label="en"]{display:inline}
+html[lang^="ne"] .ghv-guide-entry [data-guide-label],html[lang^="zh"] .ghv-guide-entry [data-guide-label]{display:none}
+html[lang^="ne"] .ghv-guide-entry [data-guide-label="ne"],html[lang^="zh"] .ghv-guide-entry [data-guide-label="zh"]{display:inline}
+.registration-guide{margin:0;background:#fbf7f0;color:#3e2a24;font-family:system-ui,-apple-system,"Noto Sans Devanagari","Noto Sans TC",sans-serif;line-height:1.65}
+.registration-guide *{box-sizing:border-box}
+.registration-guide [hidden]{display:none!important}
+.guide-top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:850px;margin:auto;padding:12px 20px;border-bottom:1px solid #dfcba3}
+.guide-top img{width:112px;height:auto;display:block}
+.guide-languages{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.guide-languages a{color:#63482e;text-decoration:none;padding:8px 12px;min-height:44px;border:1px solid #dcc69d;border-radius:7px}
+.guide-languages [aria-current="true"]{background:#4c302a;color:white;border-color:#4c302a}
+.guide-main{max-width:850px;margin:0 auto;padding:20px 20px 56px}
+.guide-hero{background:#4c302a;color:#fff7e8;border-radius:18px;padding:clamp(20px,5vw,42px);margin-bottom:14px}
+.guide-brand{font-size:.82rem;color:#f0d398;letter-spacing:.07em;font-weight:700;margin:0 0 10px}
+.guide-hero h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.25;margin:0 0 10px;overflow-wrap:anywhere}
+.guide-hero p:not(.guide-brand){margin:0 0 20px}
+.guide-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.guide-actions a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#5b3d20;overflow-wrap:anywhere}
+.guide-hero .guide-actions a{color:#ffebc6}
+.guide-actions a.guide-primary{background:#e6c17d;color:#392818;text-decoration:none;padding:10px 18px;border-radius:9px;border:1px solid #bea061}
+.guide-status{background:#f7e9cd;border-left:4px solid #a97635;padding:12px 16px;margin:0 0 22px;border-radius:5px}
+.guide-card{background:white;border:1px solid #e4d3b4;border-radius:14px;padding:18px 22px;margin-bottom:24px}
+.registration-guide h2{font-size:1.2rem;line-height:1.5;margin:0 0 8px}
+.guide-card ul,.guide-card ol{padding-inline-start:22px;margin:8px 0}.guide-card li+li{margin-top:8px}
+.guide-steps{counter-reset:steps;list-style:none;padding:0;margin:0 0 24px;display:grid;gap:12px}
+.guide-steps>li{counter-increment:steps;background:white;border:1px solid #e4d3b4;border-radius:14px;padding:18px;display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px}
+.guide-steps>li::before{content:counter(steps);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#4c302a;color:#fff;font-weight:800}
+.guide-steps p{margin:0;overflow-wrap:anywhere}
+.guide-video{border-top:4px solid #b58a45}
+.guide-faq details{background:white;border:1px solid #e4d3b4;border-radius:9px;margin:8px 0;padding:0 14px}
+.guide-faq summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px}
+.guide-faq details p{margin:0 0 14px}
+.guide-end{padding:24px 0}
+.registration-guide a:focus-visible,.registration-guide summary:focus-visible{outline:3px solid #b27b2c;outline-offset:3px}
+@media(max-width:420px){.guide-top,.guide-main{padding-inline:14px}.guide-top img{width:90px}.guide-languages a{padding-inline:8px}.guide-card{padding:16px}.guide-steps>li{padding:14px;gap:8px;grid-template-columns:32px minmax(0,1fr)}.guide-steps>li::before{width:30px;height:30px}}
