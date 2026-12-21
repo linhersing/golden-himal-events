@@ -156,7 +156,8 @@ test('2027 rules use five full-width vertically scanned links, aligned down arro
   }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await links.nth(2).click();
+  await expect(links.first()).toHaveAttribute('href','#rules-awards');
+  await page.locator('.news-quick-grid a[href="#rules-demo"]').click();
   await expect(page.locator('#rules-demo')).toHaveAttribute('open','');
   await expect(page.locator('#rules-demo')).toContainText('60');
  }

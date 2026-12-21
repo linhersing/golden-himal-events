@@ -53,8 +53,22 @@ test('voice homepage language copy includes V21 cumulative cash totals across al
 });
 test('existing award-card monetary amounts and navigation targets match V21',()=>{
  for(const v of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 98,000'])assert(news.includes('<strong>'+v+' <small'),v);
- for(const v of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 20,000'])assert(voice.includes('<strong>'+v+'</strong>'),v);
+ for(const v of ['NPR 80,000','NPR 30,000','NPR 15,000','NPR 10,000','NPR 20,000'])assert(voice.includes('<strong>'+v+'</strong>'),v);
  assert(news.includes('href="#rules-awards"'));
  assert(news.includes('id="rules-awards"'));
  assert(voice.includes('href="./news.html#rules-awards"'));
+});
+
+test('the cash pool and double champion maximum are separate first-screen amounts',()=>{
+ assert(voice.indexOf('id="voice-hero-pool"')<voice.indexOf('id="home-apply"'));
+ assert(voice.indexOf('id="voice-prizes"')<voice.indexOf('id="contest-journey"'));
+ assert.match(voice,/id="voice-hero-pool">NPR 333,000/);
+ assert.match(voice,/id="voice-hero-max">NPR 100,000/);
+ assert.match(voice,/data-t="rewardFinalist"[^<]*>[^<]*<\/span><strong>NPR 10,000/);
+ assert.match(voice,/data-t="rewardRegionalFirst"[^<]*>[^<]*<\/span><strong>NPR 20,000/);
+ assert.equal((voice.match(/class="voice-prize-tier"/g)||[]).length,5);
+ for(const language of ['zh','en','ne']){
+  const locale=evalLocale(newsLocale,language);
+  assert.match(locale.t('awardFaq1A'),/NPR 10,000/);
+ }
 });

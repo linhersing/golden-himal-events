@@ -26,6 +26,11 @@ for(const language of languages)test('2027 eligibility, proof choices and form a
   await page.goto('/member.html#register');
   await expect(page.locator('html')).toHaveAttribute('lang',language.htmlLang);
   await expect(page.locator('[name=birth_date]')).toBeVisible();
+  await expect(page.locator('#legacy-category-field')).toBeHidden();
+  await expect(page.locator('#frontline-education-basis')).toBeHidden();
+  await expect(page.locator('#university-statement')).toBeHidden();
+  await expect(page.locator('#community-statement')).toBeHidden();
+  await expect(page.locator('[name=competition_region]')).toBeVisible();
   await expect(page.locator('[data-l=frontlineBirthDate]')).toContainText(language.birthday);
   await expect(page.locator('[data-l=frontlineAgeNotice]')).toContainText(language.age);
   await expect(page.locator('[data-l=frontlineAgeNotice]')).toContainText(language.noDegree);
