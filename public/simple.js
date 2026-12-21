@@ -433,6 +433,9 @@ function friendlyError(e){
  university_student_confirmation_required:'Confirm current university enrollment.',
  contract_declaration_required:'Confirm the exclusive-contract declaration.',
  duplicate_round:mt('submitAlreadyRegistered'),
+ registration_email_locked:mt('registrationEmailLocked'),
+ registration_email_required:mt('registrationEmailRequired'),
+ registration_reentry_unavailable:mt('submitStorageUnavailable'),
  duplicate_round_or_database_rejected:mt('submitStorageFailed'),
  invalid_demo_url_or_fields:'Check song information and public video link.',
  profile_not_enabled:'照片資料目前尚未開通，請勿把照片視為已儲存。',
@@ -1121,6 +1124,7 @@ async function renderMember(){
  holder.replaceChildren();
  if(editSlot){editSlot.replaceChildren();editSlot.hidden=true;}
  const v=await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
+ if(v.organizer_reentry_enabled)for(const row of rows)row.organizer_reentry_enabled=true;
  const hasEntries=rows.length>0,first=rows[0];
  const proofBox=$('eligibility-private-upload'),proofBtn=$('eligibility-upload-submit');
  if(proofBox){
@@ -1279,7 +1283,7 @@ function showEdit(a){
   }else{
    input=['educational_background','short_description','musical_training'].includes(name)?node('textarea'):node('input');
    if(name==='demo_url'||name.startsWith('photo_url_'))input.type='url';
-   if(name==='contact_email')input.type='email';
+   if(name==='contact_email'){input.type='email';if(a.organizer_reentry_enabled){input.readOnly=true;input.title=mt('registrationEmailLocked')}}
    if(name==='contact_phone')input.type='tel';
    input.maxLength={"full_name":120,"contact_phone":32,"contact_email":180,"contact_handle":160,"city":100,"street_address":160,"educational_background":400,"short_description":500,"musical_training":400}[name]||(name==='demo_url'?1000:name.startsWith('photo_url_')?600:name==='location_detail'?120:100);
   }
