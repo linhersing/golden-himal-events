@@ -1763,3 +1763,11 @@ body[data-page="portal"] .ghp-home-header .locale{
 }
 body[data-ghv-official-mode="true"] .test-site-banner{display:none!important}
 
+
+/* Competition gateway: preserve the Palace hero and give the prize a clear, readable accent. */
+.brand-portal #home-competition .portal-choice-copy small{color:#322315;font-weight:740;opacity:1}
+.brand-portal #home-competition .portal-prize-amount{
+ display:block;width:fit-content;max-width:100%;margin-top:3px;padding:3px 8px;
+ color:#573624;background:#fff1cf;border:1px solid #f7dfa6;border-radius:6px;
+ font:700 clamp(1rem,1.6vw,1.25rem)/1.3 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap
+}
