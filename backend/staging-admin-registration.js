@@ -1,6 +1,7 @@
 import {museAuditionReady} from './muse-audition.js';
 import {legacyAffiliationExpression} from './frontline-2027.js';
 import {handleRegistrationBulk} from './staging-registration-bulk.js';
+import {originalOwner,organizerRecycled,moveStreamOwners} from './registration-reentry.js';
 
 const searchPath='/api/e2e/organizer-registrations';
 const actionPath='/api/e2e/organizer-registration-action';
@@ -10,6 +11,7 @@ const routes=new Map([[searchPath,'search'],[actionPath,'edit'],[auditPath,'audi
 const transitions={disable:'disabled',delete:'deleted',restore:'active',edit:'active'};
 const results={conflict:409,missing:404,protected:409,invalid:422,failed:503};
 const validId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+const publicAuditDiff=diff=>{if(diff&&typeof diff==='object'){delete diff.registration_identity;delete diff.original_account_id}return diff};
 const safeValue=value=>typeof value==='string'&&value.trim().length>0&&value.length<=120&&!/[\x00-\x1f\x7f]/.test(value);
 const writeEvent=(db,actor,entry)=>db.prepare(
  'INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff) VALUES(?,?,?,?,?,?,?,?)'
@@ -73,6 +75,13 @@ async function changeRegistration(db,actor,body,event){
  const affiliation=action==='edit'?body.affiliation?.trim()??null:null;
  const usesLegacy=action==='edit'?await legacyAffiliationExpression(db,'a'):'1';
  const next=transitions[action];
+ const hasContact=!!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'").first();
+ // Restoring an archived application returns it to its original account.
+ // The unique key and the contact-email guard are evaluated in the same batch.
+ const restoreConflict=`EXISTS(SELECT 1 FROM e2e_applications p JOIN e2e_applications old ON old.id=a.id
+  WHERE p.id<>old.id AND ((p.account_id=${originalOwner('old')} AND p.round_code=old.round_code) OR (p.account_id=${originalOwner('old')} AND NOT (${organizerRecycled('p')}))
+  OR (NOT (${organizerRecycled('p')}) AND EXISTS(SELECT 1 FROM e2e_staff_audit x,json_each(x.diff,'$.registration_identity') j JOIN e2e_staff_audit y ON y.target_id=old.id JOIN json_each(y.diff,'$.registration_identity') k ON k.value=j.value WHERE x.target_id=p.id AND x.result='success' AND y.result='success'))
+  ${hasContact?`OR (NOT (${organizerRecycled('p')}) AND EXISTS(SELECT 1 FROM e2e_muse_audition_details x JOIN e2e_muse_audition_details y ON lower(trim(x.contact_email))=lower(trim(y.contact_email)) WHERE x.application_id=p.id AND y.application_id=old.id AND trim(y.contact_email)<>''))`:''}))`;
  // Organizer-only override: scored/advanced or member-withdrawn entries may still be moved to or
  // restored from the recycle bin. This is a soft delete; scores and audit history are kept.
  const force=body.force===true&&actor.role==='organizer'&&(action==='delete'||action==='restore')?1:0;
@@ -87,7 +96,7 @@ async function changeRegistration(db,actor,body,event){
     WHEN a.version<>r.version OR a.updated_at<>r.updated_at THEN 'conflict'
     WHEN r.action IN ('edit','disable') AND a.state<>'active' THEN 'conflict'
     WHEN r.action='delete' AND a.state='deleted' THEN 'conflict'
-    WHEN r.action='restore' AND a.state='active' THEN 'conflict'
+    WHEN r.action='restore' AND (a.state='active' OR ${restoreConflict}) THEN 'conflict'
     WHEN r.action='edit' AND ((${usesLegacy})<>(r.affiliation IS NOT NULL)) THEN 'invalid'
     WHEN r.action='edit' AND a.stage_name=r.name AND a.affiliation=COALESCE(r.affiliation,a.affiliation) THEN 'conflict'
     ELSE 'success' END AS result
@@ -109,15 +118,17 @@ async function changeRegistration(db,actor,body,event){
   ON CONFLICT(application_id) DO UPDATE SET state=excluded.state,version=excluded.version,
    previous_status=CASE WHEN e2e_registration_controls.state='active' THEN excluded.previous_status ELSE e2e_registration_controls.previous_status END,
    last_event_id=excluded.last_event_id`).bind(next,event.id,event.id);
- const apply=db.prepare(`UPDATE e2e_applications SET stage_name=COALESCE(?,stage_name),affiliation=COALESCE(?,affiliation),
+ const apply=db.prepare(`UPDATE e2e_applications SET account_id=CASE WHEN ?='restore' THEN ${originalOwner('e2e_applications')} ELSE account_id END,stage_name=COALESCE(?,stage_name),affiliation=COALESCE(?,affiliation),
   status=CASE WHEN ?='edit' THEN status WHEN ?='restore' THEN
    (SELECT previous_status FROM e2e_registration_controls WHERE application_id=e2e_applications.id)
    ELSE 'withdrawn' END,
   updated_at=MAX(updated_at+1,?) WHERE id=? AND EXISTS(SELECT 1 FROM e2e_registration_controls c
-   WHERE c.application_id=e2e_applications.id AND c.last_event_id=?)`).bind(name,affiliation,action,action,event.time,target,event.id);
+   WHERE c.application_id=e2e_applications.id AND c.last_event_id=?)`).bind(action,name,affiliation,action,action,event.time,target,event.id);
  const verify=db.prepare(`SELECT e.result,a.id,a.state,a.version,a.updated_at,a.stage_name,a.affiliation,a.status
   FROM e2e_staff_audit e LEFT JOIN e2e_admin_registrations a ON a.id=e.target_id WHERE e.id=?`).bind(event.id);
- const [, , updated, checked]=await db.batch([decision,store,apply,verify]);
+ const media=action==='restore'?await moveStreamOwners(db,event.id,true):[];
+ const [, , updated, ...tail]=await db.batch([decision,store,apply,...media,verify]);
+ const checked=tail.at(-1);
  const row=checked.results?.[0];
  if(!row||row.result==='success'&&updated.meta?.changes!==1)throw Error('staff_admin_readback_failed');
  return row;
@@ -155,7 +166,7 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
   const rows=await db.prepare(`SELECT actor_id,actor_role,target_id,action,result,occurred_at,diff
    FROM e2e_staff_audit WHERE target_id=? AND (action<>'audit_read' OR json_extract(diff,'$.access')='organizer_contact') ORDER BY occurred_at DESC,rowid DESC LIMIT 25`).bind(id).all();
   await writeEvent(db,actor,{...event,target:id,result:'success'});
-  return json({ok:true,testOnly:true,events:rows.results.map(row=>({...row,diff:row.diff?JSON.parse(row.diff):null}))});
+  return json({ok:true,testOnly:true,events:rows.results.map(row=>({...row,diff:row.diff?publicAuditDiff(JSON.parse(row.diff)):null}))});
  }
  const body=await bodyJSON(request);
  if(!body||!Object.hasOwn(transitions,body.action)||!validId(body.id)||!Number.isSafeInteger(body.version)||body.version<0||
