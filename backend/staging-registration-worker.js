@@ -267,7 +267,7 @@ export default {
        pathname==='/api/staging/e2e-readiness')){
       const db=await contestStore(env);
       if(!db)return failure('official_database_unavailable',503);
-      env={...env,E2E_DB:db};
+      env={...env,TEST_REENTRY_DB:env.E2E_DB,E2E_DB:db};
     }
     if(pathname==='/api/staging/registration-window'){
       if(request.method!=='GET')return failure('method_not_allowed',405);
