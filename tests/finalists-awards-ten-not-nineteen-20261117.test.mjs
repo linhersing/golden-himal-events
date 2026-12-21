@@ -46,7 +46,7 @@ test('V21 prize arithmetic and April 14 final are consistent',()=>{
  assert.match(voice,/NPR 333,000/);
  assert.match(voice,/NPR 235,000/);
 });
-test('original award layout, labels and page links remain available',()=>{
+test('award summary separates ranking and regional awards while preserving page links',()=>{
  for(const [html,paths] of [
   [news,['#rules-awards','#rules-selection','#rules-voting']],
   [voice,['./news.html#rules-awards']]
@@ -55,7 +55,7 @@ test('original award layout, labels and page links remain available',()=>{
  }
  assert.equal((news.match(/class="prize-table"/g)||[]).length,1);
  assert.equal((news.match(/class="award-overview"/g)||[]).length,1);
- assert.equal((voice.match(/class="voice-prize-tier"/g)||[]).length,4);
+ assert.equal((voice.match(/class="voice-prize-tier"/g)||[]).length,5);
  assert.ok(news.includes('data-l="awardOverviewTitle"'));
  assert.ok(news.includes('data-l="awardOverviewBody"'));
  assert.ok(voice.includes('data-t="rewardsTop"'));
