@@ -19,6 +19,7 @@ import {handleVideoSupplement,supplementColumns,supplementGuard,supplementJoin,v
 import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,drainRemovedMemberMedia} from './staging-admin-registration.js';
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
+import {reentryEnabled,reentrySchema,organizerRecycled,identityMatch,blockingSql,blocked,archiveRecycled,historySql,hasRegistrationHistory} from './registration-reentry.js';
 import {handleStreamTestIntake,streamMemberReady,streamV2Ready} from './stream-intake-route-TEST.js';
 import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from './stream-submission-TEST.js';
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
@@ -257,6 +258,7 @@ async function applications(a,env,supplements){
  const frontlineReady=await frontline2027Ready(env.DB);
  const source=frontlineReady?await frontlineSource(env.DB):undefined;
  const deletion=await memberDeletionPolicy(env);
+ const reentry=reentryEnabled(env)&&await reentrySchema(env.DB);
  const withdrawalColumns=deletion.managed?`, CASE WHEN EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1) THEN 1 ELSE 0 END AS member_withdrawn`:'';
  const rows=await env.DB.prepare(`SELECT p.id,p.round_code,p.category,${entrantLocationFields(locations)},p.location_basis,p.affiliation,p.stage_name,p.song_title,p.original_artist,p.song_language,p.song_key,p.demo_url${frontlineSelect(frontlineReady)},
  p.media_key IS NOT NULL AS has_uploaded_file,p.eligibility_key IS NOT NULL AS has_eligibility_file,p.receipt_key IS NOT NULL AS has_receipt_file,
@@ -265,25 +267,28 @@ async function applications(a,env,supplements){
  AND NOT EXISTS(SELECT 1 FROM e2e_judge_scores s WHERE s.application_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM e2e_live_scores s WHERE s.application_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM e2e_promotion_events s WHERE s.application_id=p.id)${pendingGuard(approval,'p')}${supplementGuard(supplements,'p')}
- THEN 1 ELSE 0 END AS can_edit, CASE WHEN ${deletion.guard('p')} THEN 1 ELSE 0 END AS can_delete${approvalColumn(approval)}${supplementColumns(supplements)}${withdrawalColumns}
- FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontlineReady,source)}${supplementJoin(supplements)} WHERE p.account_id=? ORDER BY p.created_at DESC,p.round_code DESC`).bind(a.id).all();
+ THEN 1 ELSE 0 END AS can_edit, CASE WHEN ${reentry?'0':deletion.guard('p')} THEN 1 ELSE 0 END AS can_delete${approvalColumn(approval)}${supplementColumns(supplements)}${withdrawalColumns}
+ FROM e2e_applications p${entrantLocationJoin(locations)}${frontlineJoin(frontlineReady,source)}${supplementJoin(supplements)} WHERE p.account_id=?${reentry?` AND NOT (${organizerRecycled('p')})`:''} ORDER BY p.created_at DESC,p.round_code DESC`).bind(a.id).all();
  const entries=rows.results||[];
- const protectedAccount=deletion.managed&&Boolean(await env.DB.prepare(`SELECT 1 FROM e2e_admin_registrations r JOIN e2e_applications p ON p.id=r.id WHERE p.account_id=? AND (r.state<>'active' OR r.protected=1) LIMIT 1`).bind(a.id).first());
+ const protectedAccount=deletion.managed&&Boolean(await env.DB.prepare(`SELECT 1 FROM e2e_admin_registrations r JOIN e2e_applications p ON p.id=r.id WHERE p.account_id=? AND (${reentry?'1=1':"r.state<>'active' OR r.protected=1"}) LIMIT 1`).bind(a.id).first());
  // April is a separately released TEST window, never auto-opened simply because January was saved.
  const nextRound=env.STAGING_SECOND_AUDITION_ENABLED==='true'&&entries.some(row=>row.round_code==='2027-01')&&
   !entries.some(row=>row.round_code==='2027-04'||row.phase==='final')?'2027-04':null;
  const decorated=await attachProfiles(env,entries);
  const personal=a.role==='member'?await attachMuseAudition(env,decorated):decorated;
- return json({ok:true,account:{id:a.id,role:a.role},applications:a.role==='member'?await attachFiveDemos(env,personal):personal,next_audition_round:nextRound,member_withdrawal_enabled:deletion.managed,account_erase_allowed:!protectedAccount,testOnly:true});
+ return json({ok:true,account:{id:a.id,role:a.role},applications:a.role==='member'?await attachFiveDemos(env,personal):personal,next_audition_round:nextRound,member_withdrawal_enabled:deletion.managed,account_erase_allowed:!protectedAccount&&!(reentry&&await hasRegistrationHistory(env.DB,a.id)),organizer_reentry_enabled:reentry,testOnly:true});
 }
 async function submitApplication(request,env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
  if(!registrationWindow(env).testSubmissionsAllowed)return deny('registration_window_closed',403);
  const b=await bodyJSON(request,13500);if(!b)return deny('invalid_json');
+ const reentry=reentryEnabled(env);
+ if(reentry&&(!await reentrySchema(env.DB)||typeof env.DB.batch!=='function'))return deny('registration_reentry_unavailable',503);
+ const ignoreRecycled=reentry?` AND NOT (${organizerRecycled('p')})`:'';
  if(!['2027-01','2027-04'].includes(b.round_code))return deny('invalid_audition_window');
  if(b.round_code==='2027-04'){
   if(env.STAGING_SECOND_AUDITION_ENABLED!=='true')return deny('second_audition_not_open',409);
-  const january=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND round_code='2027-01' LIMIT 1").bind(a.id).first();
+  const january=await env.DB.prepare(`SELECT p.id FROM e2e_applications p WHERE p.account_id=? AND p.round_code='2027-01'${ignoreRecycled} LIMIT 1`).bind(a.id).first();
   if(!january)return deny('january_entry_required',409);
  }
  const age=agePolicyEnabled(env)&&b.round_code==='2027-01';
@@ -296,7 +301,7 @@ async function submitApplication(request,env,a){
  const priorRegion=frontline.entry
   ?await env.DB.prepare(`SELECT f.competition_region FROM ${source} f
      JOIN e2e_applications p ON p.id=f.application_id
-     WHERE p.account_id=? LIMIT 1`).bind(a.id).first()
+     WHERE p.account_id=?${ignoreRecycled} LIMIT 1`).bind(a.id).first()
   :null;
  if(priorRegion&&priorRegion.competition_region!==frontline.entry.competition_region)
   return deny('competition_region_locked',409);
@@ -339,18 +344,28 @@ async function submitApplication(request,env,a){
  if(museHasFields(b)&&!museReady)return deny('muse_fields_not_enabled',503);
  const muse=museReady&&(frontline.entry||museHasFields(b))?parseMuseAudition(b):{profile:null};
  if(muse.error)return deny(muse.error,422);
- const prior=await env.DB.prepare('SELECT category,phase FROM e2e_applications WHERE account_id=? LIMIT 1').bind(a.id).first();
+ const match=reentry?await identityMatch(env.DB,env,a,muse.profile?.contact_email):null;
+ if(reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
+ if(registrationWindow(env).officialMode){
+  // The TEST store is frozen for admissions when official mode is selected.
+  const legacy=env.TEST_REENTRY_DB;
+  if(!legacy||!await reentrySchema(legacy))return deny('registration_reentry_unavailable',503);
+  if(!a.email&&!a.mailboxFingerprint&&!muse.profile?.contact_email)return deny('registration_email_required',422);
+  if(await blocked(legacy,b.round_code,await identityMatch(legacy,env,a,muse.profile?.contact_email)))return deny('duplicate_round',409);
+ }
+ const prior=await env.DB.prepare(`SELECT category,phase FROM e2e_applications p WHERE p.account_id=?${ignoreRecycled} LIMIT 1`).bind(a.id).first();
  const category=age?(prior?.category||'community'):b.category;
  if(prior&&prior.category!==category)return deny('annual_category_locked',409);
- const finalist=await env.DB.prepare("SELECT id FROM e2e_applications WHERE account_id=? AND phase='final' LIMIT 1").bind(a.id).first();
+ const finalist=await env.DB.prepare(`SELECT p.id FROM e2e_applications p WHERE p.account_id=? AND p.phase='final'${ignoreRecycled} LIMIT 1`).bind(a.id).first();
  if(finalist)return deny('already_finalist',409);
  try{
-  const createApp=env.DB.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(id,a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
+  const createApp=env.DB.prepare(`INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,created_at,updated_at) VALUES(?,${reentry?`CASE WHEN EXISTS(${blockingSql(match)}) THEN NULL ELSE ? END`:'?'},?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+   .bind(id,...(reentry?[b.round_code,...match.params]:[]),a.id,b.round_code,category,location.legacyProvince,b.location_basis,...values.slice(1,2),values[0],...values.slice(2),url||null,now,now);
   // Save the actual province and optional profile in the same transaction as the entry.
-  if(profile||location.location||frontline.entry||muse.profile||five.entries||stream.statements.length){
+  if(reentry||profile||location.location||frontline.entry||muse.profile||five.entries||stream.statements.length){
    if(typeof env.DB.batch!=='function')return deny('frontline_transaction_unavailable',503);
-   const statements=[createApp,...stream.statements];
+   const statements=[...(reentry?await archiveRecycled(env.DB,a.id,b.round_code,now,uuid()):[]),createApp,...stream.statements];
+   if(reentry&&match.hashes.length)statements.push(env.DB.prepare("INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff) VALUES(?,?,'member',?,'edit','success',?,?)").bind(uuid(),a.id,id,now,JSON.stringify({registration_identity:match.hashes})));
    if(profile)statements.push(profileInsert(env.DB,id,profile,now));
    if(location.location)statements.push(insertEntrantLocation(env.DB,id,location.location));
    if(frontline.entry)statements.push(insertFrontline2027(env.DB,id,frontline.entry,now));
@@ -362,7 +377,7 @@ async function submitApplication(request,env,a){
   // The unique application key still decides simultaneous requests. A fresh
   // read distinguishes a duplicate from a failed transaction or unavailable D1.
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=?').bind(a.id,b.round_code).first();
-  if(existing)return deny('duplicate_round',409);
+  if(existing||reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
   return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
  }
  return json({ok:true,application_id:id,phase:'demo',status:'submitted',source:'cloudflare-d1-staging',testOnly:true,
@@ -398,6 +413,10 @@ async function updateApplication(request,env,a,supplements){
  if(editingProfile&&!(await profileReady(env)))return deny('profile_not_enabled',503);
  const app=await selectApplication(env.DB,id,a.id);
  if(!app)return deny('application_not_found',404);
+ if(reentryEnabled(env)&&museEditing){
+  const prior=await env.DB.prepare('SELECT contact_email FROM e2e_muse_audition_details WHERE application_id=?').bind(id).first();
+  if(!prior||String(prior.contact_email).trim().toLowerCase()!==muse.profile.contact_email.trim().toLowerCase())return deny('registration_email_locked',409);
+ }
  if(fiveEditing&&fiveDemoRehearsal(env)&&app.round_code!=='2027-01')return deny('five_demo_round_unavailable',422);
  const affiliation=Object.hasOwn(b,'affiliation')?(typeof b.affiliation==='string'?b.affiliation.trim():''):null;
  if(affiliation!==null){
@@ -459,6 +478,7 @@ async function deleteApplication(request,env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
  const b=await bodyJSON(request);if(!b||Object.keys(b).some(k=>k!=='application_id'))
    return deny('invalid_json',422);
+ if(reentryEnabled(env))return deny('delete_locked',409);
  const id=String(b.application_id||'');
  const app=await selectApplication(env.DB,id,a.id);
  if(!app)return deny('application_not_found',404);
@@ -594,17 +614,18 @@ async function submitScore(request,env,a){
 }
 // Voluntary withdrawal is not physical deletion. Keep scores, promotions,
 // immutable audit and published roster history; retire the application from active work.
-async function memberWithdrawalStatements(db,a,target=null){
+async function memberWithdrawalStatements(db,a,target=null,reentry=false){
  const event=uuid(),now=NOW();
  const filter=target?' AND id=?':'',args=target?[a.id,target]:[a.id];
  const audit=db.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff)
   SELECT ?||':'||id,?,'member',id,'delete','success',?,json_object('member_withdrawal',1,'prior_status',status)
   FROM e2e_applications WHERE account_id=?${filter}
+  ${reentry?`AND NOT (${organizerRecycled('e2e_applications')})`:''}
   AND NOT EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=e2e_applications.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)`)
   .bind(event,a.id,now,...args);
  const control=db.prepare(`INSERT INTO e2e_registration_controls(application_id,state,previous_status,version,last_event_id)
-  SELECT p.id,'deleted','withdrawn',1,e.id FROM e2e_applications p JOIN e2e_staff_audit e ON e.id=?||':'||p.id WHERE p.account_id=?
-  ON CONFLICT(application_id) DO UPDATE SET state='deleted',previous_status='withdrawn',version=e2e_registration_controls.version+1,last_event_id=excluded.last_event_id`).bind(event,a.id);
+  SELECT p.id,?,'withdrawn',1,e.id FROM e2e_applications p JOIN e2e_staff_audit e ON e.id=?||':'||p.id WHERE p.account_id=?
+  ON CONFLICT(application_id) DO UPDATE SET state=excluded.state,previous_status='withdrawn',version=e2e_registration_controls.version+1,last_event_id=excluded.last_event_id`).bind(reentry?'disabled':'deleted',event,a.id);
  const update=db.prepare(`UPDATE e2e_applications SET status='withdrawn',updated_at=MAX(updated_at+1,?) WHERE account_id=?
   AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.id=?||':'||e2e_applications.id)`).bind(now,a.id,event);
  return [audit,control,update];
@@ -616,27 +637,28 @@ async function withdrawMemberEntry(request,env,a){
  if(!b||typeof b.application_id!=='string'||Object.keys(b).some(k=>k!=='application_id'))return deny('invalid_json',422);
  const id=b.application_id,db=env.DB;
  if(!await selectApplication(db,id,a.id))return deny('application_not_found',404);
- await db.batch(await memberWithdrawalStatements(db,a,id));
+ await db.batch(await memberWithdrawalStatements(db,a,id,reentryEnabled(env)));
  const verified=await db.prepare(`SELECT p.status,c.state FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id
   WHERE p.id=? AND p.account_id=? AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)`).bind(id,a.id).first();
- if(verified?.status!=='withdrawn'||verified.state!=='deleted')return deny('readback_mismatch',503);
+ if(verified?.status!=='withdrawn'||verified.state!==(reentryEnabled(env)?'disabled':'deleted'))return deny('readback_mismatch',503);
  return json({ok:true,application_id:id,withdrawn:true,testOnly:true});
 }
 async function closeMemberAccount(env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
  const db=env.DB;
+ if(reentryEnabled(env)&&await hasRegistrationHistory(db,a.id))return deny('delete_locked',409);
  if(!await managedEraseAvailable(db))return deny('member_withdrawal_unavailable',503);
  const tables=new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('e2e_password_accounts','e2e_public_signup_accounts')").all()).results.map(x=>x.name));
  const mail=a.mailboxFingerprint||(a.email?await sign(env,'email:'+a.email):null);
  const retired=await sign(env,'retired-test-account:'+uuid());
- const statements=await memberWithdrawalStatements(db,a);
+ const statements=reentryEnabled(env)?[env.DB.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,action,result,occurred_at,diff) VALUES(?,?,'member','delete',CASE WHEN EXISTS(${historySql}) THEN NULL ELSE 'success' END,?,'{}')`).bind(uuid(),a.id,a.id,a.id,NOW())]:await memberWithdrawalStatements(db,a);
  if(tables.has('e2e_password_accounts'))statements.push(db.prepare('DELETE FROM e2e_password_accounts WHERE account_id=?').bind(a.id));
  if(tables.has('e2e_public_signup_accounts'))statements.push(db.prepare('DELETE FROM e2e_public_signup_accounts WHERE account_id=?').bind(a.id));
  if(mail)statements.push(db.prepare("DELETE FROM e2e_email_challenges WHERE kind='member' AND email_fingerprint=?").bind(mail));
  statements.push(db.prepare('DELETE FROM e2e_sessions WHERE account_id=?').bind(a.id));
  // Keep an unloginable internal reference for existing contest history.
  statements.push(db.prepare("UPDATE e2e_accounts SET email_fingerprint=?,email_hint='closed TEST account',verified_at=NULL WHERE id=? AND role='member'").bind(retired,a.id));
- await db.batch(statements);
+ try{await db.batch(statements)}catch(error){if(reentryEnabled(env)&&await hasRegistrationHistory(db,a.id))return deny('delete_locked',409);throw error}
  const check=await db.prepare('SELECT email_fingerprint,verified_at FROM e2e_accounts WHERE id=?').bind(a.id).first();
  const sessions=await db.prepare('SELECT COUNT(*) n FROM e2e_sessions WHERE account_id=?').bind(a.id).first();
  if(check?.email_fingerprint!==retired||check.verified_at!==null||Number(sessions?.n)!==0)return deny('readback_mismatch',503);
@@ -644,6 +666,7 @@ async function closeMemberAccount(env,a){
 }
 async function eraseMember(env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
+ if(reentryEnabled(env)&&await hasRegistrationHistory(env.DB,a.id))return deny('delete_locked',409);
  const rows=await env.DB.prepare('SELECT media_key,eligibility_key,receipt_key FROM e2e_applications WHERE account_id=?').bind(a.id).all();
  if(rows.results?.some(x=>x.media_key||x.eligibility_key||x.receipt_key)&&!env.STAGING_MEDIA)return deny('r2_cleanup_unavailable',503);
  if(await managedEraseAvailable(env.DB)){
@@ -651,6 +674,7 @@ async function eraseMember(env,a){
   const mail=a.mailboxFingerprint||(a.email?await sign(env,'email:'+a.email):null);
   try{
    await db.batch([
+    ...(reentryEnabled(env)?[db.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,action,result,occurred_at,diff) VALUES(?,?,'member','delete',CASE WHEN EXISTS(${historySql}) THEN NULL ELSE 'success' END,?,'{}')`).bind(uuid(),a.id,a.id,a.id,NOW())]:[]),
     db.prepare(`INSERT OR IGNORE INTO e2e_removed_member_media(object_key,queued_at) SELECT object_key,? FROM (
      SELECT media_key AS object_key FROM e2e_applications WHERE account_id=?
      UNION SELECT eligibility_key FROM e2e_applications WHERE account_id=?
@@ -660,7 +684,7 @@ async function eraseMember(env,a){
     db.prepare('DELETE FROM e2e_accounts WHERE id=?').bind(a.id)
    ]);
   }catch(error){
-   if(String(error?.message).includes('managed_registration_preserved'))return deny('delete_locked',409);
+   if(String(error?.message).includes('managed_registration_preserved')||reentryEnabled(env)&&await hasRegistrationHistory(db,a.id))return deny('delete_locked',409);
    throw error;
   }
   try{await drainRemovedMemberMedia(db,env.STAGING_MEDIA)}catch{
