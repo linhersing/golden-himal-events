@@ -29,7 +29,7 @@ async function verify() {
   console.log('Official contest, signup forms and verification configuration reachable');
   if(process.env.GITHUB_EVENT_NAME==='pull_request')return;
   assert(home.includes('class="contest-entry"'),'Waiting for homepage');
-  for(const page of [contest,member,await read('/news.html'),await read('/announcements.html')])
+  for(const page of [home,contest,member,await read('/news.html'),await read('/announcements.html')])
     assert(page.includes('contest-mobile.css')&&page.includes('contest-mobile.js'),'Waiting for mobile pages');
   for(const file of ['contest-mobile.css','contest-mobile.js','member-entry.js','member-draft.js','brand-portal.css','brand-portal.js']){
     const asset=await read('/'+file);

@@ -7,6 +7,10 @@
     ['./announcements.html', '公告', 'News', 'सूचना', 'M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21h4'],
     ['./member.html#login', '我的', 'My entry', 'मेरो', 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 6 0 0 1 16 0']
   ];
+  if (document.body.dataset.page === 'portal')
+    destinations[0].splice(1,3,'比賽','Contest','प्रतियोगिता');
+  // The production host redirects HTML files to extensionless URLs.
+  const pagePath = path => path.replace(/\.html$/, '');
   const bar = document.createElement('nav');
   bar.className = 'contest-dock';
   bar.setAttribute('aria-label', 'Golden Himal Voice');
@@ -24,7 +28,7 @@
     labels.forEach((label,i) => {
       label.textContent = destinations[i][lang.startsWith('zh') ? 1 : lang.startsWith('ne') ? 3 : 2];
       const link = label.parentElement;
-      if (link.pathname === location.pathname && (!link.hash || link.hash === (location.hash || '#login')))
+      if (pagePath(link.pathname) === pagePath(location.pathname) && (!link.hash || link.hash === (location.hash || '#login')))
         link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     });

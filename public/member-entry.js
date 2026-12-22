@@ -72,7 +72,7 @@ if(works.length){
 
 // Mobile separates the two halves of the existing basics stage without
 // changing field names, server flags, draft stage IDs or submit handlers.
-const compact=matchMedia('(max-width:650px)');
+const compact=matchMedia('(max-width:650px), (pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1000px)');
 const regionOptions=document.getElementById('frontline-test-fields');
 const splitRegion=()=>compact.matches&&!regionOptions.hidden;
 const regionTab=document.createElement('button');
