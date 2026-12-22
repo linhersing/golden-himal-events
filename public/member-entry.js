@@ -70,18 +70,172 @@ if(works.length){
 }
 
 
-function showEntryStage(index,focus=false){
+// Mobile separates the two halves of the existing basics stage without
+// changing field names, server flags, draft stage IDs or submit handlers.
+const compact=matchMedia('(max-width:650px)');
+const regionTab=document.createElement('button');
+regionTab.type='button';
+regionTab.className='entry-region-tab';
+regionTab.setAttribute('aria-controls',panels[0].id);
+tabs[0].after(regionTab);
+const regionBack=document.createElement('button');
+regionBack.type='button';
+regionBack.className='btn btn-soft entry-region-tab';
+panels[0].querySelector('.entry-stage-actions').prepend(regionBack);
+const counter=document.createElement('span');
+const signIn=document.getElementById('signin-panel');
+const loginProgress=counter.cloneNode();
+loginProgress.className='entry-counter';
+signIn.prepend(loginProgress);
+const loginBar=make('progress','');
+loginBar.max=5;
+loginBar.value=1;
+loginProgress.append('1 / 5',loginBar);
+const returnButton=make('button','');
+returnButton.type='button';
+returnButton.className='btn btn-primary entry-return';
+returnButton.hidden=true;
+returnButton.onclick=()=>showEntryStage(2,true);
+let editing=false;
+counter.className='entry-counter full';
+nav.before(counter);
+const review=document.createElement('div');
+review.className='mobile-review full';
+panels[2].querySelector('.entry-stage-title').after(review);
+const mobileLabels={
+ zh:['賽區與地址','修改','上一步','返回預覽','尚未填寫'],
+ en:['Region & address','Edit','Back','Review','Not filled in'],
+ ne:['क्षेत्र र ठेगाना','सम्पादन','पछाडि','समीक्षा','भरिएको छैन']
+};
+const regionFields=panels[0].querySelector('[name=round_code]').closest('label');
+let inRegion=false;
+for(const child of panels[0].children){
+ if(child===regionFields)inRegion=true;
+ if(child.matches('label,fieldset'))child.setAttribute(inRegion?'data-region-field':'data-profile-field','');
+}
+
+function make(tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ return node;
+}
+function buildReview(){
+ const words=mobileLabels[workLang()];
+ function group(title,index,part,work){
+  const box=document.createElement('section');
+  const heading=make('h4',title);
+  const edit=make('button',words[1]);
+  edit.type='button';
+  edit.setAttribute('aria-label',words[1]+' · '+title);
+  edit.onclick=()=>{
+   showEntryStage(index,true,part,true);
+   if(work){openWork(work);work.querySelector('summary').focus()}
+  };
+  heading.append(edit);
+  const list=document.createElement('dl');
+  box.append(heading,list);
+  review.append(box);
+  return list;
+ }
+ const basics=group(tabs[0].textContent,0,'profile');
+ const address=group(words[0],0,'region');
+ const slots=new Map();
+ summarizeWorks();
+ for(const panel of panels.slice(0,2)){
+  for(const field of panel.querySelectorAll('input[name],select[name],textarea[name]')){
+   if(field.matches(':disabled,[type=hidden],[type=file],[type=checkbox],[type=radio],[type=password]'))continue;
+   const label=field.closest('label')?.querySelector('span');
+   if(!label)continue;
+   let parent=field;
+   while(parent!==panel&&!parent.hidden)parent=parent.parentElement;
+   if(parent!==panel)continue;
+   let value=field.value.trim();
+   if(!value&&!field.required)continue;
+   if(value&&field.tagName==='SELECT'){
+    value=value==='Other'&&field._customLanguageInput?field._customLanguageInput.value:field.selectedOptions[0].textContent;
+   }
+   const work=field.closest('.demo-work-card');
+   let list=field.closest('[data-region-field]')?address:basics;
+   if(work){
+    if(!slots.has(work)){
+     const slot=group('Demo '+work.dataset.workPosition,1,'',work);
+     slot.before(make('p',work.querySelector('.demo-work-summary-status')?.textContent||''));
+     slots.set(work,slot);
+    }
+    list=slots.get(work);
+   }
+   list.append(make('dt',label.textContent.replace(/\s*\*$/,'')),make('dd',value||words[4]));
+   if(work&&field.type==='url'&&value)attachPreview(list.lastElementChild,value,work);
+
+  }
+ }
+}
+// Use the same provider allowlist as the entry field. Never embed arbitrary user URLs.
+async function attachPreview(container,url,work){
+ const {videoPreview}=await import('./video-platforms.js');
+ const spec=videoPreview(url);
+ if(!spec||!container.isConnected)return;
+ const play=make('button', {zh:'播放預覽',en:'Preview video',ne:'भिडियो हेर्नुहोस्'}[workLang()]);
+ play.type='button';
+ play.onclick=()=>{
+  const frame=document.createElement('iframe');
+  frame.className='video-link-frame';
+  frame.title=play.textContent+' · Demo '+work.dataset.workPosition;
+  frame.dataset.shape=spec.shape;
+  frame.referrerPolicy='origin';
+  frame.allow='encrypted-media; fullscreen; picture-in-picture';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+  frame.src=spec.src;
+  play.replaceWith(frame);
+ };
+ container.append(document.createElement('br'),play);
+}
+
+function syncMobile(){
+ const words=mobileLabels[workLang()];
+ const region=compact.matches&&current===0&&form.dataset.part==='region';
+ regionTab.textContent=words[0];
+ returnButton.hidden=!editing||!compact.matches;
+ returnButton.textContent=words[3];
+ if(editing)panels[current].querySelector('.entry-stage-actions').append(returnButton);
+ for(const next of form.querySelectorAll('[data-entry-next]'))next.hidden=editing&&compact.matches&&panels[current].contains(next);
+ regionBack.textContent=words[2];
+ regionBack.hidden=!region;
+ regionTab.toggleAttribute('hidden',!compact.matches);
+ if(region)regionTab.setAttribute('aria-current','step');
+ else regionTab.removeAttribute('aria-current');
+ if(current===0){
+  if(region)tabs[0].removeAttribute('aria-current');
+  else tabs[0].setAttribute('aria-current','step');
+  panels[0].querySelector('.entry-stage-title').textContent=region?words[0]:tabs[0].textContent;
+ }
+ const step=current?current+3:region?3:2;
+ const progress=document.createElement('progress');
+ progress.max=5;progress.value=step;
+ counter.replaceChildren(step+' / 5',progress);
+ review.replaceChildren();
+ if(compact.matches&&current===2)buildReview();
+}
+regionTab.onclick=()=>showEntryStage(0,true,'region');
+regionBack.onclick=()=>showEntryStage(0,true);
+compact.addEventListener('change',syncMobile);
+window.addEventListener('ghv:languagechange',syncMobile);
+
+function showEntryStage(index,focus=false,part='profile',fromReview=false){
  if(!panels[index])return;
  current=index;
+ editing=fromReview;
+ form.dataset.part=part;
  panels.forEach((panel,i)=>{panel.hidden=i!==index});
  tabs.forEach((tab,i)=>{
   if(i===index)tab.setAttribute('aria-current','step');
   else tab.removeAttribute('aria-current');
  });
+ syncMobile();
  if(focus){
   const title=panels[index].querySelector('.entry-stage-title');
   title.focus({preventScroll:true});
-  title.scrollIntoView({block:'start'});
+  (compact.matches?counter:title).scrollIntoView({block:'start'});
  }
 }
 
@@ -89,7 +243,8 @@ const firstInvalid=fields=>[...fields].find(field=>field.willValidate&&!field.va
 
 function reportEntryField(field){
  const panel=field.closest('[data-entry-stage]');
- if(panel?.hidden)showEntryStage(Number(panel.dataset.entryStage));
+ if(compact.matches&&panel===panels[0])showEntryStage(0,false,field.closest('[data-region-field]')?'region':'profile');
+ else if(panel?.hidden)showEntryStage(Number(panel.dataset.entryStage));
  openWork(field.closest('.demo-work-card'));
  for(let node=field.parentElement;node&&node!==panel&&node!==form;node=node.parentElement){
   if(node.tagName==='DETAILS')node.open=true;
@@ -102,8 +257,11 @@ function advanceEntryStage(){
   const active=[...panels[current].querySelectorAll('.stream-member-card:not([hidden])')].find(c=>!c.closest('fieldset')?.hidden&&c.querySelector('.stream-member-content:not([hidden])')&&c.querySelector('[role="status"]')?.dataset.state!=='ready');
   if(active){openWork(active.closest('.demo-work-card'));active.scrollIntoView({block:'center'});active.querySelector('button:not(:disabled)')?.focus();return;}
  }
- const invalid=firstInvalid(panels[current].querySelectorAll('input,select,textarea'));
+ const profile=compact.matches&&current===0&&form.dataset.part==='profile';
+ const fields=[...panels[current].querySelectorAll('input,select,textarea')];
+ const invalid=firstInvalid(profile?fields.filter(f=>!f.closest('[data-region-field]')):fields);
  if(invalid)reportEntryField(invalid);
+ else if(profile)showEntryStage(0,true,'region');
  else showEntryStage(current+1,true);
 }
 
@@ -115,7 +273,7 @@ form.addEventListener('click',event=>{
  if(!button)return;
  if(button.hasAttribute('data-entry-go'))showEntryStage(Number(button.dataset.entryGo),true);
  else if(button.hasAttribute('data-entry-next'))advanceEntryStage();
- else if(button.hasAttribute('data-entry-back'))showEntryStage(current-1,true);
+ else if(button.hasAttribute('data-entry-back'))showEntryStage(current-1,true,current===1&&compact.matches?'region':'profile');
 });
 
 form.addEventListener('keydown',event=>{

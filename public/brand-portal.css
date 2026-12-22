@@ -1771,3 +1771,15 @@ body[data-ghv-official-mode="true"] .test-site-banner{display:none!important}
  color:#573624;background:#fff1cf;border:1px solid #f7dfa6;border-radius:6px;
  font:700 clamp(1rem,1.6vw,1.25rem)/1.3 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap
 }
+
+.portal-stage .contest-entry { display:none }
+@media (max-width:650px) {
+  .portal-stage .contest-entry {
+    display:inline-flex; align-items:center; justify-content:center; gap:.75rem;
+    max-width:100%; min-height:48px; padding:.7rem 1.25rem; margin:1rem auto;
+    background:#703a23; color:#fff9ef; border:1px solid #653521; border-radius:2rem;
+    font-size:1.125rem; font-weight:700; line-height:1.5; text-decoration:none;
+  }
+  .portal-stage .contest-entry:hover { background:#472316 }
+  .portal-stage .contest-entry:focus-visible { outline:3px solid #653521; outline-offset:3px }
+}
