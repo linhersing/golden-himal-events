@@ -13,9 +13,12 @@ body[data-stream-member-ready=true] #phone-video-guide,body[data-stream-member-r
 
 .stream-file-label{position:relative}.stream-file-label input[type=file]{position:absolute;width:1px;height:1px;padding:0;opacity:0;pointer-events:none}body[data-page=member] #application-form .stream-file-label .stream-pick-button{width:100%;min-height:72px;box-sizing:border-box;font-size:1.12rem;font-weight:800;border:2px solid #795232;white-space:normal;touch-action:manipulation}.stream-picked-name{font-size:.93rem;font-weight:400;overflow-wrap:anywhere}.stream-choice[data-selected=true] input[type=radio]{opacity:1}.stream-choice[data-locked=true]{cursor:default}.stream-manage button{min-height:48px;font-weight:700}.stream-member-card .stream-file-label[hidden]{display:none!important}
 .stream-duration-meta{margin:0;padding:8px 10px;border-radius:8px;background:#eef6ef;border:1px solid #b8d8bd;color:#184f30;font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
-.stream-trim-box{display:grid;gap:10px;padding:12px;border:1px solid #cdb784;border-radius:10px;background:#fffaf0}
-.stream-trim-summary{margin:0;font-weight:700;color:#4d3324;line-height:1.5;overflow-wrap:anywhere}
-.stream-trim-range{width:100%;min-height:36px;margin:2px 0;accent-color:#7c582b;cursor:pointer;touch-action:manipulation}
+.stream-trim-box{display:grid;gap:10px;padding:14px;border:2px solid #c39a54;border-radius:12px;background:#fffaf0}
+.stream-trim-guide{margin:0;font-size:.92rem;color:#5e432c;line-height:1.5}
+.stream-trim-summary{margin:0;font-weight:750;color:#4d3324;line-height:1.5;overflow-wrap:anywhere}
+.stream-trim-track{position:relative;height:36px;border-radius:10px;background:#e4ddd2;border:1px solid #cbbca5;overflow:hidden}
+.stream-trim-window{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#76391e;color:#ffefb8;font-size:.78rem;font-weight:750;border-left:3px solid #f4c66a;border-right:3px solid #f4c66a;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+.stream-trim-range{width:100%;min-height:36px;margin:2px 0;accent-color:#76391e;cursor:pointer;touch-action:manipulation}
 .stream-trim-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
 .stream-trim-controls label{display:grid;gap:4px;min-width:0}
 .stream-trim-step{min-width:64px;min-height:48px;font-weight:700}

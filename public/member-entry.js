@@ -246,7 +246,42 @@ function showEntryStage(index,focus=false,part='profile',fromReview=false){
 
 const firstInvalid=fields=>[...fields].find(field=>field.willValidate&&!field.validity.valid);
 
+const validationCopy={
+ zh:{missing:'請先完成這個必填欄位：',pending:'影片尚未完成上傳或確認，請先完成下方影片處理再按「下一步」。',check:'請先勾選這個必要確認項目：'},
+ en:{missing:'Please complete this required field first: ',pending:'Your video is still uploading or waiting for confirmation. Please finish it below before continuing.',check:'Please check this required confirmation first: '},
+ ne:{missing:'कृपया पहिले यो अनिवार्य विवरण भर्नुहोस्: ',pending:'भिडियो अपलोड वा पुष्टि पूरा भएको छैन। अगाडि बढ्नुअघि तलको भिडियो पूरा गर्नुहोस्।',check:'कृपया पहिले यो अनिवार्य पुष्टि चिन्ह लगाउनुहोस्: '}
+};
+const validationAlert=make('p','');
+validationAlert.className='entry-validation-alert full';
+validationAlert.setAttribute('role','alert');
+validationAlert.hidden=true;
+let highlightedField=null;
+function clearValidationAlert(){
+ validationAlert.hidden=true;
+ validationAlert.textContent='';
+ if(highlightedField){highlightedField.classList.remove('entry-field-invalid');highlightedField=null;}
+}
+function showValidationAlert(panel,message){
+ const actions=panel?.querySelector('.entry-stage-actions');
+ if(actions)actions.before(validationAlert);
+ else panel?.append(validationAlert);
+ validationAlert.textContent=message;
+ validationAlert.hidden=false;
+}
+function describeField(field){
+ const work=field.closest('.demo-work-card');
+ const prefix=work?'Demo '+work.dataset.workPosition+' · ':'';
+ const label=field.closest('label')?.querySelector('span')?.textContent?.replace(/\s*\*$/,'').trim()
+  ||field.closest('label')?.textContent?.replace(/\s*\*$/,'').trim()
+  ||field.getAttribute('aria-label')
+  ||field.name;
+ return prefix+label;
+}
+form.addEventListener('input',clearValidationAlert);
+form.addEventListener('change',clearValidationAlert);
+
 function reportEntryField(field){
+ clearValidationAlert();
  const panel=field.closest('[data-entry-stage]');
  if(compact.matches&&panel===panels[0])showEntryStage(0,false,field.closest('[data-region-field]')?'region':'profile');
  else if(panel?.hidden)showEntryStage(Number(panel.dataset.entryStage));
@@ -254,13 +289,26 @@ function reportEntryField(field){
  for(let node=field.parentElement;node&&node!==panel&&node!==form;node=node.parentElement){
   if(node.tagName==='DETAILS')node.open=true;
  }
- field.reportValidity();
+ const t=validationCopy[workLang()];
+ const msg=(field.type==='checkbox'?t.check:t.missing)+describeField(field)+(field.validationMessage&&field.type==='file'?'（'+field.validationMessage+'）':'');
+ showValidationAlert(panel||panels[current],msg);
+ highlightedField=field.type==='file'?(field.closest('.stream-member-card')||field):field;
+ highlightedField.classList.add('entry-field-invalid');
+ highlightedField.scrollIntoView({behavior:'smooth',block:'center'});
+ if(field.type!=='file')field.reportValidity();
 }
 
 function advanceEntryStage(){
+ clearValidationAlert();
  if(current===1&&form.dataset.streamPending==='true'){
   const active=[...panels[current].querySelectorAll('.stream-member-card:not([hidden])')].find(c=>!c.closest('fieldset')?.hidden&&c.querySelector('.stream-member-content:not([hidden])')&&c.querySelector('[role="status"]')?.dataset.state!=='ready');
-  if(active){openWork(active.closest('.demo-work-card'));active.scrollIntoView({block:'center'});active.querySelector('button:not(:disabled)')?.focus();return;}
+  if(active){
+   openWork(active.closest('.demo-work-card'));
+   showValidationAlert(panels[current],validationCopy[workLang()].pending);
+   active.scrollIntoView({block:'center'});
+   active.querySelector('button:not(:disabled)')?.focus();
+   return;
+  }
  }
  const profile=splitRegion()&&current===0&&form.dataset.part==='profile';
  const fields=[...panels[current].querySelectorAll('input,select,textarea')];
