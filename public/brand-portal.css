@@ -1789,7 +1789,7 @@ body[data-ghv-official-mode="true"] .test-site-banner{display:none!important}
  body[data-page=portal] .ghp-home-atmosphere .ghp-home-header {
   padding-block:6px;gap:4px;grid-template-columns:1fr auto;align-items:center
  }
- body[data-page=portal] .ghp-home-header .ghp-home-logo {width:min(36vw,154px);justify-self:start;margin:0}
+ body[data-page=portal] .ghp-home-header .ghp-home-logo {width:clamp(132px,38vw,154px);justify-self:start;margin:0}
  body[data-page=portal] .ghp-home-header .locale {grid-column:2;grid-row:1}
  body[data-page=portal] .ghp-home-header .portal-top-nav {grid-column:1/-1}
  .phone-event {display:flex;flex-direction:column;text-align:center;background:#fbf6ec;padding:12px max(14px,calc(50% - 255px)) 24px;color:#522919}
