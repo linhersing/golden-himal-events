@@ -33,7 +33,7 @@ async function verify() {
     assert(page.includes('contest-mobile.css')&&page.includes('contest-mobile.js'),'Waiting for mobile pages');
   for(const file of ['contest-mobile.css','contest-mobile.js','member-entry.js','member-draft.js','brand-portal.css','brand-portal.js']){
     const asset=await read('/'+file);
-    assert(asset===await read('public/'+file,'utf8'),'Waiting for '+file);
+    assert(asset===await readFile('public/'+file,'utf8'),'Waiting for '+file);
   }
   console.log('Official mobile assets match the release');
 }
