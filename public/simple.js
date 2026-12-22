@@ -2116,11 +2116,19 @@ async function renderOrganizer(){
   const breadcrumb=$('organizer-entry-step');
   breadcrumb.textContent=sw('報名編號')+' '+staffShortId(entry);breadcrumb.title=entry.id;
   back.hidden=false;
+   const profileCache=showRecord.profileCache||(showRecord.profileCache=new Map());
    function renderProfileInto(target){
     fields(target,[['演出名稱',entry.stage_name],['報名編號',entry.id],['比賽梯次',entry.round_code],['比賽組別',staffGroup(entry)],['地區',entry.province]]);
     const photos=node('div');target.append(photos);
+    const cached=profileCache.get(entry.id);
+    if(cached){
+     const gallery=profileGallery(cached);
+     if(gallery)photos.append(gallery);
+     return;
+    }
     loadSection(photos,'organizer-queue?'+new URLSearchParams({view:'profile',id:entry.id}),data=>{
      if(data.profile?.id!==entry.id)return;
+     profileCache.set(entry.id,data.profile);
      const gallery=profileGallery(data.profile);
      if(gallery)photos.append(gallery);
     });
