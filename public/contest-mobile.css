@@ -1,0 +1,65 @@
+.contest-dock,.entry-region-tab,.mobile-review,.entry-counter {display:none}
+@media(max-width:650px){
+  html {scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  body[data-page] {padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .contest-dock {
+    position:fixed; inset:auto 0 0; z-index:30; display:flex;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    background:white; box-shadow:0 -4px 18px #52322012; border-top:1px solid #eadfcf;
+  }
+  .contest-dock a {
+    display:flex; flex:1; min-width:0; min-height:48px; flex-direction:column;
+    align-items:center; justify-content:center; gap:4px; color:#69554a;
+    text-align:center; font-size:13px; line-height:1.35; font-weight:600; overflow-wrap:anywhere;
+  }
+  .contest-dock a[aria-current]{color:#713b24;font-weight:850;background:#faf1e3;border-radius:14px}
+  .contest-dock svg {width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .contest-dock a:nth-child(3) svg {
+    margin-top:-19px;width:46px;height:46px;padding:11px;background:#713b24;
+    border-radius:50%;color:#ffe1a0;box-shadow:0 0 0 4px white;
+  }
+  body:has(dialog[open]) .contest-dock,
+  body:has(#member-panel:not([hidden]) #application-details:not([hidden])) .contest-dock,
+  body:has(input:focus,textarea:focus) .contest-dock {display:none}
+  /* Keep the approved artwork and credits. Put entry before the longer introduction. */
+  body[data-page=home] .front-hero .front-copy {display:flex;flex-direction:column;align-items:stretch}
+  .front-copy :is(.mission-intro,.voice-talent-lead) {order:2}
+  body[data-page=home] .front-copy .front-actions {margin-top:10px}
+  body[data-page=home] .front-copy .voice-hero-prizes {width:100%}
+  body[data-page=home] .front-copy h1 {font-size:clamp(22px,6vw,28px);margin-block:6px}
+  body[data-page=home] .front-copy .overline {margin-block:4px}
+  body[data-page=home] .front-hero.wrap {padding-top:12px}
+  #application-form .entry-stage-actions:not([hidden]) {
+    position:sticky;bottom:0;align-self:end;z-index:5;background:#fffdf9;
+    padding:10px 4px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #dfceba;
+  }
+  #application-form .entry-stage-actions .btn {flex:1;min-width:0;min-height:50px;white-space:normal}
+  #application-form .entry-stage-actions .btn-primary {flex-grow:2}
+  #application-form[data-split-region][data-part=profile] [data-region-field],
+  #application-form[data-split-region][data-part=region] [data-profile-field] {display:none}
+  #application-form .entry-region-tab {display:block}
+  #application-form[data-split-region] .entry-steps {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #application-form .entry-steps button {padding:6px 2px;font-size:14px;overflow-wrap:anywhere}
+  .entry-counter {display:block;font-size:14px;color:#744528;margin-bottom:7px}
+  .entry-counter progress {width:100%;display:block;accent-color:#875230;height:9px}
+  .mobile-review {display:grid;gap:12px;min-width:0}
+  .mobile-review section {padding:14px;border:1px solid #e6d7c3;background:white;border-radius:16px;overflow-wrap:anywhere;min-width:0}
+  .mobile-review h4 {margin:0;display:flex;align-items:center;justify-content:space-between;font-size:18px}
+  .mobile-review button {min-height:44px;color:#713b24;background:#faf1e3;border:0;border-radius:10px;padding:6px 12px}
+  .mobile-review dl {margin:0}
+  .mobile-review dt {color:#745843;font-size:14px;margin-top:10px}
+  .mobile-review dd {margin:0;white-space:pre-wrap}
+}
+#application-form .entry-region-tab[hidden]{display:none}
+@media(max-width:650px){
+  html {scroll-behavior:auto}
+  body[data-page=member] .steps,
+  #application-form .entry-stage-actions button[hidden]{display:none!important}
+  body[data-page=member] .entry-counter {font-weight:700}
+  #application-form .entry-stage-actions .btn-soft {flex:1 1 30%}
+  #application-form .entry-stage-actions .btn-primary {flex:2 1 55%}
+  #application-form .entry-stage-actions button{padding-inline:8px}
+  #application-form .entry-stage-actions .field-hint {margin:0}
+  .mobile-review dd button {margin-top:8px}
+}
+.entry-return[hidden]{display:none!important}
