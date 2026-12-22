@@ -2116,145 +2116,176 @@ async function renderOrganizer(){
   const breadcrumb=$('organizer-entry-step');
   breadcrumb.textContent=sw('報名編號')+' '+staffShortId(entry);breadcrumb.title=entry.id;
   back.hidden=false;
-  if(step==='overview'){
-   const menu=node('nav',undefined,'organizer-record-menu');menu.setAttribute('aria-label',sw('選手總覽'));
-   menu.append(
-    staffStep(sw('歌曲與影片'),works.length+' '+sw('首作品'),()=>nav.go('songs')),
-    staffStep(sw('基本資料與照片'),null,()=>nav.go('profile')),
-    staffStep(sw('受控報名聯絡資料'),null,()=>nav.go('contact')),
-    staffStep(sw('報名審核與補件'),sw(organizerState(entry)),()=>nav.go('review'))
-   );
-   panel.append(menu);return;
-  }
-  if(step==='songs'){
-   const menu=node('div',undefined,'organizer-record-menu');
-   works.forEach((work,index)=>{
-    const button=staffStep((index+1)+' / '+works.length+' · '+work.song_title,null,()=>nav.go('song',index));
-    button.dataset.songPosition=String(work.position||index+1);menu.append(button);
-   });
-   panel.append(menu);
-   const dt=streamDiagCopy();
-   const box=node('details',null,'stream-entry-uploads');
-   const sum=node('summary',dt.entryUploadsTitle);
-   const body=node('div',null,'stream-diag-rows');
-   box.append(sum,body);
-   let loaded=false;
-   const actorId=account?.id;
-   const alive=()=>role==='organizer'&&account?.id===actorId;
-   box.ontoggle=()=>{
-    if(!box.open||loaded||!alive())return;
-    loaded=true;
-    const t=streamDiagCopy();
-    body.replaceChildren(node('p','…','minor'));
-    api('organizer-stream-diagnostics?'+new URLSearchParams({applicationId:entry.id,scope:'all',limit:'10'}).toString()).then(v=>{
-     if(!box.isConnected||!alive())return;
-     const items=v.items||[];
-     if(!items.length){body.replaceChildren(node('p',t.entryUploadsEmpty,'minor'));return;}
-     body.replaceChildren(...items.map(item=>renderStreamVideoRow(item,t,alive)));
-    }).catch(()=>{
-     if(box.isConnected&&alive()){loaded=false;body.replaceChildren(node('p',t.error,'minor'));}
+   const profileCache=showRecord.profileCache||(showRecord.profileCache=new Map());
+   function renderProfileInto(target){
+    fields(target,[['演出名稱',entry.stage_name],['報名編號',entry.id],['比賽梯次',entry.round_code],['比賽組別',staffGroup(entry)],['地區',entry.province]]);
+    const photos=node('div');target.append(photos);
+    const cached=profileCache.get(entry.id);
+    if(cached){
+     const gallery=profileGallery(cached);
+     if(gallery)photos.append(gallery);
+     return;
+    }
+    loadSection(photos,'organizer-queue?'+new URLSearchParams({view:'profile',id:entry.id}),data=>{
+     if(data.profile?.id!==entry.id)return;
+     profileCache.set(entry.id,data.profile);
+     const gallery=profileGallery(data.profile);
+     if(gallery)photos.append(gallery);
     });
-   };
-   panel.append(box);
-   return;
-  }
-  if(step==='song'){
-   const work=works[route.detail];
-   if(work)staffSong(panel,work,route.detail+1,works.length);
-   return;
-  }
-  if(step==='profile'){
-   fields(panel,[['演出名稱',entry.stage_name],['報名編號',entry.id],['比賽梯次',entry.round_code],['比賽組別',staffGroup(entry)],['地區',entry.province]]);
-   const photos=node('div');panel.append(photos);
-   loadSection(photos,'organizer-queue?'+new URLSearchParams({view:'profile',id:entry.id}),data=>{
-    if(data.profile?.id!==entry.id)return;
-    const gallery=profileGallery(data.profile);
-    if(gallery)photos.append(gallery);
-   });
-   return;
-  }
-  if(step==='contact'){
-   const menu=node('div',undefined,'organizer-record-menu');
-   for(const [key,[label]] of Object.entries(contactViews))menu.append(staffStep(sw(label),null,()=>nav.go('contact-group',key)));
-   panel.append(menu);return;
-  }
-  if(step==='contact-group'){
-   const group=contactViews[route.detail];
-   if(!group)return;
-   const privatePanel=node('div');privatePanel.dataset.staffContact='';panel.append(privatePanel);
-   loadSection(privatePanel,'organizer-contact?'+new URLSearchParams({id:entry.id,section:route.detail}),data=>{
-    if(data.section!==route.detail||!data.contact)return;
-    const values=Object.entries(group[1]).map(([key,label])=>[label,data.contact[key]]);
-    fields(privatePanel,values);
-   });
-   return;
-  }
-  if(step==='review'){
-   const supplement=entry.video_supplement_state;
-   const reviewState=organizerState(entry);
-   const mailCopy={queued:'通知信已排入寄送，稍後會處理。',accepted:'寄信服務已受理通知信。',unavailable:'無法以 Email 通知，請另外聯絡選手。',failed:'寄信失敗，請另外聯絡選手。',expired:'補件期限已過，未寄送通知信。'};
-   const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state],['未通過 Email',entry.rejection_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
-   fields(panel,[['報名狀態',sw(reviewState)],...mailStatus]);
-   if(entry.status==='rejected')return;
-   if(['pending','expired'].includes(supplement)){
-    if(Number(entry.video_supplement_deadline)>0)fields(panel,[['補件截止時間',supplementDeadline(entry)]]);
-    panel.append(node('p',sw(supplement==='expired'?'48 小時補件期限已過，系統禁止直接核准。請由主辦確認逾期處理方式。':'已開放 48 小時補件，選手送出補件後才可核准。'),'notice'));
-   }else if(supplement==='submitted')panel.append(node('p',sw('選手已送出補件，請核對作品及資料後核准。'),'notice'));
-   else if(entry.approval_state==='pending')panel.append(node('p',sw('資料無誤可直接核准；如需修正，再開放 48 小時補件。'),'minor'));
-   else if(entry.approval_state!=='approved')panel.append(node('p',sw('目前未取得核准狀態，請重新整理或聯絡管理員確認。'),'notice'));
-   const actions=node('div',undefined,'organizer-roster-actions');
-   async function refresh(message,notice){
-    const fullRoster=overview?.total>batchSize;
-    const fresh=await api(queuePath('',0)+(fullRoster?'&id='+encodeURIComponent(entry.id):''));
-    const current=fresh.applications?.find(item=>item.id===entry.id);
-    if(!account||role!=='organizer'||staffRoute!==nav)return;
-    if(!current)throw Error('approval_readback_failed');
-    if(message==='已核准測試報名。'&&current.approval_state!=='approved')throw Error('approval_readback_failed');
-    if(message==='已開放補正。'&&current.video_supplement_state!=='pending')throw Error('approval_readback_failed');
-    if(message==='已標記為未通過。'&&current.status!=='rejected')throw Error('approval_readback_failed');
-    if(fullRoster){if(!await loadBatch(batchFilter,batchOffset))return;reviewReadback=current}
-    else{overview=fresh.overview;Object.assign(entry,current)}
-    paint();
-    if(nav.state()?.id===entry.id)nav.display({focus:false});
-    status([sw(message),mailCopy[notice]?sw(mailCopy[notice]):''].filter(Boolean).join(' '));
    }
-   if(entry.approval_state==='pending'&&entry.video_supplement_available){
-    actions.append(staffButton(sw('開放 48 小時補件'),'btn btn-soft',()=>{
-     if(!confirm(sw('要開放補件嗎？期限從確認時起算 48 小時。')))return;
-     run(async()=>{
-      const result=await api('request-video-supplement',{application_id:entry.id});
-      await refresh('已開放補正。',result.email_notification);
+   function renderReviewInto(target){
+    const supplement=entry.video_supplement_state;
+    const reviewState=organizerState(entry);
+    const mailCopy={queued:'通知信已排入寄送，稍後會處理。',accepted:'寄信服務已受理通知信。',unavailable:'無法以 Email 通知，請另外聯絡選手。',failed:'寄信失敗，請另外聯絡選手。',expired:'補件期限已過，未寄送通知信。'};
+    const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state],['未通過 Email',entry.rejection_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
+    fields(target,[['報名狀態',sw(reviewState)],...mailStatus]);
+    if(entry.status==='rejected')return;
+    if(['pending','expired'].includes(supplement)){
+     if(Number(entry.video_supplement_deadline)>0)fields(target,[['補件截止時間',supplementDeadline(entry)]]);
+     target.append(node('p',sw(supplement==='expired'?'48 小時補件期限已過，系統禁止直接核准。請由主辦確認逾期處理方式。':'已開放 48 小時補件，選手送出補件後才可核准。'),'notice'));
+    }else if(supplement==='submitted')target.append(node('p',sw('選手已送出補件，請核對作品及資料後核准。'),'notice'));
+    else if(entry.approval_state==='pending')target.append(node('p',sw('資料無誤可直接核准；如需修正，再開放 48 小時補件。'),'minor'));
+    else if(entry.approval_state!=='approved')target.append(node('p',sw('目前未取得核准狀態，請重新整理或聯絡管理員確認。'),'notice'));
+    const actions=node('div',undefined,'organizer-roster-actions');
+    async function refresh(message,notice){
+     const fullRoster=overview?.total>batchSize;
+     const fresh=await api(queuePath('',0)+(fullRoster?'&id='+encodeURIComponent(entry.id):''));
+     const current=fresh.applications?.find(item=>item.id===entry.id);
+     if(!account||role!=='organizer'||staffRoute!==nav)return;
+     if(!current)throw Error('approval_readback_failed');
+     if(message==='已核准測試報名。'&&current.approval_state!=='approved')throw Error('approval_readback_failed');
+     if(message==='已開放補正。'&&current.video_supplement_state!=='pending')throw Error('approval_readback_failed');
+     if(message==='已標記為未通過。'&&current.status!=='rejected')throw Error('approval_readback_failed');
+     if(fullRoster){if(!await loadBatch(batchFilter,batchOffset))return;reviewReadback=current}
+     else{overview=fresh.overview;Object.assign(entry,current)}
+     paint();
+     if(nav.state()?.id===entry.id)nav.display({focus:false});
+     status([sw(message),mailCopy[notice]?sw(mailCopy[notice]):''].filter(Boolean).join(' '));
+    }
+    if(entry.approval_state==='pending'&&entry.video_supplement_available){
+     actions.append(staffButton(sw('開放 48 小時補件'),'btn btn-soft',()=>{
+      if(!confirm(sw('要開放補件嗎？期限從確認時起算 48 小時。')))return;
+      run(async()=>{
+       const result=await api('request-video-supplement',{application_id:entry.id});
+       await refresh('已開放補正。',result.email_notification);
+      });
+     }));
+    }
+    if(entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
+     actions.append(staffButton(sw('核准測試報名'),'btn btn-primary',()=>{
+      if(!confirm(sw('核准這筆測試報名？')))return;
+      run(async()=>{
+       const result=await api('approve-test-application',{application_id:entry.id});
+       if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
+       await refresh('已核准測試報名。',result.email_notification);
+      });
+     }));
+    }
+    if(entry.test_rejection_available===1){
+     actions.append(staffButton(sw('標記未通過'),'btn btn-soft',()=>{
+      if(!confirm(sw('將這筆測試報名標記為未通過，並排入 Email 通知？')))return;
+      run(async()=>{
+       try{
+        const result=await api('reject-test-application',{application_id:entry.id,expected_updated_at:entry.review_updated_at});
+        if(result.application_id!==entry.id||result.status!=='rejected'||result.testOnly!==true)throw Error('approval_readback_failed');
+        await refresh('已標記為未通過。',result.email_notification);
+       }catch(error){
+        if(error.message!=='test_rejection_not_allowed')throw error;
+        await refresh('報名已變更或目前不可標記為未通過，請核對最新狀態。');
+       }
+      });
+     }));
+    }
+    target.append(actions);
+   }
+   if(step==='overview'){
+    const menu=node('nav',undefined,'organizer-record-menu organizer-quick-nav');menu.setAttribute('aria-label',sw('選手總覽'));
+    menu.append(
+     staffStep(sw('歌曲與影片'),works.length+' '+sw('首作品'),()=>nav.go('songs')),
+     staffStep(sw('基本資料與照片'),null,()=>nav.go('profile')),
+     staffStep(sw('受控報名聯絡資料'),null,()=>nav.go('contact')),
+     staffStep(sw('報名審核與補件'),sw(organizerState(entry)),()=>nav.go('review'))
+    );
+    panel.append(menu);
+    const full=node('div',undefined,'organizer-full-view');
+    const secSongs=node('section',undefined,'organizer-full-section');
+    secSongs.append(node('h4',sw('歌曲與影片')+'（'+works.length+' '+sw('首作品')+'）','organizer-full-heading'));
+    works.forEach((work,index)=>{
+     const item=node('div',undefined,'organizer-full-song-item');
+     staffSong(item,work,index+1,works.length);
+     secSongs.append(item);
+    });
+    const secProfile=node('section',undefined,'organizer-full-section');
+    secProfile.append(node('h4',sw('基本資料與照片'),'organizer-full-heading'));
+    renderProfileInto(secProfile);
+    const secReview=node('section',undefined,'organizer-full-section');
+    secReview.append(node('h4',sw('報名審核與補件'),'organizer-full-heading'));
+    renderReviewInto(secReview);
+    full.append(secSongs,secProfile,secReview);
+    panel.append(full);
+    return;
+   }
+   if(step==='songs'){
+    const menu=node('div',undefined,'organizer-record-menu');
+    works.forEach((work,index)=>{
+     const button=staffStep((index+1)+' / '+works.length+' · '+work.song_title,null,()=>nav.go('song',index));
+     button.dataset.songPosition=String(work.position||index+1);menu.append(button);
+    });
+    panel.append(menu);
+    const dt=streamDiagCopy();
+    const box=node('details',null,'stream-entry-uploads');
+    const sum=node('summary',dt.entryUploadsTitle);
+    const body=node('div',null,'stream-diag-rows');
+    box.append(sum,body);
+    let loaded=false;
+    const actorId=account?.id;
+    const alive=()=>role==='organizer'&&account?.id===actorId;
+    box.ontoggle=()=>{
+     if(!box.open||loaded||!alive())return;
+     loaded=true;
+     const t=streamDiagCopy();
+     body.replaceChildren(node('p','…','minor'));
+     api('organizer-stream-diagnostics?'+new URLSearchParams({applicationId:entry.id,scope:'all',limit:'10'}).toString()).then(v=>{
+      if(!box.isConnected||!alive())return;
+      const items=v.items||[];
+      if(!items.length){body.replaceChildren(node('p',t.entryUploadsEmpty,'minor'));return;}
+      body.replaceChildren(...items.map(item=>renderStreamVideoRow(item,t,alive)));
+     }).catch(()=>{
+      if(box.isConnected&&alive()){loaded=false;body.replaceChildren(node('p',t.error,'minor'));}
      });
-    }));
+    };
+    panel.append(box);
+    return;
    }
-   if(entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
-    actions.append(staffButton(sw('核准測試報名'),'btn btn-primary',()=>{
-     if(!confirm(sw('核准這筆測試報名？')))return;
-     run(async()=>{
-      const result=await api('approve-test-application',{application_id:entry.id});
-      if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
-      await refresh('已核准測試報名。',result.email_notification);
-     });
-    }));
+   if(step==='song'){
+    const work=works[route.detail];
+    if(work)staffSong(panel,work,route.detail+1,works.length);
+    return;
    }
-   if(entry.test_rejection_available===1){
-    actions.append(staffButton(sw('標記未通過'),'btn btn-soft',()=>{
-     if(!confirm(sw('將這筆測試報名標記為未通過，並排入 Email 通知？')))return;
-     run(async()=>{
-      try{
-       const result=await api('reject-test-application',{application_id:entry.id,expected_updated_at:entry.review_updated_at});
-       if(result.application_id!==entry.id||result.status!=='rejected'||result.testOnly!==true)throw Error('approval_readback_failed');
-       await refresh('已標記為未通過。',result.email_notification);
-      }catch(error){
-       if(error.message!=='test_rejection_not_allowed')throw error;
-       await refresh('報名已變更或目前不可標記為未通過，請核對最新狀態。');
-      }
-     });
-    }));
+   if(step==='profile'){
+    renderProfileInto(panel);
+    return;
    }
-   panel.append(actions);
+   if(step==='contact'){
+    const menu=node('div',undefined,'organizer-record-menu');
+    for(const [key,[label]] of Object.entries(contactViews))menu.append(staffStep(sw(label),null,()=>nav.go('contact-group',key)));
+    panel.append(menu);return;
+   }
+   if(step==='contact-group'){
+    const group=contactViews[route.detail];
+    if(!group)return;
+    const privatePanel=node('div');privatePanel.dataset.staffContact='';panel.append(privatePanel);
+    loadSection(privatePanel,'organizer-contact?'+new URLSearchParams({id:entry.id,section:route.detail}),data=>{
+     if(data.section!==route.detail||!data.contact)return;
+     const values=Object.entries(group[1]).map(([key,label])=>[label,data.contact[key]]);
+     fields(privatePanel,values);
+    });
+    return;
+   }
+   if(step==='review'){
+    renderReviewInto(panel);
+   }
   }
- }
  function entryRegionKey(entry){
   return entry?.competition_region==='A'?'A':entry?.competition_region==='B'?'B':'other';
  }

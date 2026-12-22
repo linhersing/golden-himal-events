@@ -1816,6 +1816,14 @@ body[data-page="back"] .organizer-dialog-intro{
  margin:0 0 14px;font-size:1rem;line-height:1.55;
 }
 body[data-page="back"] .organizer-record-menu{display:grid;gap:10px}
+@media (min-width:760px){
+ body[data-page="back"] .organizer-record-menu.organizer-quick-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ body[data-page="back"] .organizer-record-menu.organizer-quick-nav .organizer-step-button{min-height:54px;padding:10px 12px}
+}
+body[data-page="back"] .organizer-full-view{display:grid;gap:16px;margin-top:16px;min-width:0}
+body[data-page="back"] .organizer-full-section{border:1px solid #e4d6c2;border-radius:14px;background:#fffdf9;padding:14px 16px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+body[data-page="back"] .organizer-full-heading{margin:0;font-size:1.05rem;font-weight:800;color:#49352a;padding-bottom:8px;border-bottom:1px solid #efe4d4}
+body[data-page="back"] .organizer-full-song-item{border:1px solid #ece0ce;border-radius:10px;background:#ffffff;padding:12px;display:grid;gap:8px;min-width:0}
 body[data-page="back"] .organizer-step-button{
  appearance:none;border:1px solid #dac6aa;border-radius:12px;
  background:#fffefa;color:#49352a;
