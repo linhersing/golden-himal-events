@@ -100,9 +100,9 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     ne:'९० सेकेन्डको फ्रेम सार्न तलको स्लाइडर तान्नुहोस् (अगाडि र पछाडिको खैरो भाग काटिनेछ), अनि पुष्टि थिच्नुहोस्।'
    }[lang];
    trimSummary.textContent={
-    zh:`原片總長 ${formatClock(totalSec)}｜保留區間：${formatClock(start)} ～ ${formatClock(start+90)}（共 90 秒）`,
-    en:`Original ${formatClock(totalSec)} · Kept window: ${formatClock(start)} – ${formatClock(start+90)} (90s)`,
-    ne:`मूल भिडियो ${formatClock(totalSec)} · राखिने भाग: ${formatClock(start)} – ${formatClock(start+90)} (९० सेकेन्ड)`
+    zh:`原片總長 ${totalSec} 秒（${formatClock(totalSec)}）｜將保留 ${formatClock(start)} ～ ${formatClock(start+90)}（90 秒）`,
+    en:`Original ${totalSec}s (${formatClock(totalSec)}) · Selected excerpt: ${formatClock(start)} – ${formatClock(start+90)} (90s)`,
+    ne:`मूल भिडियो ${totalSec} सेकेन्ड (${formatClock(totalSec)}) · छानिएको अंश: ${formatClock(start)} – ${formatClock(start+90)} (९० सेकेन्ड)`
    }[lang];
    const leftPct=totalSec>0?(start/totalSec)*100:0;
    const widthPct=totalSec>0?Math.min(100-leftPct,(90/totalSec)*100):100;
