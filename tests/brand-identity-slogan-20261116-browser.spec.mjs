@@ -19,9 +19,12 @@ test('original Palace mark and slogan remain legible throughout visitor journey'
     const logoBox=await mark.boundingBox();
     const navBox=await page.locator('header .portal-top-nav').boundingBox();
     const languageBox=await page.locator('header .locale').boundingBox();
-    expect(logoBox?.width).toBeGreaterThanOrEqual(width<=370?220:width<=650?270:420);
+    expect(logoBox?.width).toBeGreaterThanOrEqual(width<=370?132:width<=650?140:420);
     expect(logoBox.y+logoBox.height).toBeLessThanOrEqual(navBox.y+1);
-    expect(logoBox.y+logoBox.height).toBeLessThanOrEqual(languageBox.y+1);
+    if(width<=650){
+     expect(logoBox.x+logoBox.width).toBeLessThanOrEqual(languageBox.x+1);
+     expect(languageBox.y+languageBox.height).toBeLessThanOrEqual(navBox.y+1);
+    }else expect(logoBox.y+logoBox.height).toBeLessThanOrEqual(languageBox.y+1);
    } else if(route!=='/backoffice.html'){
     const logo=page.locator('header .ghp-shared-logo');
     await expect(logo).toBeVisible();
@@ -201,7 +204,12 @@ test('homepage logo and hero form one smooth visual without a separate ribbon or
   await page.setViewportSize({width,height:850});
   await page.goto('/');
   const band=page.locator('.ghp-home-atmosphere');
-  const hero=page.locator('.portal-stage');
+  const hero=page.locator(width<=650?'.phone-event':'.portal-stage');
+  if(width<=650){
+   await expect(hero.locator('.phone-apply')).toBeInViewport({ratio:0.99});
+   const eventBox=await hero.boundingBox();
+   expect(eventBox.y+eventBox.height).toBeLessThanOrEqual((await page.locator('.portal-stage').boundingBox()).y+1);
+  }
   await expect(band).toHaveCount(1);
   await expect(page.locator('.ghp-brand-ribbon')).toHaveCount(0);
   await expect(band.locator('header.ghp-home-header .ghp-home-logo img')).toBeVisible();
@@ -217,7 +225,7 @@ test('homepage logo and hero form one smooth visual without a separate ribbon or
   expect(background.image).toContain('linear-gradient');
   expect(background.shadow).toBe('none');
   expect(background.border).toBe('0px');
-  const fade=await hero.locator('.portal-scene').evaluate(el=>getComputedStyle(el,'::after').backgroundImage);
+  const fade=await page.locator('.portal-stage .portal-scene').evaluate(el=>getComputedStyle(el,'::after').backgroundImage);
   expect(fade).toContain('linear-gradient');
   const bound=await band.boundingBox();
   const heroBound=await hero.boundingBox();
@@ -226,7 +234,7 @@ test('homepage logo and hero form one smooth visual without a separate ribbon or
  }
 });
 
-test('Palace logo and four-link navigation are horizontally centered on mobile and desktop',async({page})=>{
+test('Palace navigation stays centered and phone logo shares a row with language controls',async({page})=>{
  for(const width of [320,375,390,414,650,768,900,901,974,1280]){
   await page.setViewportSize({width,height:850});
   await page.goto('/');
@@ -235,7 +243,10 @@ test('Palace logo and four-link navigation are horizontally centered on mobile a
   const locale=await page.locator('.ghp-home-header .locale').boundingBox();
   for(const [label,rect] of [['logo',logo],['navigation',nav]]){
    expect(rect,label+' exists at '+width+'px').not.toBeNull();
-   expect(Math.abs(rect.x+rect.width/2-width/2),label+' centered at '+width+'px').toBeLessThanOrEqual(2);
+   if(label==='logo' && width<=650){
+    expect(Math.abs(rect.y+rect.height/2-locale.y-locale.height/2)).toBeLessThanOrEqual(2);
+    expect(rect.x+rect.width).toBeLessThanOrEqual(locale.x+1);
+   }else expect(Math.abs(rect.x+rect.width/2-width/2),label+' centered at '+width+'px').toBeLessThanOrEqual(2);
   }
   const sameRow=nav.y<locale.y+locale.height && locale.y<nav.y+nav.height;
   if(sameRow) expect(nav.x+nav.width, 'navigation does not overlap locale at '+width+'px').toBeLessThanOrEqual(locale.x+1);
