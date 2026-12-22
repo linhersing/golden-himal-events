@@ -35,10 +35,10 @@
   }
   #application-form .entry-stage-actions .btn {flex:1;min-width:0;min-height:50px;white-space:normal}
   #application-form .entry-stage-actions .btn-primary {flex-grow:2}
-  #application-form[data-part=profile] [data-region-field],
-  #application-form[data-part=region] [data-profile-field] {display:none}
+  #application-form[data-split-region][data-part=profile] [data-region-field],
+  #application-form[data-split-region][data-part=region] [data-profile-field] {display:none}
   #application-form .entry-region-tab {display:block}
-  #application-form .entry-steps {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #application-form[data-split-region] .entry-steps {grid-template-columns:repeat(4,minmax(0,1fr))}
   #application-form .entry-steps button {padding:6px 2px;font-size:14px;overflow-wrap:anywhere}
   .entry-counter {display:block;font-size:14px;color:#744528;margin-bottom:7px}
   .entry-counter progress {width:100%;display:block;accent-color:#875230;height:9px}

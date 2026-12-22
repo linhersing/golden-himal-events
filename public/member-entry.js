@@ -73,6 +73,8 @@ if(works.length){
 // Mobile separates the two halves of the existing basics stage without
 // changing field names, server flags, draft stage IDs or submit handlers.
 const compact=matchMedia('(max-width:650px)');
+const regionOptions=document.getElementById('frontline-test-fields');
+const splitRegion=()=>compact.matches&&!regionOptions.hidden;
 const regionTab=document.createElement('button');
 regionTab.type='button';
 regionTab.className='entry-region-tab';
@@ -193,7 +195,8 @@ async function attachPreview(container,url,work){
 
 function syncMobile(){
  const words=mobileLabels[workLang()];
- const region=compact.matches&&current===0&&form.dataset.part==='region';
+ form.toggleAttribute('data-split-region',splitRegion());
+ const region=splitRegion()&&current===0&&form.dataset.part==='region';
  regionTab.textContent=words[0];
  returnButton.hidden=!editing||!compact.matches;
  returnButton.textContent=words[3];
@@ -201,7 +204,7 @@ function syncMobile(){
  for(const next of form.querySelectorAll('[data-entry-next]'))next.hidden=editing&&compact.matches&&panels[current].contains(next);
  regionBack.textContent=words[2];
  regionBack.hidden=!region;
- regionTab.toggleAttribute('hidden',!compact.matches);
+ regionTab.hidden=!splitRegion();
  if(region)regionTab.setAttribute('aria-current','step');
  else regionTab.removeAttribute('aria-current');
  if(current===0){
@@ -209,15 +212,17 @@ function syncMobile(){
   else tabs[0].setAttribute('aria-current','step');
   panels[0].querySelector('.entry-stage-title').textContent=region?words[0]:tabs[0].textContent;
  }
- const step=current?current+3:region?3:2;
+ const total=splitRegion()?5:4;
+ const step=splitRegion()?(current?current+3:region?3:2):current+2;
  const progress=document.createElement('progress');
- progress.max=5;progress.value=step;
- counter.replaceChildren(step+' / 5',progress);
+ progress.max=total;progress.value=step;
+ counter.replaceChildren(step+' / '+total,progress);
  review.replaceChildren();
  if(compact.matches&&current===2)buildReview();
 }
 regionTab.onclick=()=>showEntryStage(0,true,'region');
 regionBack.onclick=()=>showEntryStage(0,true);
+new MutationObserver(syncMobile).observe(regionOptions,{attributes:true,attributeFilter:['hidden']});
 compact.addEventListener('change',syncMobile);
 window.addEventListener('ghv:languagechange',syncMobile);
 
@@ -257,7 +262,7 @@ function advanceEntryStage(){
   const active=[...panels[current].querySelectorAll('.stream-member-card:not([hidden])')].find(c=>!c.closest('fieldset')?.hidden&&c.querySelector('.stream-member-content:not([hidden])')&&c.querySelector('[role="status"]')?.dataset.state!=='ready');
   if(active){openWork(active.closest('.demo-work-card'));active.scrollIntoView({block:'center'});active.querySelector('button:not(:disabled)')?.focus();return;}
  }
- const profile=compact.matches&&current===0&&form.dataset.part==='profile';
+ const profile=splitRegion()&&current===0&&form.dataset.part==='profile';
  const fields=[...panels[current].querySelectorAll('input,select,textarea')];
  const invalid=firstInvalid(profile?fields.filter(f=>!f.closest('[data-region-field]')):fields);
  if(invalid)reportEntryField(invalid);
@@ -273,7 +278,7 @@ form.addEventListener('click',event=>{
  if(!button)return;
  if(button.hasAttribute('data-entry-go'))showEntryStage(Number(button.dataset.entryGo),true);
  else if(button.hasAttribute('data-entry-next'))advanceEntryStage();
- else if(button.hasAttribute('data-entry-back'))showEntryStage(current-1,true,current===1&&compact.matches?'region':'profile');
+ else if(button.hasAttribute('data-entry-back'))showEntryStage(current-1,true,current===1&&splitRegion()?'region':'profile');
 });
 
 form.addEventListener('keydown',event=>{
