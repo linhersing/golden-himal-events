@@ -2,10 +2,10 @@ name: Verify official contestant pages
 on:
   pull_request:
     branches: [codex/initial-site]
-    paths: ['public/contest-mobile.*', 'public/member-entry.js', '.github/workflows/contest-mobile-release.yml']
+    paths: ['scripts/contest-mobile-release.mjs', 'public/contest-mobile.*', 'public/member-entry.js', '.github/workflows/contest-mobile-release.yml']
   push:
     branches: [codex/initial-site]
-    paths: ['public/contest-mobile.*', 'public/member-entry.js', '.github/workflows/contest-mobile-release.yml']
+    paths: ['scripts/contest-mobile-release.mjs', 'public/contest-mobile.*', 'public/member-entry.js', '.github/workflows/contest-mobile-release.yml']
   workflow_dispatch:
 permissions:
   contents: read
