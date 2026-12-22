@@ -13,14 +13,21 @@ for(const {width,age} of [{width:390,age:true},{width:390,age:false},{width:1280
    await route.fulfill({status:response.status,body:await response.text(),contentType:'application/json'});
   });
   await page.goto('/member.html#register');
-  await expect(page.locator('#frontline-test-fields')).toBeVisible();
   const contact={full_name:'TEST Public Legal Name',contact_phone:'+977 9800000000',contact_email:'public@example.invalid',contact_handle:'TEST Contact',city:'TEST City',street_address:'TEST Tol',educational_background:'TEST Graduate',short_description:'TEST Description',musical_training:'TEST Training'};
-  for(const [key,value]of Object.entries(contact)){
+  const fillContact=async ([key,value])=>{
    const input=page.locator('#application-form [name='+key+']');
    await expect(input).toBeEnabled();await input.fill(value);
   }
+  const isAddress=([key])=>['city','street_address'].includes(key);
+  for(const pair of Object.entries(contact).filter(pair=>!isAddress(pair)))await fillContact(pair);
   const name=width===390?'測':'TEST Codex 1120',count=width===390?5:1;
   await page.locator('[name=stage_name]').fill(name);
+  if(width===390){
+   await page.locator('[data-entry-next]:visible').click();
+   await expect(page.locator('#application-form .entry-counter')).toHaveText('3 / 5');
+  }
+  await expect(page.locator('#frontline-test-fields')).toBeVisible();
+  for(const pair of Object.entries(contact).filter(isAddress))await fillContact(pair);
   await page.locator('[name=location_detail]').fill('TEST Municipality');
   if(age){
    const birth=page.locator('[name=birth_date]');

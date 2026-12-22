@@ -27,11 +27,19 @@ try{
   await page.goto(runtime.origin+'/member.html#register');
   const form=page.locator('#application-form');
   await expect(form).toBeVisible();
-  for(const key of MUSE_FIELDS){const input=form.locator('[name="'+key+'"]');await expect(input).toBeEnabled();await input.fill(contact[key]);await expect(input).toHaveValue(contact[key]);}
+  await form.locator('[name=stage_name]').fill('TEST Public Singer');
+  const fillContact=async key=>{const input=form.locator('[name="'+key+'"]');await expect(input).toBeEnabled();await input.fill(contact[key]);await expect(input).toHaveValue(contact[key]);};
+  const addressKeys=['city','street_address'];
+  for(const key of MUSE_FIELDS.filter(k=>!addressKeys.includes(k)))await fillContact(key);
+  if(device!=='desktop'){
+   await form.locator('[data-entry-next]:visible').click();
+   await expect(form.locator('.entry-counter')).toHaveText('3 / 5');
+  }
+  for(const key of addressKeys)await fillContact(key);
   await form.locator('[name=city]').scrollIntoViewIfNeeded();
   assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=1);
   await page.screenshot({path:join(evidence,'public-member-contact-'+device+'.png')});
-  for(const [key,value]of Object.entries({stage_name:'TEST Public Singer',affiliation:'TEST College',location_detail:'TEST District'}))await form.locator('[name='+key+']').fill(value);
+  for(const [key,value]of Object.entries({affiliation:'TEST College',location_detail:'TEST District'}))await form.locator('[name='+key+']').fill(value);
   await form.locator('[name=round_code]').selectOption('2027-01');
   await form.locator('[name=competition_region]').selectOption('A');
   await form.locator('[name=eligibility_basis]').selectOption('graduated');

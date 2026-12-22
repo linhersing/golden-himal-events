@@ -25,6 +25,7 @@ for(const language of languages)test('2027 eligibility, proof choices and form a
   await expect(page.locator('[data-l=ageNewsProof]')).toContainText(language.proof);
   await page.goto('/member.html#register');
   await expect(page.locator('html')).toHaveAttribute('lang',language.htmlLang);
+  await page.locator('.entry-steps .entry-region-tab').click();
   await expect(page.locator('[name=birth_date]')).toBeVisible();
   await expect(page.locator('#legacy-category-field')).toBeHidden();
   await expect(page.locator('#frontline-education-basis')).toBeHidden();
