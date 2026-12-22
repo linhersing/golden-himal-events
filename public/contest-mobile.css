@@ -1,5 +1,5 @@
 .contest-dock,.entry-region-tab,.mobile-review,.entry-counter {display:none}
-@media(max-width:650px){
+@media(max-width:650px), (pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1000px){
   html {scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   body[data-page] {padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .contest-dock {
@@ -51,7 +51,7 @@
   .mobile-review dd {margin:0;white-space:pre-wrap}
 }
 #application-form .entry-region-tab[hidden]{display:none}
-@media(max-width:650px){
+@media(max-width:650px), (pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1000px){
   html {scroll-behavior:auto}
   body[data-page=member] .steps,
   #application-form .entry-stage-actions button[hidden]{display:none!important}

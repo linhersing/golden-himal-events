@@ -32,3 +32,27 @@ test('contest entry is readable and opens the contest in each language', async (
     await expect(page).toHaveURL(/\/voice\.html/);
   }
 });
+
+test('phone homepage exposes contest navigation in both orientations', async ({browser}) => {
+  const page = await browser.newPage({hasTouch:true,isMobile:true,locale:'zh-TW'});
+  await page.goto('/');
+  const dock = page.locator('.contest-dock');
+  for (const [width,height] of [[320,568],[390,664],[844,390]]) {
+    await page.setViewportSize({width,height});
+    await expect(page.locator(".phone-apply")).toHaveAttribute("href","./member.html#register");
+    await expect(page.locator(".phone-awards")).toContainText("NPR");
+    if(width < height) await expect(page.locator(".phone-apply")).toBeInViewport({ratio:0.99});
+    await expect(dock).toBeInViewport({ratio:0.99});
+    await expect(dock.getByText('報名')).toBeVisible();
+    await dock.getByText('比賽').click({trial:true});
+  }
+  await dock.getByText('比賽').click();
+  await expect(dock.locator('[aria-current=page]')).toHaveText('首頁');
+  await page.setViewportSize({width:1366,height:900});
+  await expect(dock).toBeHidden();
+  await expect(page.locator(".phone-event")).toBeHidden();
+  await page.goto('/');
+  await expect(dock).toBeHidden();
+  await expect(page.locator(".phone-event")).toBeHidden();
+  await page.close();
+});
