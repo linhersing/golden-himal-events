@@ -18,5 +18,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm install --prefix /tmp/phone playwright@1.63.0
       - name: Check the official signup path without entering contestant data
         run: node scripts/contest-mobile-release.mjs
