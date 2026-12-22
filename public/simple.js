@@ -1632,7 +1632,7 @@ function showAdminRegistrations(enabled){
    await staffManageChanged?.();
    await search();
    staffManageNavigate?.({...row,...result.registration},true);
-   status(sw('已儲存')+' '+sw(registrationActions[action]));
+   status(sw('已更新')+' '+sw(registrationActions[action]));
   }catch(error){
    if(error.message==='admin_registration_conflict'||error.message==='admin_registration_protected')await search();
    throw error;
@@ -1677,7 +1677,10 @@ function showAdminRegistrations(enabled){
    for(const action of locked?base.filter(a=>a==='delete'||a==='restore'):base){
     const button=node('button',sw(registrationActions[action]),'btn btn-soft');button.type='button';
     button.onclick=()=>{
-     if(confirm(sw('確認這項操作？')+' '+sw(registrationActions[action])+(locked?'\n'+sw('此選手已有評分、晉級或自行棄權紀錄；仍會移到資源回收桶，可還原。'):'')))run(()=>mutate(row,action,locked?{force:true}:{}));
+     const lockNote=action==='restore'
+      ?'此選手已有評分、晉級或自行棄權紀錄；確認還原到主要名單？'
+      :'此選手已有評分、晉級或自行棄權紀錄；仍會移到資源回收桶，可還原。';
+     if(confirm(sw('確認這項操作？')+' '+sw(registrationActions[action])+(locked?'\n'+sw(lockNote):'')))run(()=>mutate(row,action,locked?{force:true}:{}));
     };
     side.append(button);
    }

@@ -42,8 +42,17 @@ const officialCopy={
   entryPeriodHelp:'正式收件期間為 2027 年 1 月 1 日至 1 月 31 日（尼泊爾時間）。',
   frontlineHeading:'2027 單一競賽組別｜參賽地區與資格',
   frontlineAgeNotice:'請填寫正確個人資料與出生日期，並選擇 A 區布德沃爾（Butwal）或 B 區婆羅多布爾（Bharatpur）。參賽者須年滿 18 歲，學歷不限；大學生與其他成年人同一競賽組別。',
-  demoMultiPending:'每人最多可提交 5 支 60–90 秒本人演唱 Demo，由評審逐支評選取最高分一支。',
+  demoMultiEnabled:'每人最多可提交 5 支 60–90 秒本人演唱 Demo，由評審逐支評選取最高分一支。',
+  demoMultiPending:'目前僅開放第 1 支 Demo 儲存；第 2–5 支多影片儲存暫未就緒，請先完成第 1 支影片報名。',
   demoFeeBoundary:'免報名費，每人最多可提交 5 支 60–90 秒演唱 Demo。',
+  locationDetailHelp:'請填寫居住、就學或工作所在地的縣與市鎮。',
+  proofSignupHelp:'依比賽辦法須備妥可證明年齡之有效身分證明文件。請勿透過公開影片連結分享敏感證件。',
+  invitedOnly:'請輸入您的 Email 接收 6 位數驗證碼登入並填寫正式報名表。',
+  musePending:'聯絡與個人簡介欄位暫未開放儲存，您仍可先完成下方報名表與 Demo 影片欄位。',
+  provincePending:'全尼泊爾七省報名欄位目前待啟用。',
+  privacy:'照片與證件上傳功能將依主辦方正式公告開放。',
+  adult:'我已年滿 18 歲。',
+  student:'我目前具有大學在學身分。',
   ageProofTypes:'身分核對可準備身分證、出生證明、學生證或工作證任一份；請勿將身分證件上傳至公開影片連結。',
   entryProofReminder:'請填寫真實聯絡資訊以便主辦方聯繫；請勿將身分證件上傳至公開連結。',
   proofUploadAction:'上傳資格證明文件',
@@ -75,8 +84,17 @@ const officialCopy={
   entryPeriodHelp:'Official audition submissions are open January 1–31, 2027 (Nepal time).',
   frontlineHeading:'2027 Single Division · Competition Area & Eligibility',
   frontlineAgeNotice:'Enter your accurate personal details and date of birth, and choose Area A (Butwal) or Area B (Bharatpur). Entrants must be 18 or older; no education requirement. University students and all other adults compete in one division.',
-  demoMultiPending:'Submit up to 5 singing Demo videos (60–90 seconds each); judges score each video and count your highest score.',
+  demoMultiEnabled:'Submit up to 5 singing Demo videos (60–90 seconds each); judges score each video and count your highest score.',
+  demoMultiPending:'Additional demo slots (Demo 2–5) are currently unavailable. Please submit Demo 1 first.',
   demoFeeBoundary:'Free to enter — up to 5 singing Demo videos (60–90 seconds each) per contestant.',
+  locationDetailHelp:'Enter the district and municipality where you live, study or work.',
+  proofSignupHelp:'Keep a valid age ID ready per competition rules. Never share sensitive identity documents on public links.',
+  invitedOnly:'Enter your email to receive a 6-digit verification code and complete your official entry.',
+  musePending:'Contact and background fields are temporarily unavailable for storage. You may continue with the application and Demo fields below.',
+  provincePending:'Nationwide province selection is awaiting activation.',
+  privacy:'Photo and ID document uploads will open as announced by the organizer.',
+  adult:'I confirm that I am at least 18 years old.',
+  student:'I am currently enrolled in a university.',
   ageProofTypes:'Prepare any valid age ID (national ID, birth certificate, student ID, or work ID). Never share identity documents on public links.',
   entryProofReminder:'Please enter accurate contact information so organizers can reach you. Do not share identity documents on public links.',
   proofUploadAction:'Upload eligibility ID',
@@ -108,8 +126,17 @@ const officialCopy={
   entryPeriodHelp:'आधिकारिक दर्ता अवधि २०२७ जनवरी १–३१ (नेपाल समय) हो।',
   frontlineHeading:'२०२७ एउटै वर्ग · प्रतियोगिता क्षेत्र र योग्यता',
   frontlineAgeNotice:'सही व्यक्तिगत विवरण र जन्म मिति भर्नुहोस् तथा क्षेत्र A बुटवल (Butwal) वा क्षेत्र B भरतपुर (Bharatpur) छान्नुहोस्। १८ वर्ष पूरा भएको हुनुपर्छ; शैक्षिक योग्यता अनिवार्य छैन। विश्वविद्यालयका विद्यार्थी र अन्य वयस्क सबै एउटै वर्गमा प्रतिस्पर्धा गर्छन्।',
-  demoMultiPending:'प्रति व्यक्ति ६०–९० सेकेन्डका बढीमा ५ गायन डेमो भिडियो पठाउन सकिन्छ; उच्चतम अङ्कको डेमो गणना हुन्छ।',
+  demoMultiEnabled:'प्रति व्यक्ति ६०–९० सेकेन्डका बढीमा ५ गायन डेमो भिडियो पठाउन सकिन्छ; उच्चतम अङ्कको डेमो गणना हुन्छ।',
+  demoMultiPending:'थप डेमो (डेमो २–५) भण्डारण हाल उपलब्ध छैन। कृपया पहिले डेमो १ बाट आवेदन पठाउनुहोस्।',
   demoFeeBoundary:'निःशुल्क दर्ता — प्रति व्यक्ति बढीमा ५ गायन डेमो भिडियो (६०–९० सेकेन्ड)।',
+  locationDetailHelp:'बसोबास, अध्ययन वा काम गर्ने जिल्ला र स्थानीय तह लेख्नुहोस्।',
+  proofSignupHelp:'नियमअनुसार उमेर प्रमाणित गर्ने मान्य परिचयपत्र तयार राख्नुहोस्। सार्वजनिक लिङ्कमा संवेदनशील कागजात नराख्नुहोस्।',
+  invitedOnly:'आधिकारिक आवेदन भर्न आफ्नो इमेलमा ६ अङ्कको कोड प्राप्त गरी लगइन गर्नुहोस्।',
+  musePending:'सम्पर्क र पृष्ठभूमि विवरण अहिले सुरक्षित गर्न मिल्दैन। तलको आवेदन र डेमो विवरण भर्न सक्नुहुन्छ।',
+  provincePending:'सबै प्रदेश छनोट सुविधा सक्रिय हुन बाँकी छ।',
+  privacy:'फोटो र परिचयपत्र अपलोड आयोजकको सूचनाअनुसार खुला हुनेछ।',
+  adult:'म १८ वर्ष वा सोभन्दा बढी उमेरको छु।',
+  student:'म हाल विश्वविद्यालयमा अध्ययनरत छु।',
   ageProofTypes:'उमेर प्रमाणित गर्ने मान्य परिचयपत्र (नागरिकता, जन्मदर्ता, विद्यार्थी वा कर्मचारी परिचयपत्र) तयार राख्नुहोस्; सार्वजनिक लिङ्कमा नराख्नुहोस्।',
   entryProofReminder:'आयोजकले सम्पर्क गर्न सक्ने सही विवरण भर्नुहोस्। सार्वजनिक लिङ्कमा परिचयपत्र नराख्नुहोस्।',
   proofUploadAction:'योग्यता प्रमाणपत्र अपलोड गर्नुहोस्',
@@ -217,6 +244,42 @@ function applyOfficialBranding(){
  });
  const manageNote=document.getElementById('member-manage-note');
  if(manageNote&&/測試|TEST/i.test(manageNote.textContent||'')){manageNote.textContent=oc.manageEmptyNote;}
+ const authIntro=document.getElementById('member-auth-intro');
+ if(authIntro&&/測試|TEST|परीक्षण/i.test(authIntro.textContent||'')){
+  authIntro.textContent={
+   zh:'請使用 Email 驗證登入，或使用帳號密碼登入開始正式報名。',
+   en:'Sign in with Email verification or username/password to submit your official entry.',
+   ne:'आधिकारिक आवेदनका लागि इमेल प्रमाणीकरण वा खाता लगइन प्रयोग गर्नुहोस्।'
+  }[l]||'Sign in with Email verification or username/password to submit your official entry.';
+ }
+ const legacySummary=document.getElementById('email-legacy-summary');
+ if(legacySummary&&/測試|TEST|परीक्षण/i.test(legacySummary.textContent||'')){
+  legacySummary.textContent={
+   zh:'使用 Email 驗證碼登入',
+   en:'Sign in with Email verification code',
+   ne:'इमेल प्रमाणीकरण कोडबाट लगइन'
+  }[l]||'Sign in with Email verification code';
+ }
+ if(document.body?.dataset.page==='portal'&&sc){
+  const phoneFacts=document.querySelector('.phone-event [data-p="phoneFacts"]');
+  const phoneApplyLabel=document.querySelector('.phone-event [data-p="phoneApply"]');
+  const phoneApplyLink=document.querySelector('.phone-event .phone-apply');
+  if(stageKey==='audition_open'){
+   if(phoneFacts)phoneFacts.textContent={
+    zh:'2027/1/1–1/31 正式報名中 · 免費 · 18+ 單一組別',
+    en:'Open Jan 1–31, 2027 · Free · Age 18+ · One division',
+    ne:'२०२७ जनवरी १–३१ दर्ता खुला · निःशुल्क · १८+ एक समूह'
+   }[l]||'Open Jan 1–31, 2027 · Free · Age 18+ · One division';
+  }else if(stageKey!=='pre_launch'){
+   if(phoneFacts)phoneFacts.textContent=sc.status;
+   if(phoneApplyLabel)phoneApplyLabel.textContent={
+    zh:'查看我的報名',
+    en:'My entry & status',
+    ne:'मेरो दर्ता हेर्नुहोस्'
+   }[l]||'My entry & status';
+   if(phoneApplyLink)phoneApplyLink.setAttribute('href','./member.html#login');
+  }
+ }
  const pwMap={intro:'pwIntro',create:'pwCreate',doCreate:'pwDoCreate',ready:'pwReady'};
  document.querySelectorAll('[data-pw]').forEach(el=>{
   const mapped=pwMap[el.dataset.pw];

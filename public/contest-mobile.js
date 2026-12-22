@@ -7,7 +7,7 @@
     ['./announcements.html', '公告', 'News', 'सूचना', 'M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21h4'],
     ['./member.html#login', '我的', 'My entry', 'मेरो', 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 6 0 0 1 16 0']
   ];
-  if (document.body.dataset.page === 'portal')
+  if (document.body.dataset.page === 'portal' || document.body.dataset.page === 'story')
     destinations[0].splice(1,3,'比賽','Contest','प्रतियोगिता');
   // The production host redirects HTML files to extensionless URLs.
   const pagePath = path => path.replace(/\.html$/, '');

@@ -49,7 +49,7 @@ const key='ghv_ui_language_v1',translations={
   "visionHeading": "正在實現的空間願景",
   "visionBody": "金色線條、挑高空間與庭園景觀，共同構成 Golden Himal 的建築風格。",
   "closingHeading": "在這裡，遇見新的故事。",
-  "closingText": "從婚宴與歡聚的空間，延伸到屬於青年歌聲的舞台。Golden Himal Voice 2027 邀請尼泊爾各地的歌唱愛好者一起參與。了解年度賽程與參賽方式，讓下一段故事從你的聲音開始；實體活動地點將另行公告。",
+  "closingText": "從婚宴與歡聚的空間，延伸到屬於所有好聲音的舞台。Golden Himal Voice 2027 邀請尼泊爾各地的歌唱愛好者一起參與。了解年度賽程與參賽方式，讓下一段故事從你的聲音開始；實體活動地點將另行公告。",
   "exploreVoice": "探索 Golden Himal Voice 2027",
   "galleryHall": "宴會廳的金色光影",
   "galleryLounge": "空中景觀餐廳",
@@ -137,7 +137,7 @@ const key='ghv_ui_language_v1',translations={
   "visionHeading": "A vision taking shape",
   "visionBody": "Golden details, spacious interiors and garden views shape the architectural character of Golden Himal.",
   "closingHeading": "The next chapter starts here.",
-  "closingText": "From weddings and gatherings to a stage for young voices, Golden Himal Voice 2027 welcomes singing enthusiasts from across Nepal. Explore the schedule and how to participate; physical event locations will be announced separately.",
+  "closingText": "From weddings and gatherings to a stage for every voice, Golden Himal Voice 2027 welcomes singing enthusiasts from across Nepal. Explore the schedule and how to participate; physical event locations will be announced separately.",
   "exploreVoice": "Explore Golden Himal Voice 2027",
   "galleryHall": "Golden details of the hall",
   "galleryLounge": "Sky lounge and scenic café",
@@ -225,7 +225,7 @@ const key='ghv_ui_language_v1',translations={
   "visionHeading": "विकास हुँदै गरेको परिकल्पना",
   "visionBody": "सुनौला बनावट, फराकिला भित्री स्थान र बगैँचाका दृश्यले Golden Himal को वास्तुकलालाई विशेष बनाउँछन्।",
   "closingHeading": "नयाँ कथाको सुरुवात यहीँबाट।",
-  "closingText": "विवाह र भेटघाटबाट युवा स्वरको मञ्चसम्म—Golden Himal Voice २०२७ ले नेपालभरका गायनप्रेमीलाई सहभागी हुन स्वागत गर्छ। तालिका र सहभागिता विवरण हेर्नुहोस्; प्रत्यक्ष कार्यक्रमको स्थान पछि आधिकारिक रूपमा घोषणा गरिनेछ।",
+  "closingText": "विवाह र भेटघाटबाट हरेक सुमधुर स्वरको मञ्चसम्म—Golden Himal Voice २०२७ ले नेपालभरका गायनप्रेमीलाई सहभागी हुन स्वागत गर्छ। तालिका र सहभागिता विवरण हेर्नुहोस्; प्रत्यक्ष कार्यक्रमको स्थान पछि आधिकारिक रूपमा घोषणा गरिनेछ।",
   "exploreVoice": "Golden Himal Voice २०२७ हेर्नुहोस्",
   "galleryHall": "भोज कक्षको सुनौलो दृश्य",
   "galleryLounge": "छतको मनोरम क्याफे",
@@ -356,7 +356,7 @@ function apply(){document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  if(next)next.setAttribute('aria-label',translations[lang].galleryNext);
  document.title=document.body.dataset.page==='story'?(lang==='zh'?'認識 Golden Himal｜Golden Himal Palace':lang==='ne'?'हाम्रो कथा | Golden Himal Palace':'Our Story | Golden Himal Palace'):'Golden Himal Palace | Chitwan, Nepal';
 }
-document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.lang;if(!Object.prototype.hasOwnProperty.call(translations,next))return;lang=next;try{sessionStorage.setItem('ghv_manual_language',lang);localStorage.setItem(key,lang)}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))}));
+document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.lang;if(!Object.prototype.hasOwnProperty.call(translations,next))return;lang=next;try{sessionStorage.setItem('ghv_manual_language',lang);localStorage.setItem(key,lang);const url=new URL(location.href);if(url.searchParams.has('lang')){url.searchParams.set('lang',lang);history.replaceState(history.state,'',url.href)}}catch{}apply();window.dispatchEvent(new CustomEvent('ghv:languagechange',{detail:{lang}}))}));
 // Mobile photo browsing must not depend on discovering a hidden swipe gesture.
 const gallery=document.getElementById('portal-photo-gallery');
 const previous=document.getElementById('portal-gallery-prev');

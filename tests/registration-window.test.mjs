@@ -114,3 +114,20 @@ test('official mode automatically tracks all 2027 V21 competition milestones in 
  assert.equal(testingState.competitionStage,'testing');
 });
 
+test('officialCopy separates demoMultiEnabled/demoMultiPending and staff-locale covers recycle/restore copy',()=>{
+ const ui=readFileSync(new URL('../public/registration-window-ui.js',import.meta.url),'utf8');
+ assert.equal((ui.match(/demoMultiEnabled:/g)||[]).length,3,'demoMultiEnabled in zh/en/ne');
+ assert.equal((ui.match(/demoMultiPending:/g)||[]).length,3,'demoMultiPending in zh/en/ne');
+ const staff=readFileSync(new URL('../public/staff-locale.js',import.meta.url),'utf8');
+ for(const key of [
+  '已更新',
+  '已有評分或晉級；仍可移到資源回收桶（可還原）',
+  '已有評分或晉級。內容已鎖定不可編輯，但仍可移到資源回收桶（可還原）。',
+  '此選手已有評分、晉級或自行棄權紀錄；仍會移到資源回收桶，可還原。',
+  '此選手已有評分、晉級或自行棄權紀錄；確認還原到主要名單？'
+ ]){
+  assert.ok(staff.includes(`"${key}":[`),'staff-locale missing '+key);
+ }
+});
+
+
