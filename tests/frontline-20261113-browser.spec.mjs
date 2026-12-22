@@ -303,8 +303,13 @@ test('Official 2027 launch mode hides TEST banners site-wide and shows official 
  await page.locator('.ghp-shared-locale [data-lang="zh"]').click();
  await expect(page.locator('#ghv-entry-window-title')).toHaveText('2027 年 1 月線上海選正式開放報名中');
  await expect(page.locator('#register')).toContainText('歡迎報名 Golden Himal Voice 2027');
+ await expect(page.locator('#demo-storage-notice')).toContainText('第 2–5 支多影片儲存暫未就緒');
+ await expect(page.locator('[data-l="locationDetailHelp"]')).not.toContainText('測試');
+ await expect(page.locator('#member-auth-intro')).not.toContainText(/測試|TEST/i);
  await page.locator('.ghp-shared-locale [data-lang="en"]').click();
  await expect(page.locator('#ghv-entry-window-title')).toHaveText('Official 2027 Audition Registration Is Open');
+ await expect(page.locator('#demo-storage-notice')).toContainText('currently unavailable');
+ await expect(page.locator('[data-l="locationDetailHelp"]')).not.toContainText(/sample data|testing/i);
  await page.locator('.ghp-shared-locale [data-lang="ne"]').click();
  await expect(page.locator('#ghv-entry-window-title')).toHaveText('२०२७ अनलाइन अडिसन दर्ता खुला छ');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -342,5 +347,13 @@ test('Official mode transitions automatically across competition milestones (e.g
  await expect(page.locator('#ghv-entry-window-title')).toContainText('季度總決賽盛典進行中');
  await page.locator('.ghp-shared-locale [data-lang="en"]').click();
  await expect(page.locator('#ghv-entry-window-title')).toContainText('Quarterly Grand Final Is Live');
+
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await page.locator('header [data-lang="zh"]').click();
+ await expect(page.locator('.phone-event [data-p="phoneFacts"]')).toContainText('季度總決賽盛典進行中');
+ await expect(page.locator('.phone-event .phone-apply')).toHaveAttribute('href','./member.html#login');
+ await page.locator('header [data-lang="en"]').click();
+ await expect(page.locator('.phone-event [data-p="phoneFacts"]')).toContainText('Quarterly Grand Final is live');
 });
 
