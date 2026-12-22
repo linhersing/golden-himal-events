@@ -78,7 +78,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const meter=el('div',null,'stream-meter');meter.append(progress,percent);const uploadHint=el('p',null,'stream-member-hint');uploadHint.hidden=true;
   const status=el('p',null,'stream-member-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const durationMeta=el('p',null,'stream-duration-meta');durationMeta.hidden=true;
-  const trimBox=el('div',null,'stream-trim-box'),trimSummary=el('p',null,'stream-trim-summary'),trimRange=el('input',null,'stream-trim-range'),trimControls=el('div',null,'stream-trim-controls'),trimMinus=el('button','-10s','btn btn-soft stream-trim-step'),trimPlus=el('button','+10s','btn btn-soft stream-trim-step'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimRange.type='range';trimRange.min='0';trimRange.max='0';trimRange.step='1';trimRange.value='0';trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimMinus.type=trimPlus.type=trimButton.type='button';trimLabel.append(trimText,trimStart);trimControls.append(trimMinus,trimLabel,trimPlus);trimBox.append(trimSummary,trimRange,trimControls,trimButton);trimBox.hidden=true;
+  const trimBox=el('div',null,'stream-trim-box'),trimGuide=el('p',null,'stream-trim-guide'),trimSummary=el('p',null,'stream-trim-summary'),trimTrack=el('div',null,'stream-trim-track'),trimWindow=el('div',null,'stream-trim-window'),trimRange=el('input',null,'stream-trim-range'),trimControls=el('div',null,'stream-trim-controls'),trimMinus=el('button','◀ -10s','btn btn-soft stream-trim-step'),trimPlus=el('button','+10s ▶','btn btn-soft stream-trim-step'),trimLabel=el('label'),trimText=el('span'),trimStart=el('input'),trimButton=el('button',null,'btn btn-primary');trimTrack.append(trimWindow);trimRange.type='range';trimRange.min='0';trimRange.max='0';trimRange.step='1';trimRange.value='0';trimStart.type='number';trimStart.min=0;trimStart.step=1;trimStart.value=0;trimMinus.type=trimPlus.type=trimButton.type='button';trimLabel.append(trimText,trimStart);trimControls.append(trimMinus,trimLabel,trimPlus);trimBox.append(trimGuide,trimSummary,trimTrack,trimRange,trimControls,trimButton);trimBox.hidden=true;
   const reviewBox=el('div',null,'stream-review'),reviewHint=el('p'),previewButton=el('button',null,'btn btn-soft'),frame=el('iframe');
   previewButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame);
   const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-primary'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft'),linkFallback=el('button',null,'btn btn-soft stream-link-fallback');replaceButton.type=deleteButton.type=reload.type=linkFallback.type='button';manage.append(replaceButton,deleteButton,reload,linkFallback);
@@ -89,16 +89,26 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   linkFallback.addEventListener('click',()=>{if(working||recovering||c.intent)return;c.pickSeq++;c.direct=false;c.failure=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.state='idle';repaint();url.focus()});
   function clampTrimStart(raw){const maxStart=Math.max(0,Math.floor(c.duration)-90);const num=Number.isFinite(Number(raw))?Math.floor(Number(raw)):0;return Math.min(maxStart,Math.max(0,num))}
   function updateTrimSummary(){
-   if(c.state!=='trim'||!(c.duration>90)){trimSummary.textContent='';return}
+   if(c.state!=='trim'||!(c.duration>90)){trimGuide.textContent='';trimSummary.textContent='';return}
    const maxStart=Math.max(0,Math.floor(c.duration)-90);
    const start=clampTrimStart(trimStart.value);
    const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
    const totalSec=Math.round(c.duration);
-   trimSummary.textContent={
-    zh:`原片總長 ${totalSec} 秒（${formatClock(totalSec)}）｜將保留 ${formatClock(start)} ～ ${formatClock(start+90)}（90 秒）`,
-    en:`Original ${totalSec}s (${formatClock(totalSec)}) · Selected excerpt: ${formatClock(start)} – ${formatClock(start+90)} (90s)`,
-    ne:`मूल भिडियो ${totalSec} सेकेन्ड (${formatClock(totalSec)}) · छानिएको अंश: ${formatClock(start)} – ${formatClock(start+90)} (९० सेकेन्ड)`
+   trimGuide.textContent={
+    zh:'拖曳下方滑桿移動「90 秒保留框」（前後灰色部分會自動裁掉），選好後按「確認保留 90 秒」即可。',
+    en:'Drag the slider to move the 90-second highlight frame (gray head & tail will be trimmed), then tap Confirm.',
+    ne:'९० सेकेन्डको फ्रेम सार्न तलको स्लाइडर तान्नुहोस् (अगाडि र पछाडिको खैरो भाग काटिनेछ), अनि पुष्टि थिच्नुहोस्।'
    }[lang];
+   trimSummary.textContent={
+    zh:`原片總長 ${formatClock(totalSec)}｜保留區間：${formatClock(start)} ～ ${formatClock(start+90)}（共 90 秒）`,
+    en:`Original ${formatClock(totalSec)} · Kept window: ${formatClock(start)} – ${formatClock(start+90)} (90s)`,
+    ne:`मूल भिडियो ${formatClock(totalSec)} · राखिने भाग: ${formatClock(start)} – ${formatClock(start+90)} (९० सेकेन्ड)`
+   }[lang];
+   const leftPct=totalSec>0?(start/totalSec)*100:0;
+   const widthPct=totalSec>0?Math.min(100-leftPct,(90/totalSec)*100):100;
+   trimWindow.style.left=leftPct.toFixed(2)+'%';
+   trimWindow.style.width=widthPct.toFixed(2)+'%';
+   trimWindow.textContent=`${formatClock(start)} – ${formatClock(start+90)}`;
    trimRange.max=String(maxStart);
    trimRange.value=String(start);
    trimRange.disabled=working||maxStart<=0;

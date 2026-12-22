@@ -163,3 +163,11 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  }
 }
 
+
+/* Clear in-page validation alert & distinct Demo 1..5 card headers */
+.entry-validation-alert{margin:10px 0 4px;padding:12px 14px;border:2px solid #b42318;border-radius:10px;background:#fef3f2;color:#7a271a;font-weight:700;line-height:1.5}
+.entry-field-invalid{outline:3px solid #d92d20 !important;outline-offset:2px;border-color:#d92d20 !important}
+.demo-work-card{border:2px solid #d9c5a6 !important;border-radius:12px !important;margin-bottom:12px !important;background:#fffdf8 !important}
+.demo-work-card > summary{background:#f7efe0;border-radius:10px;padding:12px 14px !important;font-weight:750;color:#4d2d1d;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.demo-work-card[open] > summary{border-bottom:1px solid #e2d1b6;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.demo-work-summary-status{font-size:.86rem;font-weight:650;color:#6b4a2b;background:#fff;border:1px solid #dcc8a7;border-radius:999px;padding:2px 10px}
