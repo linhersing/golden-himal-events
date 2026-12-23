@@ -38,6 +38,9 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
    '1021_test_rejection_mail_STAGING_ONLY.sql',
    '1022_site_traffic.sql'
   ])run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/'+file,'--yes','--json']);
+  const streamV2Table="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_stream_sources_v2_test'";
+  if(!verifyOnly&&Number(query(streamV2Table).n)===1)
+   run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1031_stream_flexible_duration_TEST_ONLY.sql','--yes','--json']);
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
   const contactRows="SELECT COUNT(*) AS n FROM e2e_muse_audition_details";

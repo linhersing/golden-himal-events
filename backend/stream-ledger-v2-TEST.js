@@ -17,7 +17,7 @@ export function makeV2Ledger(db){
   const budget=Math.min(availableSeconds,cap);
   const r=await db.prepare(`INSERT OR IGNORE INTO ${T}(id,account_id,round_code,position,request_key,created_at,expires_at,original_bytes,format_hint,reserved_seconds,state)
    SELECT ?,?,'2027-01',?,?,?,?,?, ?,390,'source_provisioning'
-   WHERE COALESCE((SELECT SUM(CASE WHEN state='ready' AND final_seconds IS NOT NULL AND (clip_uid IS NULL OR next_check_at=-2) THEN CAST(final_seconds+0.999999 AS INTEGER) ELSE reserved_seconds END) FROM ${T} WHERE state!='deleted'),0)+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_intents_test WHERE state!='deleted'),0)+390<=?
+   WHERE COALESCE((SELECT SUM(CASE WHEN state IN ('ready','source_ready') AND COALESCE(final_seconds,source_seconds) IS NOT NULL AND (clip_uid IS NULL OR next_check_at=-2) THEN CAST(COALESCE(final_seconds,source_seconds)+0.999999 AS INTEGER) ELSE reserved_seconds END) FROM ${T} WHERE state!='deleted'),0)+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_intents_test WHERE state!='deleted'),0)+390<=?
    AND NOT EXISTS(SELECT 1 FROM e2e_stream_intents_test WHERE account_id=? AND round_code='2027-01' AND position=? AND state!='deleted')
    AND NOT EXISTS(SELECT 1 FROM e2e_stream_intents_test WHERE account_id=? AND state NOT IN ('ready','deleted'))
    AND (SELECT COUNT(*) FROM ${T} WHERE account_id=? AND created_at>=?)+(SELECT COUNT(*) FROM e2e_stream_intents_test WHERE account_id=? AND created_at>=?)<15`)

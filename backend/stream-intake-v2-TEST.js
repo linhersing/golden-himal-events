@@ -25,7 +25,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
  async function check(actor,id){
   const r=await row(actor,id);if(!r)return fail('not_found');
   if(r.state==='ready')return {ok:true,id,state:'ready',durationSeconds:r.final_seconds};
-  if(r.state==='source_ready')return {ok:true,id,state:'trim',durationSeconds:r.source_seconds};
+  if(r.state==='source_ready')return {ok:true,id,state:'ready',durationSeconds:r.source_seconds,flexibleDuration:true};
   if(r.state==='deleted')return {ok:true,id,state:'deleted'};
   if(r.state==='invalid'&&r.next_check_at===-1)return fail('delete_pending');
   if(r.state==='invalid'){
@@ -42,10 +42,11 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
    if(video?.status?.state==='error'){await db.prepare("UPDATE "+T+" SET state='invalid' WHERE id=? AND state='source_issued'").bind(id).run();return fail('video_invalid')}
    const v=sourceDecision({expectedUid:r.source_uid,video});
    if(!v.ok){if(v.error==='source_not_ready')return {ok:true,id,state:'processing'};await db.prepare("UPDATE "+T+" SET state='invalid',source_seconds=? WHERE id=? AND account_id=? AND state='source_issued'").bind(video?.uid===r.source_uid&&video.requireSignedURLs===true&&video.status?.state==='ready'&&Number.isFinite(video.duration)&&video.duration>=0?video.duration:null,id,actor.id).run();return fail(v.error)}
-   const state=v.action==='use_original'?'ready':'source_ready';
-   const saved=await db.prepare("UPDATE "+T+" SET state=?,source_seconds=?,final_seconds=? WHERE id=? AND account_id=? AND state='source_issued'").bind(state,v.duration,state==='ready'?v.duration:null,id,actor.id).run();
+   const withinIdeal=v.duration>=60&&v.duration<=90;
+   const state=withinIdeal?'ready':'source_ready';
+   const saved=await db.prepare("UPDATE "+T+" SET state=?,source_seconds=?,final_seconds=? WHERE id=? AND account_id=? AND state='source_issued'").bind(state,v.duration,v.duration,id,actor.id).run();
    if(!changed(saved))return {ok:true,id,state:'processing'};
-   return {ok:true,id,state:state==='ready'?'ready':'trim',durationSeconds:v.duration};
+   return {ok:true,id,state:'ready',durationSeconds:v.duration,...(withinIdeal?{}:{flexibleDuration:true})};
   }
   const v=await provider.rawVideo(r.clip_uid);if(!v?.ok)return {ok:true,id,state:'processing'};
   const video=v.result;
@@ -68,9 +69,9 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
   const r=await row(actor,id);if(!r||!['ready','source_ready'].includes(r.state))return fail('not_found');
   const original=r.state==='source_ready',uid=original?r.source_uid:(r.clip_uid||r.source_uid);
   if(!uidOK(uid))return fail('video_invalid');
-  const signed=await provider.signedPlayback(uid,clock(),{originalPreview:original});
+  const signed=await provider.signedPlayback(uid,clock(),{originalPreview:original,allowFlexibleDuration:true});
   if(!signed?.ok)return fail('preview_unavailable');
-  return {ok:true,token:signed.token,kind:original?'original':'final',durationSeconds:original?r.source_seconds:r.final_seconds};
+  return {ok:true,token:signed.token,kind:'final',durationSeconds:r.final_seconds??r.source_seconds};
  }
  // A durable invalid/-1 tombstone blocks receipts and new reservations while
  // provider deletion is incomplete. No schema migration or release on ambiguity.
@@ -90,7 +91,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
  }
  async function list(actor,round){
   if(actor?.role!=='member'||!idOK(actor.id)||round!=='2027-01')return fail('not_available');
-  const rows=await db.prepare("SELECT id,position,state,next_check_at FROM "+T+" WHERE account_id=? AND round_code=? AND state!='deleted' ORDER BY position").bind(actor.id,round).all();
+  const rows=await db.prepare("SELECT id,position,state,next_check_at FROM "+T+" WHERE account_id=? AND round_code=? AND state!='deleted' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test r WHERE r.source_id="+T+".id) ORDER BY position").bind(actor.id,round).all();
   const items=[];for(const r of rows.results||[]){if(await authorizeSlot(actor,round,r.position))items.push({id:r.id,position:r.position,state:r.next_check_at===-1?'delete_pending':r.state})}
   return {ok:true,items};
  }

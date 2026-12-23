@@ -20,9 +20,9 @@ export async function prepareStreamSubmission({env,actor,body,application,origin
   used.add(r.position);
   if(r.version===2){
    if(!await streamV2Ready(env,actor))return {error:'stream_test_unavailable'};
-   const v=await env.DB.prepare("SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)").bind(r.intent_id,actor.id,body.round_code,r.position).first();
+   const v=await env.DB.prepare("SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state IN ('ready','source_ready') AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)").bind(r.intent_id,actor.id,body.round_code,r.position).first();
    if(!v)return {error:'stream_video_not_ready'};
-   statements.push(env.DB.prepare("INSERT INTO e2e_stream_receipts_v2_test(application_id,position,source_id,account_id,round_code) VALUES(?,?,(SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)),?,?)").bind(application,r.position,r.intent_id,actor.id,body.round_code,r.position,actor.id,body.round_code));
+   statements.push(env.DB.prepare("INSERT INTO e2e_stream_receipts_v2_test(application_id,position,source_id,account_id,round_code) VALUES(?,?,(SELECT id FROM e2e_stream_sources_v2_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state IN ('ready','source_ready') AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test WHERE source_id=e2e_stream_sources_v2_test.id)),?,?)").bind(application,r.position,r.intent_id,actor.id,body.round_code,r.position,actor.id,body.round_code));
    continue;
   }
   const row=await env.DB.prepare("SELECT id FROM e2e_stream_intents_test WHERE id=? AND account_id=? AND round_code=? AND position=? AND state='ready' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_test r WHERE r.intent_id=e2e_stream_intents_test.id)").bind(r.intent_id,actor.id,body.round_code,r.position).first();
@@ -44,6 +44,6 @@ export async function streamPlaybackReceipt(db,actor,application,position,origin
  };
  const old=await verifiedStreamReceipt(db,{applicationId:application,position,actor,authorizePlayback});if(old)return old;
  if(!await streamV2Schema(db))return null;
- const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state='ready'").bind(application,position).first();
+ const row=await db.prepare("SELECT r.application_id,r.account_id,r.round_code,r.position,COALESCE(i.clip_uid,i.source_uid) AS uid FROM e2e_stream_receipts_v2_test r JOIN e2e_stream_sources_v2_test i ON i.id=r.source_id AND i.account_id=r.account_id AND i.round_code=r.round_code AND i.position=r.position WHERE r.application_id=? AND r.position=? AND i.state IN ('ready','source_ready')").bind(application,position).first();
  return row&&/^[a-f0-9]{32}$/i.test(row.uid)&&await authorizePlayback(actor,row)?row:null;
 }

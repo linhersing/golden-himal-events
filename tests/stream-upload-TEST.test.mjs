@@ -39,4 +39,25 @@ test('V2 upload uses 5 MB chunks and survives 4 transient failures with adaptive
  assert.deepEqual(progress,[0,5*1024*1024,file.size]);
  assert.deepEqual(waits,[1000,2000,4000,6000]);
 });
-
+test('V2 upload survives transient initial HEAD, HTTP 408, and recovery HEAD failures on flaky 4G',async()=>{
+ let at=0,initialHeads=0,patches=0,recoveryHeads=0;const waits=[];
+ const result=await transferStreamFile({file,uploadURL:url,originalV2:true,wait:async ms=>{waits.push(ms)},fetcher:async(u,o)=>{
+  assert.equal(u,url);
+  if(o.method==='HEAD'){
+   if(patches===0){initialHeads++;if(initialHeads<=2)throw Error('initial HEAD reset on 4G');}
+   else{recoveryHeads++;if(recoveryHeads===1)throw Error('recovery HEAD timeout');}
+   return new Response(null,{status:200,headers:{'Upload-Offset':String(at),'Upload-Length':String(file.size)}});
+  }
+  patches++;
+  if(patches===1)return new Response(null,{status:408});
+  at+=o.body.size;
+  if(patches===2)throw Error('dropped after commit');
+  return new Response(null,{status:204,headers:{'Upload-Offset':String(at)}});
+ }});
+ assert.equal(result.state,'processing');
+ assert.equal(result.bytes,file.size);
+ assert.equal(initialHeads,3);
+ assert.equal(recoveryHeads,3);
+ assert.equal(patches,3);
+ assert.ok(waits.length>=4);
+});

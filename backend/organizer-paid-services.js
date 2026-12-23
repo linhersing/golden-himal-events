@@ -90,9 +90,9 @@ export async function buildOrganizerPaidServicesReport({db,env={},actor,provider
 
  let v2PendingCount=0,v2PendingSeconds=0,v2ReadyCount=0,v2UnreclaimedRaw=0,v2MonthUploads=0;
  if(tables.has('e2e_stream_sources_v2_test')){
-  v2PendingCount=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state NOT IN ('ready','deleted','invalid') AND 1=?",1);
-  v2PendingSeconds=await scalar(db,"SELECT COALESCE(SUM(reserved_seconds),0) AS n FROM e2e_stream_sources_v2_test WHERE state NOT IN ('ready','deleted','invalid') AND 1=?",1);
-  v2ReadyCount=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state='ready' AND 1=?",1);
+  v2PendingCount=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state NOT IN ('ready','source_ready','deleted','invalid') AND 1=?",1);
+  v2PendingSeconds=await scalar(db,"SELECT COALESCE(SUM(reserved_seconds),0) AS n FROM e2e_stream_sources_v2_test WHERE state NOT IN ('ready','source_ready','deleted','invalid') AND 1=?",1);
+  v2ReadyCount=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state IN ('ready','source_ready') AND 1=?",1);
   v2UnreclaimedRaw=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state='ready' AND clip_uid IS NOT NULL AND next_check_at!=-2 AND 1=?",1);
   v2MonthUploads=await scalar(db,"SELECT COUNT(*) AS n FROM e2e_stream_sources_v2_test WHERE state!='deleted' AND created_at>=?",monthStart);
  }

@@ -749,7 +749,7 @@ async function playStreamTest(request,env,a){
  if(!receipt)return deny('not_found',404);
  const provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
  if(!provider)return deny('stream_test_unavailable',503);
- const signed=await provider.signedPlayback(receipt.uid,NOW());
+ const signed=await provider.signedPlayback(receipt.uid,NOW(),{allowFlexibleDuration:true});
  if(!signed.ok){
   const status=describeVideo({source_uid:receipt.uid,state:'ready'},await provider.rawVideo(receipt.uid));
   const messages={too_short:'Video shorter than 60 seconds / 影片不足60秒 / भिडियो ६० सेकेन्डभन्दा छोटो छ',source_too_long:'Video exceeds permitted duration / 影片超過規定長度',trim_required:'Video exceeds 90 seconds / 影片超過90秒',processing_failed:'Video processing failed / 影片處理失敗',video_missing:'Video missing / 找不到影片',privacy_unverified:'Security check failed / 影片安全驗證未通過',processing:'Video processing / 影片處理中',duration_unknown:'Duration unverified / 片長尚未確認',provider_unavailable:'Video service unavailable / 影片服務暫時無法查詢'};
@@ -793,16 +793,21 @@ export async function handleE2E(request,env){
    if(env.STAGING_STREAM_V2_TEST_ENABLED!=='true'||env.STAGING_STREAM_INTAKE_TEST_ENABLED!=='true')return deny('stream_test_unavailable',503);
    const u=new URL(request.url),provider=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
    const limitParam=u.searchParams.get('limit');
-   const v=await staffVideoDiagnostics({
-    db:env.DB,actor:a,provider,
-    id:u.searchParams.get('id'),
-    offset:Number(u.searchParams.get('offset')||0),
-    limit:limitParam===null?10:Number(limitParam),
-    scope:u.searchParams.get('scope')||'active',
-    q:u.searchParams.get('q')||'',
-    applicationId:u.searchParams.get('applicationId')||null
-   });
-   return v.ok?json({...v,testOnly:true},200,{'Cache-Control':'no-store'}):deny(v.error,v.error==='not_found'?404:v.error==='invalid_stream_request'?400:503);
+   try{
+    const v=await staffVideoDiagnostics({
+     db:env.DB,actor:a,provider,
+     id:u.searchParams.get('id'),
+     offset:Number(u.searchParams.get('offset')||0),
+     limit:limitParam===null?10:Number(limitParam),
+     scope:u.searchParams.get('scope')||'active',
+     q:u.searchParams.get('q')||'',
+     applicationId:u.searchParams.get('applicationId')||null
+    });
+    return v.ok?json({...v,testOnly:true},200,{'Cache-Control':'no-store'}):deny(v.error,v.error==='not_found'?404:v.error==='invalid_stream_request'?400:503);
+   }catch(err){
+    console.error(JSON.stringify({event:'stream_diagnostics_error',message:String(err?.message||'unknown')}));
+    return deny('stream_diagnostics_unavailable',503);
+   }
   }
   if(pathname==='/api/e2e/organizer-paid-services'){
    if(a.role!=='organizer')return deny('organizer_only',403);
