@@ -226,8 +226,8 @@ function applyOfficialBranding(){
   if(stageKey)document.body.dataset.ghvStage=stageKey;
   else delete document.body.dataset.ghvStage;
  }
+ if(info)document.querySelectorAll('.test-site-banner').forEach(el=>{el.hidden=true});
  if(!active)return;
- document.querySelectorAll('.test-site-banner').forEach(el=>{el.hidden=true});
  const l=lang();
  const oc=Object.assign({},officialCopy[l]||officialCopy.en);
  const sc=stageKey&&stageCopy[stageKey]?(stageCopy[stageKey][l]||stageCopy[stageKey].en):null;
