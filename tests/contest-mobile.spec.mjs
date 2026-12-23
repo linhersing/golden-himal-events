@@ -108,7 +108,7 @@ test('mobile next buttons validate each step and send the edited entry once to a
 });
 
 test('brand story dock, shared desktop prize source and ?lang= manual switch stay synced',async({page})=>{
- for(const [lang,firstLabel] of [['zh','比賽'],['en','Contest'],['ne','प्रतियोगिता']]){
+ for(const [lang,firstLabel] of [['zh','首頁'],['en','Home'],['ne','गृह']]){
   await page.setViewportSize({width:390,height:844});
   await page.goto('/golden-himal.html');
   await page.locator('.ghp-shared-locale [data-lang="'+lang+'"]').click();
@@ -116,6 +116,7 @@ test('brand story dock, shared desktop prize source and ?lang= manual switch sta
   await expect(dock).toBeVisible();
   await expect(dock.locator('a')).toHaveCount(5);
   await expect(dock.locator('a').first()).toContainText(firstLabel);
+  await expect(dock.locator('a').first()).toHaveAttribute('href','./');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  }
  await page.setViewportSize({width:1280,height:800});
