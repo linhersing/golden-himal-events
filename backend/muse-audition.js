@@ -8,10 +8,10 @@ export function parseMuseAudition(b){
  for(const k of MUSE_FIELDS){
   if(typeof b[k]!=='string')return {error:'muse_profile_invalid'};
   data[k]=b[k].trim();
-  if(data[k].length<2||data[k].length>LIMITS[k])return {error:'muse_profile_invalid'};
+  if(data[k].length<1||data[k].length>LIMITS[k])return {error:'muse_profile_invalid',field:k};
  }
- if(!/^\+?[0-9][0-9() +\-]{5,30}[0-9]$/.test(data.contact_phone))return {error:'muse_phone_invalid'};
- if(!/^[^\s@]{1,64}@[^\s@]{1,120}\.[a-z]{2,}$/i.test(data.contact_email))return {error:'muse_email_invalid'};
+ if(!/^\+?[0-9][0-9() +\-]{5,30}[0-9]$/.test(data.contact_phone))return {error:'muse_phone_invalid',field:'contact_phone'};
+ if(!/^[^\s@]{1,64}@[^\s@]{1,120}\.[a-z]{2,}$/i.test(data.contact_email))return {error:'muse_email_invalid',field:'contact_email'};
  return {profile:data};
 }
 export async function museAuditionReady(env){

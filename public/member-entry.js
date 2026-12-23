@@ -271,8 +271,14 @@ function showValidationAlert(panel,message){
 function describeField(field){
  const work=field.closest('.demo-work-card');
  const prefix=work?'Demo '+work.dataset.workPosition+' · ':'';
+ if(field.type==='file'){
+  return prefix+{zh:'演唱影片檔案',en:'Singing video file',ne:'गायन भिडियो फाइल'}[workLang()];
+ }
+ const labelledBy=field.getAttribute('aria-labelledby');
+ const labelledText=labelledBy?labelledBy.split(/\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' ').trim():'';
  const label=field.closest('label')?.querySelector('span')?.textContent?.replace(/\s*\*$/,'').trim()
   ||field.closest('label')?.textContent?.replace(/\s*\*$/,'').trim()
+  ||labelledText
   ||field.getAttribute('aria-label')
   ||field.name;
  return prefix+label;
@@ -280,7 +286,7 @@ function describeField(field){
 form.addEventListener('input',clearValidationAlert);
 form.addEventListener('change',clearValidationAlert);
 
-function reportEntryField(field){
+function reportEntryField(field,customReason=''){
  clearValidationAlert();
  const panel=field.closest('[data-entry-stage]');
  if(compact.matches&&panel===panels[0])showEntryStage(0,false,field.closest('[data-region-field]')?'region':'profile');
@@ -289,14 +295,43 @@ function reportEntryField(field){
  for(let node=field.parentElement;node&&node!==panel&&node!==form;node=node.parentElement){
   if(node.tagName==='DETAILS')node.open=true;
  }
- const t=validationCopy[workLang()];
- const msg=(field.type==='checkbox'?t.check:t.missing)+describeField(field)+(field.validationMessage&&field.type==='file'?'（'+field.validationMessage+'）':'');
+ const lang=workLang(),t=validationCopy[lang];
+ const fieldLabel=describeField(field);
+ let msg;
+ let highlightTarget=field.type==='file'?(field.closest('.stream-member-card')||field):field;
+ if(customReason){
+  msg=fieldLabel+'：'+customReason;
+ }else if(field.validity?.customError&&field.validationMessage){
+  msg=fieldLabel+'：'+field.validationMessage;
+  if(field.type==='url'){
+   const confirmBtn=field.closest('.demo-work-card')?.querySelector('.video-link-confirm:not(:disabled)');
+   if(confirmBtn&&!confirmBtn.closest('[hidden]')){
+    highlightTarget=confirmBtn;
+    msg+={zh:'（請點下方「確認使用此影片連結」按鈕）',en:' (tap “Confirm this video link” below)',ne:' (तलको “यो भिडियो लिङ्क पुष्टि गर्नुहोस्” थिच्नुहोस्)'}[lang];
+   }
+  }
+ }else if(field.validity?.tooShort){
+  msg=fieldLabel+{zh:`：請至少輸入 ${field.minLength} 個字`,en:` — please enter at least ${field.minLength} characters`,ne:` — कृपया कम्तीमा ${field.minLength} अक्षर लेख्नुहोस्`}[lang];
+ }else if(field.validity?.typeMismatch){
+  msg=fieldLabel+{zh:'：格式不正確，請檢查是否有空格或拼寫錯誤',en:' — invalid format; please check for spaces or typos',ne:' — ढाँचा मिलेन; कृपया जाँच्नुहोस्'}[lang];
+ }else if(field.validity?.rangeOverflow||field.validity?.rangeUnderflow){
+  msg=fieldLabel+'：'+(field.validationMessage||'');
+ }else{
+  msg=(field.type==='checkbox'?t.check:t.missing)+fieldLabel;
+ }
  showValidationAlert(panel||panels[current],msg);
- highlightedField=field.type==='file'?(field.closest('.stream-member-card')||field):field;
+ highlightedField=highlightTarget;
  highlightedField.classList.add('entry-field-invalid');
  highlightedField.scrollIntoView({behavior:'smooth',block:'center'});
- if(field.type!=='file')field.reportValidity();
+ if(field.type!=='file'&&highlightTarget===field&&!customReason)field.reportValidity();
 }
+window.GHVReportEntryField=reportEntryField;
+window.GHVShowValidationAlert=(panelIndex,message)=>{
+ clearValidationAlert();
+ const target=panels[panelIndex]||panels[current];
+ showValidationAlert(target,message);
+ validationAlert.scrollIntoView({behavior:'smooth',block:'center'});
+};
 
 function advanceEntryStage(){
  clearValidationAlert();
@@ -350,3 +385,29 @@ form.noValidate=true;
 
 form.addEventListener('reset',()=>showEntryStage(0));
 document.getElementById('start-application')?.addEventListener('click',()=>showEntryStage(0));
+
+(()=>{
+ const btn=document.getElementById('ghv-senior-mode-btn');
+ if(!btn)return;
+ const key='ghv_large_text_v1';
+ const labels={
+  zh:['🔤 長輩大字模式：點此放大字體','🔤 長輩大字模式：已開啟（點此恢復）'],
+  en:['🔤 Large text mode: tap to enlarge','🔤 Large text mode: ON (tap to reset)'],
+  ne:['🔤 ठूलो अक्षर मोड: ठूलो बनाउन थिच्नुहोस्','🔤 ठूलो अक्षर मोड: चालु (सामान्य बनाउन थिच्नुहोस्)']
+ };
+ let enabled=false;
+ try{enabled=localStorage.getItem(key)==='1'}catch{}
+ const render=()=>{
+  document.body.classList.toggle('ghv-large-text',enabled);
+  btn.setAttribute('aria-pressed',String(enabled));
+  const l=workLang();
+  btn.textContent=(labels[l]||labels.en)[enabled?1:0];
+ };
+ btn.addEventListener('click',()=>{
+  enabled=!enabled;
+  try{localStorage.setItem(key,enabled?'1':'0')}catch{}
+  render();
+ });
+ window.addEventListener('ghv:languagechange',render);
+ render();
+})();

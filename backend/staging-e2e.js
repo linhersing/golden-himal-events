@@ -343,7 +343,7 @@ async function submitApplication(request,env,a){
  const museReady=await memberContactReady(env,a);
  if(museHasFields(b)&&!museReady)return deny('muse_fields_not_enabled',503);
  const muse=museReady&&(frontline.entry||museHasFields(b))?parseMuseAudition(b):{profile:null};
- if(muse.error)return deny(muse.error,422);
+ if(muse.error)return json({ok:false,error:muse.error,...(muse.field?{field:muse.field}:{})},422);
  const match=reentry?await identityMatch(env.DB,env,a,muse.profile?.contact_email):null;
  if(reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
  if(registrationWindow(env).officialMode){
@@ -406,7 +406,7 @@ async function updateApplication(request,env,a,supplements){
  const museReady=await memberContactReady(env,a);
  if(museEditing&&!museReady)return deny('muse_fields_not_enabled',503);
  const muse=museEditing?parseMuseAudition(b):{profile:null};
- if(muse.error)return deny(muse.error,422);
+ if(muse.error)return json({ok:false,error:muse.error,...(muse.field?{field:muse.field}:{})},422);
  const editingProfile=profileFields.some(key=>Object.hasOwn(b,key));
  const parsed=editingProfile?parseProfileInput(b):{profile:null};
  if(parsed.error)return deny(parsed.error,422);
