@@ -512,7 +512,7 @@ Object.assign(texts.en,{
  "sixCode": "Six-digit code from your email",
  "memberCodeMailboxLabel": "Email address entered",
  "memberCodeInstructions": "Delivery usually takes 1–3 minutes—please keep this page open. Find the 6-digit code from Golden Himal Voice in your inbox, then return to this page and enter it below to go straight to the registration form (valid for 10 minutes).",
- "memberCodeDeliveryHelp": "No email yet? ① Wait 1–3 minutes ② Check Spam / Promotions ③ Double-check your email spelling. If still missing, tap below to edit or resend (always use the newest code).",
+ "memberCodeDeliveryHelp": "No email yet? ① Wait 1–3 minutes ② Check Spam or Junk / Promotions ③ Double-check your email spelling. If still missing, tap below to edit or resend (always use the newest code).",
  "memberContinueWithCode": "Verify and continue",
  "memberCheckEmail": "Check email address or resend"
 });
@@ -523,7 +523,7 @@ Object.assign(texts.ne,{
  "sixCode": "इमेलमा आएको ६ अङ्कको कोड",
  "memberCodeMailboxLabel": "तपाईंले लेखेको इमेल ठेगाना",
  "memberCodeInstructions": "इमेल आइपुग्न प्रायः १–३ मिनेट लाग्छ—कृपया यो पृष्ठ नबन्द गर्नुहोस्। इनबक्समा Golden Himal Voice बाट आएको ६ अङ्कको कोड हेरेर यही पृष्ठमा फर्कनुहोस् र तल राखेर सिधै दर्ता फारममा जानुहोस् (१० मिनेट मान्य)।",
- "memberCodeDeliveryHelp": "अझै आएन? ① १–३ मिनेट पर्खनुहोस् ② स्प्याम / जङ्क फोल्डर हेर्नुहोस् ③ इमेल ठेगाना सही छ कि जाँच्नुहोस्; नभए तल थिचेर फेरि पठाउनुहोस् (सधैँ सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्)।",
+ "memberCodeDeliveryHelp": "अझै आएन? ① १–३ मिनेट पर्खनुहोस् ② स्प्याम वा जङ्क फोल्डर हेर्नुहोस् ③ इमेल ठेगाना सही छ कि जाँच्नुहोस्; नभए तल थिचेर फेरि पठाउनुहोस् (सधैँ सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्)।",
  "memberContinueWithCode": "कोड पुष्टि गरेर अघि बढ्नुहोस्",
  "memberCheckEmail": "इमेल ठेगाना जाँच्नुहोस् वा फेरि कोड माग्नुहोस्"
 });
