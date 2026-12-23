@@ -545,7 +545,7 @@ function authUI(signedIn){
  }
  else{
   $('member-panel').hidden=!signedIn;
-  if(!signedIn)window.GHVMemberDraft?.detach();
+  if(!signedIn){$('entry-confirmation')?.remove();window.GHVMemberDraft?.detach()}
   if(!signedIn)streamMemberUI?.clear();
   if(!signedIn){
    const heading=document.querySelector('.page-heading');
@@ -736,7 +736,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261223c');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261223d');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -1039,7 +1039,10 @@ function drawMemberSupplement(box,a){
  const form=node('form',undefined,'form-grid');
  for(const [name,key] of [['demo_url','videoUrl'],['stage_name','stageName'],...(a.eligibility_basis==='age_18'?[]:[['affiliation','occupation']]),['song_title','songTitle'],['original_artist','artist'],['song_key','songKey']]){
   const label=node('label',undefined,'field'),input=node('input');
-  if(name==='demo_url')input.type='url';
+  if(name==='demo_url'){
+   input.type='url';
+   input.required=!a.demo_url?.trim()&&!a.has_uploaded_file;
+  }
   input.name=name;input.maxLength=name==='demo_url'?1000:100;
   if(a[name])input.placeholder=a[name];
   label.append(node('span',mt(key)),input);form.append(label);
@@ -1148,7 +1151,7 @@ function memberDetailCopy(){
   city:'सहर',street_address:'ठेगाना',educational_background:'शैक्षिक पृष्ठभूमि',affiliation:'विद्यालय / पेशा',
   short_description:'संक्षिप्त परिचय',musical_training:'संगीत शिक्षा / अनुभव',gender:'लिङ्ग',
   receiptTitle:'✅ तपाईंको आवेदन प्राप्त भयो',
-  receiptBody:'आयोजकले तपाईंको विवरण र भिडियो प्राप्त गरेका छन्। समीक्षा नतिजा (स्वीकृति वा सुधार सूचना) तपाईंको इमेलमा स्वतः पठाइनेछ। तलबाट सबै विवरण जुनसुकै बेला हेर्न सक्नुहुन्छ।',
+  receiptBody:'आयोजकले आवेदन प्राप्त गरेका छन्। भिडियो जाँच बाँकी छ। समीक्षा नतिजा (स्वीकृति वा सुधार सूचना) तपाईंको इमेलमा स्वतः पठाइनेछ। तलबाट सबै विवरण जुनसुकै बेला हेर्न सक्नुहुन्छ।',
   receiptId:'आवेदन नम्बर:',receiptStatus:'हालको अवस्था:'
  };
  if(l.startsWith('en'))return {
@@ -1162,7 +1165,7 @@ function memberDetailCopy(){
   city:'City',street_address:'Street address',educational_background:'Educational background',affiliation:'School / occupation',
   short_description:'Short description',musical_training:'Musical training',gender:'Gender',
   receiptTitle:'✅ Application received',
-  receiptBody:'The organizer has received your submitted details and video. Review results (approval or correction notice) will be sent automatically to your email. You can review everything you submitted below anytime.',
+  receiptBody:'The organizer has received your application. Video review is still required. Review results (approval or correction notice) will be sent automatically to your email. You can review everything you submitted below anytime.',
   receiptId:'Application ID:',receiptStatus:'Current status:'
  };
  return {
@@ -1176,7 +1179,7 @@ function memberDetailCopy(){
   city:'城市',street_address:'地址',educational_background:'學歷背景',affiliation:'學校／職業',
   short_description:'個人簡介',musical_training:'音樂學習／訓練經歷',gender:'性別',
   receiptTitle:'✅ 已確認收到您的報名資料',
-  receiptBody:'主辦方已收到您送出的資料與影片；審核結果（核准／補件通知）會自動寄送到您的 Email，您也可以隨時在下方查看自己填寫的所有資料。',
+  receiptBody:'主辦方已收到報名資料，影片仍須由主辦方確認；審核結果（核准／補件通知）會自動寄送到您的 Email，您也可以隨時在下方查看自己填寫的所有資料。',
   receiptId:'報名編號：',receiptStatus:'目前狀態：'
  };
 }
@@ -1220,7 +1223,25 @@ function renderSubmittedDetails(a){
  details.append(profileGroup);
  return details;
 }
-let lastSubmittedId=null;
+function showEntryConfirmation(id,needsCheck){
+ const panel=$('member-panel');
+ if(!panel||panel.hidden)return;
+ const l=window.GHVLocale?.lang||'zh';
+ const [title,body,check,details]=l==='ne'?
+  ['आवेदन पेश भयो','आवेदन नम्बर सुरक्षित राख्नुहोस्। समीक्षा वा सुधारका लागि इमेल हेर्नुहोस्। फेरि पेश गर्नु पर्दैन।','भिडियो पुष्टि हुन बाँकी छ। फेरि अपलोड नगर्नुहोस्। आवेदन नम्बर राखेर आयोजकलाई सम्पर्क गर्नुहोस्।','मेरो आवेदन हेर्नुहोस्']:
+  l.startsWith('zh')?
+  ['報名已送出','請保存報名編號，無須重複送出。報名仍待審核，請留意 Email 的審核或補件通知。','系統已建立報名編號，但還無法確認影片。請勿重複上傳，請至我的報名查看影片，若仍無法播放，請提供編號聯絡主辦方。','查看我的報名']:
+  ['Application submitted','Save your application ID. No need to submit again. Check your email for review results or correction requests.','Your entry was saved, but the video could not be verified. Do not upload again. Check your entry and contact the organizer with your ID if it will not play.','View my entry'];
+ $('entry-confirmation')?.remove();
+ const card=node('section',undefined,'entry-confirmation');
+ card.id='entry-confirmation';card.tabIndex=-1;card.setAttribute('aria-labelledby','entry-confirmation-title');
+ const heading=node('h2',title);heading.id='entry-confirmation-title';
+ const button=node('button',details,'btn btn-primary');button.type='button';
+ button.onclick=()=>{card.remove();document.querySelector('.member-home')?.scrollIntoView({block:'start'})};
+ card.append(node('span',needsCheck?'!':'✓'),heading,node('p',memberDetailCopy().receiptId),node('strong',id),node('p',needsCheck?check:body),button);
+ panel.prepend(card);
+ requestAnimationFrame(()=>{if(card.isConnected){card.focus({preventScroll:true});card.scrollIntoView({block:'start'})}});
+}
 async function renderMember(){
  const holder=$('entries'),editSlot=$('member-edit-panel');
  holder.replaceChildren();
@@ -1287,10 +1308,6 @@ async function renderMember(){
    const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),node('span',first.id,'member-receipt-id'));
    const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
    receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
-   if(lastSubmittedId&&lastSubmittedId===first.id){
-    lastSubmittedId=null;
-    requestAnimationFrame(()=>receipt.scrollIntoView({behavior:'smooth',block:'start'}));
-   }
   }else receipt.replaceChildren();
  }
  const heading=document.querySelector('.page-heading'),intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
@@ -2269,6 +2286,7 @@ async function renderOrganizer(){
    }
    function renderReviewInto(target){
     const supplement=entry.video_supplement_state;
+    const missingVideo=entry.phase==='demo'&&!entry.demo_url?.trim()&&!entry.has_uploaded_file;
     const reviewState=organizerState(entry);
     const mailCopy={queued:'通知信已排入寄送，稍後會處理。',accepted:'寄信服務已受理通知信。',unavailable:'無法以 Email 通知，請另外聯絡選手。',failed:'寄信失敗，請另外聯絡選手。',expired:'補件期限已過，未寄送通知信。'};
     const mailStatus=[['補件 Email',entry.supplement_email_state],['核准 Email',entry.approval_email_state],['未通過 Email',entry.rejection_email_state]].filter(([,state])=>mailCopy[state]).map(([label,state])=>[label,sw(mailCopy[state])]);
@@ -2278,7 +2296,9 @@ async function renderOrganizer(){
      if(Number(entry.video_supplement_deadline)>0)fields(target,[['補件截止時間',supplementDeadline(entry)]]);
      target.append(node('p',sw(supplement==='expired'?'48 小時補件期限已過，系統禁止直接核准。請由主辦確認逾期處理方式。':'已開放 48 小時補件，選手送出補件後才可核准。'),'notice'));
     }else if(supplement==='submitted')target.append(node('p',sw('選手已送出補件，請核對作品及資料後核准。'),'notice'));
-    else if(entry.approval_state==='pending')target.append(node('p',sw('資料無誤可直接核准；如需修正，再開放 48 小時補件。'),'minor'));
+    else if(entry.approval_state==='pending')target.append(node('p',sw(missingVideo?
+     '尚未收到影片，請開放 48 小時補件。補交前無法核准。':
+     '請逐一確認影片能播放。若未收到、無法播放或需要修正，請開放 48 小時補件。'),'notice'));
     else if(entry.approval_state!=='approved')target.append(node('p',sw('目前未取得核准狀態，請重新整理或聯絡管理員確認。'),'notice'));
     const actions=node('div',undefined,'organizer-roster-actions');
     async function refresh(message,notice){
@@ -2305,7 +2325,7 @@ async function renderOrganizer(){
       });
      }));
     }
-    if(entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
+    if(!missingVideo&&entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
      actions.append(staffButton(sw('核准測試報名'),'btn btn-primary',()=>{
       if(!confirm(sw('核准這筆測試報名？')))return;
       run(async()=>{
@@ -3019,7 +3039,8 @@ const application=$('application-form'),details=$('application-details'),start=$
   submitButton.disabled=true;
   submitButton.textContent=l==='ne'?'⏳ आवेदन पठाउँदैछौँ, कृपया पर्खनुहोस्…':l.startsWith('en')?'⏳ Submitting your application, please wait…':'⏳ 正在確認送出報名，請稍候…';
  }
- let saved;
+ let saved,needsCheck=false;
+ const submittingAccount=account?.id;
  try{
   const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
   const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
@@ -3027,15 +3048,16 @@ const application=$('application-form'),details=$('application-details'),start=$
   if(multiAllowed)data.demo_entries=selectedDemos;
   if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}
   saved=await api('applications',data);
-  if(streamReceipts.length){
+  if(typeof saved.application_id!=='string'||!saved.application_id.trim())throw Error('readback_mismatch');
+  if(streamReceipts.length)try{
    const verified=await api('applications'),record=verified.applications?.find(a=>a.id===saved.application_id);
    if(!record)throw Error('readback_mismatch');
    for(const receipt of streamReceipts){
     const actual=record.demo_entries?.[receipt.position-1]?.demo_url||(receipt.position===1?record.demo_url:null);
     const expected=new URL('/api/e2e/stream-playback-test',location.origin);expected.searchParams.set('application',saved.application_id);expected.searchParams.set('position',String(receipt.position));
-    if(actual!==expected.href)throw Error('readback_mismatch');
+    if(!actual||new URL(actual,location.origin).href!==expected.href)throw Error('readback_mismatch');
    }
-  }
+  }catch{needsCheck=true}
  }catch(err){
   const msg=friendlyError(err);
   const fieldName=err?.field||({
@@ -3059,10 +3081,14 @@ const application=$('application-form'),details=$('application-details'),start=$
    submitButton.textContent=origLabel||mt('save');
   }
  }
- lastSubmittedId=saved.application_id;
+ if(!account||account.id!==submittingAccount)return;
+ $('application-details').hidden=true;
  window.GHVMemberDraft?.complete();application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
- status('✅ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
+ status('✅ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);
+ showEntryConfirmation(saved.application_id,needsCheck);
+ try{await renderMember()}catch{status(memberRecoveryText('failed'),true)}
+ })});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
  $('category').addEventListener('change',toggle);toggle();
  // The #register deep link is handled by the same always-visible registration section.

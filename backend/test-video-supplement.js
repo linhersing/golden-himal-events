@@ -7,7 +7,7 @@ import {legacyAffiliationExpression} from './frontline-2027.js';
 const table='e2e_test_video_supplements';
 const duration=48*3600;
 const eligible=`p.phase='demo' AND p.status IN ('submitted','under_review')
- AND p.demo_url IS NOT NULL${pendingGuard(true,'p')}
+ ${pendingGuard(true,'p')}
  AND NOT EXISTS(SELECT 1 FROM e2e_judge_scores scores WHERE scores.application_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM e2e_live_scores scores WHERE scores.application_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM e2e_promotion_events promotions WHERE promotions.application_id=p.id)`;
@@ -62,10 +62,12 @@ export async function handleVideoSupplement(path,request,env,account,{json,deny,
   if(policy?.legacy===0)return deny('update_fields_only',422);
  }
  if(values[0]!==null&&!validVideoEntryLink(values[0]))return deny('invalid_demo_url',422);
+ // Never consume the one correction window on a text-only edit if video is missing.
+ const needsVideo=values[0]===null?" AND (NULLIF(TRIM(p.demo_url),'') IS NOT NULL OR p.media_key IS NOT NULL)":'';
  const statements=[
   db.prepare(`UPDATE ${table} SET submitted_at=? WHERE application_id=? AND submitted_at IS NULL
    AND requested_at<=? AND requested_at+${duration}>? AND EXISTS(SELECT 1 FROM e2e_applications p
-   WHERE p.id=? AND p.account_id=? AND ${eligible}${scoreGuard})`).bind(now,id,now,now,id,account.id),
+   WHERE p.id=? AND p.account_id=? AND ${eligible}${scoreGuard}${needsVideo})`).bind(now,id,now,now,id,account.id),
   db.prepare(`UPDATE e2e_applications SET demo_url=COALESCE(?,demo_url),stage_name=COALESCE(?,stage_name),
    affiliation=COALESCE(?,affiliation),song_title=COALESCE(?,song_title),original_artist=COALESCE(?,original_artist),
    song_key=COALESCE(?,song_key),updated_at=? WHERE id=? AND account_id=? AND changes()=1`)
