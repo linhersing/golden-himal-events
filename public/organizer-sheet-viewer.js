@@ -299,7 +299,7 @@
     try{
      const res=await fetch(limited?'/api/e2e/organizer-queue?view=workbench':
       '/api/e2e/organizer-export?format=json&lang='+langKey(),{
-      ...(limited?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),
+      ...(limited?{headers:{'X-GHV-Scope':'staff'}}:{method:'POST',headers:{'Content-Type':'application/json','X-GHV-Scope':'staff'},body:'{}'}),
       credentials:'same-origin',cache:'no-store',signal:controller.signal
      });
      if(!current())return;

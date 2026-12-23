@@ -30,7 +30,11 @@ import {buildOrganizerPaidServicesReport} from './organizer-paid-services.js';
  * No official entries, actual payments, or exposed R2 URLs.
  */
 const COOKIE='__Host-ghv-e2e';
+const STAFF_COOKIE='__Host-ghv-staff';
 const MAX_AGE=7*24*3600;
+const STAFF_MAX_AGE=30*24*3600;
+const STAFF_REFRESH_THRESHOLD=25*24*3600;
+const isStaffRole=role=>role==='organizer'||role==='reviewer';
 const NOW=()=>Math.floor(Date.now()/1000);
 const otpTrace=(stage)=>console.info(JSON.stringify({event:'staging_otp_flow',stage}));
 const secureHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'};
@@ -80,8 +84,9 @@ const sessionLabel=(env,role)=>staffProtection(env,role)?'staff-session:':'sessi
 const challengeLabel=(env,role)=>staffProtection(env,role)?'staff-challenge:':'challenge:';
 async function newSession(env,a){
  const token=encode(random()),sessionHash=await sign(env,sessionLabel(env,a.role)+token);
+ const ttl=isStaffRole(a.role)?STAFF_MAX_AGE:MAX_AGE;
  await env.DB.prepare('INSERT INTO e2e_sessions(session_fingerprint,account_id,expires_at,created_at) VALUES(?,?,?,?)')
-  .bind(sessionHash,a.id,NOW()+MAX_AGE,NOW()).run();
+  .bind(sessionHash,a.id,NOW()+ttl,NOW()).run();
  return token;
 }
 function publicAccount(a,env){return {id:a.id,role:a.role,available_roles:a.email?grantedRoles(a.email,env):['member']}}
@@ -99,27 +104,60 @@ function configured(env){
     emails(env,'STAGING_ORGANIZER_EMAILS').length>0||emails(env,'STAGING_REVIEWER_EMAILS').length>0))||
   env.STAGING_PASSWORD_SIGNUP_ENABLED==='true');
 }
-function cookie(token,age=MAX_AGE){return COOKIE+'='+token+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Lax'}
+function cookie(token,age=MAX_AGE,name=COOKIE){return name+'='+token+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Lax'}
+const sessionCookie=(role,token,age)=>cookie(token,age??(isStaffRole(role)?STAFF_MAX_AGE:MAX_AGE),isStaffRole(role)?STAFF_COOKIE:COOKIE);
+function readCookie(request,name){
+ const match=request.headers.get('cookie')?.match(new RegExp('(?:^|;\\s*)'+name+'=([a-f0-9]{64})(?:;|$)'));
+ return match?match[1]:null;
+}
+const STAFF_ONLY_PATHS=new Set(['/api/e2e/score','/api/e2e/january-video-score','/api/e2e/january-test-roster','/api/e2e/approve-test-application','/api/e2e/reject-test-application','/api/e2e/request-video-supplement','/api/e2e/decide-member-correction','/api/e2e/demo-download','/api/e2e/switch-role']);
+const MEMBER_ONLY_PATHS=new Set(['/api/e2e/applications','/api/e2e/update-application','/api/e2e/delete-application','/api/e2e/mock-payment','/api/e2e/demo-upload','/api/e2e/submit-video-supplement','/api/e2e/withdraw-entry','/api/e2e/close-my-account','/api/e2e/delete-my-data','/api/e2e/stream-intake-test','/api/e2e/member-corrections','/api/e2e/request-member-correction']);
+function requestScope(pathname){
+ if(pathname.startsWith('/api/e2e/organizer-')||pathname.startsWith('/api/e2e/reviewer-')||STAFF_ONLY_PATHS.has(pathname))return 'staff';
+ if(MEMBER_ONLY_PATHS.has(pathname))return 'member';
+ return null;
+}
 async function bodyJSON(request,max=2600){
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return null;
  if(Number(request.headers.get('content-length')||0)>max)return null;
  const raw=await request.text();if(raw.length>max)return null;
  try{const value=JSON.parse(raw);return value&&typeof value==='object'&&!Array.isArray(value)?value:null}catch{return null}
 }
-async function account(request,env){
- const match=request.headers.get('cookie')?.match(new RegExp('(?:^|;\\s*)'+COOKIE+'=([a-f0-9]{64})(?:;|$)'));
- if(!match)return null;
- const fingerprint=await sign(env,'session:'+match[1]);
- const staffFingerprint=env.STAGING_STAFF_TURNSTILE_REQUIRED==='true'?await sign(env,'staff-session:'+match[1]):fingerprint;
+async function resolveCookieAccount(env,token,cookieName){
+ if(!token)return null;
+ const fingerprint=await sign(env,'session:'+token);
+ const staffFingerprint=env.STAGING_STAFF_TURNSTILE_REQUIRED==='true'?await sign(env,'staff-session:'+token):fingerprint;
  const a=await env.DB.prepare('SELECT a.id,a.role,a.email_fingerprint,s.session_fingerprint,s.expires_at AS session_expires_at FROM e2e_sessions s JOIN e2e_accounts a ON a.id=s.account_id WHERE s.session_fingerprint IN (?,?) AND s.expires_at>?').bind(fingerprint,staffFingerprint,NOW()).first();
  if(!a||!ROLES.includes(a.role))return null;
  if(a.session_fingerprint!==(staffProtection(env,a.role)?staffFingerprint:fingerprint))return null;
+ const base={id:a.id,role:a.role,sessionExpiresAt:Number(a.session_expires_at),sessionFingerprint:a.session_fingerprint,token,cookieName};
  const email=await emailForFingerprint(env,a.email_fingerprint,a.role);
- if(email)return {id:a.id,role:a.role,email,sessionExpiresAt:Number(a.session_expires_at)};
- if(a.role==='member'&&await passwordIdentity(env,a.id))return {id:a.id,role:'member',usernameAccount:true,sessionExpiresAt:Number(a.session_expires_at)};
+ if(email)return {...base,email};
+ if(a.role==='member'&&await passwordIdentity(env,a.id))return {...base,usernameAccount:true};
  if(a.role!=='member'||!await publicSignupReady(env))return null;
  const proof=await env.DB.prepare('SELECT mailbox_fingerprint FROM e2e_public_signup_accounts WHERE account_id=?').bind(a.id).first();
- return proof?{id:a.id,role:a.role,mailboxFingerprint:proof.mailbox_fingerprint,sessionExpiresAt:Number(a.session_expires_at)}:null;
+ return proof?{...base,mailboxFingerprint:proof.mailbox_fingerprint}:null;
+}
+async function account(request,env,scope=null,strictScope=false){
+ const staffToken=readCookie(request,STAFF_COOKIE);
+ const memberToken=readCookie(request,COOKIE);
+ if(scope==='member'){
+  const m=await resolveCookieAccount(env,memberToken,COOKIE);
+  if(!m)return null;
+  if(strictScope&&m.role!=='member')return null;
+  return m;
+ }
+ if(scope==='staff'){
+  const s=await resolveCookieAccount(env,staffToken,STAFF_COOKIE);
+  if(s)return s;
+  const legacy=await resolveCookieAccount(env,memberToken,COOKIE);
+  if(!legacy)return null;
+  if(strictScope&&legacy.role==='member')return null;
+  return legacy;
+ }
+ const primary=await resolveCookieAccount(env,memberToken,COOKIE);
+ if(primary)return primary;
+ return resolveCookieAccount(env,staffToken,STAFF_COOKIE);
 }
 const sameOrigin=request=>request.headers.get('Origin')===new URL(request.url).origin;
 function requireRole(a,role){return a&&a.role===role}
@@ -218,7 +256,7 @@ async function verifyCode(request,env){
   catch{otpTrace('review_mailbox_storage_unavailable')}
  }
  const token=await newSession(env,a);
- return json({ok:true,role:a.role,account_id:a.id,available_roles:publicAccount({...a,email:invitedEmail},env).available_roles},200, {'Set-Cookie':cookie(token)});
+ return json({ok:true,role:a.role,account_id:a.id,available_roles:publicAccount({...a,email:invitedEmail},env).available_roles},200, {'Set-Cookie':sessionCookie(a.role,token)});
 }
 async function switchRole(request,env,a){
  const b=await bodyJSON(request);
@@ -229,12 +267,12 @@ async function switchRole(request,env,a){
  if(!target)return deny('wrong_account_role',403);
  const token=await newSession(env,target);
  await logout(request,env,a);
- return json({ok:true,account:publicAccount({...target,email:a.email},env),testOnly:true},200,{'Set-Cookie':cookie(token)});
+ return json({ok:true,account:publicAccount({...target,email:a.email},env),testOnly:true},200,{'Set-Cookie':sessionCookie(target.role,token)});
 }
 async function logout(request,env,a){
- const match=request.headers.get('cookie')?.match(new RegExp('(?:^|;\\s*)'+COOKIE+'=([a-f0-9]{64})(?:;|$)'));
- if(match)await env.DB.prepare('DELETE FROM e2e_sessions WHERE session_fingerprint=?').bind(await sign(env,sessionLabel(env,a.role)+match[1])).run();
- return json({ok:true},200,{'Set-Cookie':cookie('',0)});
+ const fingerprint=a?.sessionFingerprint;
+ if(fingerprint)await env.DB.prepare('DELETE FROM e2e_sessions WHERE session_fingerprint=?').bind(fingerprint).run();
+ return json({ok:true},200,{'Set-Cookie':cookie('',0,a?.cookieName||COOKIE)});
 }
 // Self-deletion and correction are independent permissions. The 48-hour
 // supplement deadline limits correction submissions, not voluntary withdrawal.
@@ -784,9 +822,34 @@ export async function handleE2E(request,env){
    return await passwordRequest(request,env,{json,deny,uuid,NOW,bodyJSON,sign,newSession,cookie});
   if(pathname==='/api/e2e/request-code'&&isPost)return await requestCode(request,env);
   if(pathname==='/api/e2e/verify-code'&&isPost)return await verifyCode(request,env);
-  const a=await account(request,env);
+  const reqUrl=new URL(request.url);
+  const rawScope=(request.headers.get('x-ghv-scope')||reqUrl.searchParams.get('scope')||'').toLowerCase();
+  const explicitScope=rawScope==='staff'||rawScope==='member'?rawScope:null;
+  const scope=explicitScope||requestScope(pathname);
+  const a=await account(request,env,scope,Boolean(explicitScope));
   if(!a)return deny('login_required',401);
-  if(pathname==='/api/e2e/stream-playback-test'&&!isPost)return await playStreamTest(request,env,a);
+  let setRenewedStaffCookie=false;
+  if(isStaffRole(a.role)){
+   const nowSec=NOW();
+   const needsRefresh=(a.sessionExpiresAt-nowSec)<STAFF_REFRESH_THRESHOLD||a.cookieName!==STAFF_COOKIE;
+   if(needsRefresh){
+    const renewed=nowSec+STAFF_MAX_AGE;
+    try{
+     await env.DB.prepare('UPDATE e2e_sessions SET expires_at=? WHERE session_fingerprint=?').bind(renewed,a.sessionFingerprint).run();
+     a.sessionExpiresAt=renewed;
+    }catch{}
+    setRenewedStaffCookie=true;
+   }
+  }
+  if(pathname==='/api/e2e/stream-playback-test'&&!isPost){
+   const first=await playStreamTest(request,env,a);
+   if(first.status===404&&readCookie(request,COOKIE)&&readCookie(request,STAFF_COOKIE)){
+    const otherCookie=a.cookieName===STAFF_COOKIE?COOKIE:STAFF_COOKIE;
+    const other=await resolveCookieAccount(env,readCookie(request,otherCookie),otherCookie);
+    if(other&&other.sessionFingerprint!==a.sessionFingerprint)return await playStreamTest(request,env,other);
+   }
+   return first;
+  }
   if(pathname==='/api/e2e/stream-intake-test'&&isPost)return await handleStreamTestIntake(request,env,a,{json,deny,NOW,bodyJSON,registrationWindow,fiveDemoReady,fiveDemoRehearsal});
   if(pathname==='/api/e2e/organizer-stream-diagnostics'&&!isPost){
    if(a.role!=='organizer')return deny('organizer_only',403);
@@ -852,7 +915,7 @@ export async function handleE2E(request,env){
     ...(await memberContactReady(env,a)?{muse_form_enabled:true}:{}),
     ...(a.role==='member'&&await fiveDemoReady(env)?{five_demo_enabled:true,five_demo_january_only:fiveDemoRehearsal(env)}:{}),
     ...(a.role==='member'&&env.STAGING_ELIGIBILITY_UPLOAD_ENABLED==='true'&&Boolean(env.STAGING_MEDIA)?{eligibility_upload_enabled:true}:{}),
-    ...(approval?{approval_enabled:true}:{})});
+    ...(approval?{approval_enabled:true}:{})},200,setRenewedStaffCookie?{'Set-Cookie':sessionCookie(a.role,a.token,STAFF_MAX_AGE)}:{});
   if(pathname==='/api/e2e/applications'&&!isPost)return await applications(a,env,supplements);
   if(pathname==='/api/e2e/applications'&&isPost){
    const response=await submitApplication(request,env,a);

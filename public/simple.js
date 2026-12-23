@@ -217,7 +217,7 @@ if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const save
  (async()=>{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
   try{
-   const response=await fetch('/api/e2e/me',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   const response=await fetch('/api/e2e/me',{credentials:'same-origin',cache:'no-store',headers:{'X-GHV-Scope':'member'},signal:controller.signal});
    if(!response.ok)return;
    const data=await response.json();
    if(data.ok!==true||data.account?.role!=='member')return; // Never switch staff roles here.
@@ -472,9 +472,10 @@ function friendlyError(e){
 async function api(path,body){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),18000);
  try{
+  const headers={'X-GHV-Scope':staff?'staff':'member',...(body===undefined?{}:{'Content-Type':'application/json'})};
   const r=await fetch('/api/e2e/'+path,{
    method:body===undefined?'GET':'POST',
-   headers:body===undefined?{}:{'Content-Type':'application/json'},
+   headers,
    body:body===undefined?undefined:JSON.stringify(body),
    credentials:'same-origin',cache:'no-store',signal:c.signal
   });
@@ -502,7 +503,7 @@ async function downloadStaffExcel(scope,button){
  try{
   const locale=encodeURIComponent(window.GHVLocale?.lang||'en');
   const response=await fetch('/api/e2e/'+scope+'-export?lang='+locale,{
-   method:'POST',headers:{'Content-Type':'application/json'},body:'{}',
+   method:'POST',headers:{'Content-Type':'application/json','X-GHV-Scope':'staff'},body:'{}',
    credentials:'same-origin',cache:'no-store',signal:controller.signal
   });
   if(response.status===401){expireStaffSession();return}
@@ -725,7 +726,8 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
  const granted=v.account.available_roles||[v.account.role];
  const target=staff?(granted.includes('organizer')?'organizer':granted.includes('reviewer')?'reviewer':null):'member';
  if(!target||!granted.includes(target)){account=null;authUI(false);staffTabs();return;}
- if((staff&&!['organizer','reviewer'].includes(v.account.role))||(!staff&&v.account.role!=='member')){
+ if(!staff&&v.account.role!=='member'){account=null;authUI(false);return;}
+ if(staff&&!['organizer','reviewer'].includes(v.account.role)){
   v=await api('switch-role',{role:target});
   v=await api('me');
  }
