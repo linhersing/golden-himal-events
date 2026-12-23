@@ -44,9 +44,13 @@ test('phone homepage exposes contest navigation in both orientations', async ({b
     if(width < height) await expect(page.locator(".phone-apply")).toBeInViewport({ratio:0.99});
     await expect(dock).toBeInViewport({ratio:0.99});
     await expect(dock.getByText('報名')).toBeVisible();
-    await dock.getByText('比賽').click({trial:true});
+    await expect(dock.locator('[aria-current=page]')).toHaveText('首頁');
+    await dock.getByText('首頁').click({trial:true});
   }
-  await dock.getByText('比賽').click();
+  await dock.getByText('規則').click();
+  await expect(dock.locator('[aria-current=page]')).toHaveText('規則');
+  await dock.getByText('首頁').click();
+  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
   await expect(dock.locator('[aria-current=page]')).toHaveText('首頁');
   await page.setViewportSize({width:1366,height:900});
   await expect(dock).toBeHidden();
