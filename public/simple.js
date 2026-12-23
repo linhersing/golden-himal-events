@@ -1695,6 +1695,7 @@ function showAdminRegistrations(enabled){
  const form=$('admin-registration-search'),list=$('admin-registration-list'),pager=$('admin-registration-pager');
  const stateFilter=form.elements.namedItem('state'),selectAll=$('admin-select-page'),
   count=$('admin-selected-count'),actionButton=$('admin-selected-action'),
+  purgeSelectedButton=$('admin-selected-purge'),
   clearButton=$('admin-clear-selection'),hint=$('admin-recycle-hint');
  let offset=0,rows=[],selected=new Set(),searchGeneration=0;
  const currentTab=$('admin-current-tab'),trashTab=$('admin-trash-tab');
@@ -1708,9 +1709,27 @@ function showAdminRegistrations(enabled){
   currentTab.setAttribute('aria-pressed',String(!isTrash()));trashTab.setAttribute('aria-pressed',String(isTrash()));
   actionButton.disabled=!checked;
   actionButton.textContent=sw(isTrash()?'還原所選':'移到資源回收桶')+' '+checked+' '+sw('筆');
+  if(purgeSelectedButton){
+   purgeSelectedButton.hidden=!isTrash();
+   purgeSelectedButton.disabled=!checked;
+   purgeSelectedButton.textContent=sw('🗑️ 永久刪除所選')+' '+checked+' '+sw('筆');
+  }
   hint.textContent=isTrash()
-   ?sw('這裡的選手還保留在資料庫，可還原到主要名單；不會永久刪除。')
+   ?sw('可勾選選手還原，或按「永久刪除所選」直接刪除資料與影片，讓該 Email 立即重新報名。')
    :sw('只整理你勾選的選手；即使已評分或晉級，仍可移到回收桶並還原。成績與歷史會保留。');
+ }
+ if(purgeSelectedButton){
+  purgeSelectedButton.onclick=()=>{
+   const ids=rows.filter(r=>selectable(r)&&selected.has(r.id)).map(r=>r.id);
+   if(!ids.length)return;
+   if(!confirm(sw('確定要永久刪除所選')+' '+ids.length+' '+sw('筆選手資料、帳號與 Cloudflare 影片嗎？刪除後無法還原，該 Email 可立即重新報名。')))return;
+   run(async()=>{
+    const res=await api('organizer-registration-purge',{ids});
+    status(sw('已永久刪除')+' '+(res.purged||0)+' '+sw('筆資料與影片。'));
+    await search();
+    if(staffManageChanged)await staffManageChanged();
+   });
+  };
  }
  async function search(){
   const generation=++searchGeneration;
@@ -1730,7 +1749,8 @@ function showAdminRegistrations(enabled){
     run(async()=>{
      const res=await api('organizer-registration-purge',{all:true});
      status(sw('已永久刪除')+' '+(res.purged||0)+' '+sw('筆資料與影片。'));
-     if(staffManageChanged)await staffManageChanged();else await search();
+     await search();
+     if(staffManageChanged)await staffManageChanged();
     });
    };
    list.append(purgeAllBtn);
