@@ -7,7 +7,7 @@ const heading=document.getElementById('ghv-entry-window-title');
 const note=document.getElementById('ghv-entry-window-note');
 const clock=document.getElementById('ghv-entry-window-clock');
 const text={
- zh:{testing:['目前開放內部測試','測試資料不算正式海選報名。前線驗收通過後將關閉測試收件。'],
+ zh:{testing:['距離 2027 正式海選報名開跑','2027 年 1 月 1 日 00:00（尼泊爾時間）正式開放免費線上海選報名，請先準備好您的演唱影片！'],
  paused:['測試結束，報名尚未開放','2027年1月1日開始海選收件；請先準備演唱Demo。'],
  countdown:['距離海選報名開始','2027年1月1日零時（尼泊爾時間）起收件；目前不能送出正式報名。'],
  official_countdown:['距離 2027 正式海選報名開跑','2027 年 1 月 1 日 00:00（尼泊爾時間）準時開放線上報名，請先準備好您的演唱影片！'],
@@ -16,7 +16,7 @@ const text={
  closed:['本次海選收件已截止','正式收件期間為2027年1月1日至31日（尼泊爾時間）。'],
  unavailable:['暫時無法確認報名狀態','請重新整理頁面。正式報名仍以主辦公告為準。'],
  countdownLabel:['距離開始',''],day:'天',hour:'小時',minute:'分鐘'},
- en:{testing:['Internal TEST is available','TEST applications are not official contest entries. TEST closes after acceptance.'],
+ en:{testing:['Countdown to Official 2027 Registration','Official free online audition opens January 1, 2027, at 00:00 Nepal time. Prepare your 60–90-second singing video!'],
  paused:['Registration is not open yet','Prepare your singing Demo; the planned opening is January 1, 2027.'],
  countdown:['Countdown to audition entry','Opens January 1, 2027, at 00:00 Nepal time. Official entries cannot be submitted yet.'],
  official_countdown:['Countdown to Official 2027 Registration','Opens January 1, 2027, at 00:00 Nepal time. Prepare your 60–90-second singing video!'],
@@ -25,7 +25,7 @@ const text={
  closed:['Audition entries are closed','The official entry window is January 1–31, 2027 (Nepal time).'],
  unavailable:['Entry status temporarily unavailable','Refresh this page. The official organizer notice controls opening.'],
  countdownLabel:['Time until opening',''],day:'d',hour:'h',minute:'min'},
- ne:{testing:['आन्तरिक परीक्षण चलिरहेको छ','परीक्षणमा बुझाएको फाराम आधिकारिक प्रतियोगिताको आवेदन होइन।'],
+ ne:{testing:['२०२७ आधिकारिक दर्ता खुल्न बाँकी समय','नेपाल समयअनुसार २०२७ जनवरी १, राति १२:०० बाट आधिकारिक निःशुल्क अनलाइन दर्ता सुरु हुन्छ!'],
  paused:['आधिकारिक दर्ता अझै खुलेको छैन','गीतको डेमो तयार गर्नुहोस्। दर्ता १ जनवरी २०२७ बाट सुरु हुने योजना छ।'],
  countdown:['दर्ता खुल्न बाँकी समय','नेपाल समयअनुसार १ जनवरी २०२७, बिहान १२:०० बाट दर्ता सुरु हुने योजना छ।'],
  official_countdown:['२०२७ आधिकारिक दर्ता खुल्न बाँकी समय','नेपाल समयअनुसार २०२७ जनवरी १, राति १२:०० बाट आधिकारिक अनलाइन दर्ता सुरु हुन्छ!'],
@@ -298,7 +298,7 @@ function draw(){
  if(stageKey)root.dataset.stage=stageKey;
  const formButton=document.querySelector('#application-form button[type="submit"]');
  if(formButton&&info){formButton.dataset.windowBlocked=String(!info.testSubmissionsAllowed);formButton.disabled=formButton.dataset.windowBlocked==='true'||formButton.dataset.entriesBlocked==='true';}
- if(!info||state==='testing'||state==='official_open'||state==='closed'||state==='awaiting_launch_approval'){
+ if(!info||state==='official_open'||state==='closed'||state==='awaiting_launch_approval'){
   clock.hidden=true;clock.textContent='';return;
  }
  const left=Math.max(0,Date.parse(info.opensAt)-(Date.now()+offset));
