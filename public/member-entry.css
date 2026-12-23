@@ -311,3 +311,86 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 #entry-confirmation p {max-width:36ch;margin:12px auto;line-height:1.7}
 #entry-confirmation strong {overflow-wrap:anywhere;max-width:100%;user-select:all}
 #entry-confirmation button {margin-top:10px;min-height:48px}
+
+/* Official QR-landing Prize Hero Card on /member#register (CSP-safe & locale-aware) */
+.member-prize-hero{
+ margin:12px 0 16px;
+ border-radius:16px;
+ background:linear-gradient(145deg,#331e19 0%,#4f2e24 55%,#6b4129 100%);
+ color:#fffaf0;
+ padding:20px 22px 18px;
+ border:1px solid rgba(232,197,125,.55);
+ box-shadow:0 12px 28px rgba(51,30,25,.18),inset 0 1px 0 rgba(255,236,192,.25);
+ position:relative;
+ overflow:hidden;
+}
+.member-prize-hero::before{
+ content:'';
+ position:absolute;
+ inset:0 0 auto 0;
+ height:3px;
+ background:linear-gradient(90deg,#c59542,#f4d68c,#c59542);
+}
+.member-prize-hero-inner{display:none}
+html[lang="en"] .member-prize-hero-inner[data-hero-lang="en"],
+html[lang="ne"] .member-prize-hero-inner[data-hero-lang="ne"],
+html[lang^="zh"] .member-prize-hero-inner[data-hero-lang="zh"]{display:block}
+html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang="en"]{display:block}
+.member-prize-kicker{
+ margin:0 0 8px;
+ font-size:.74rem;
+ letter-spacing:.14em;
+ text-transform:uppercase;
+ color:#ebd08f;
+ font-weight:700;
+}
+.member-prize-row{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:baseline;
+ gap:6px 12px;
+ margin:0 0 6px;
+}
+.member-prize-label{
+ font-size:.95rem;
+ font-weight:600;
+ color:#f7e5be;
+}
+.member-prize-amount{
+ font-family:Georgia,'Noto Serif TC','Times New Roman',serif;
+ font-size:clamp(1.85rem,6.5vw,2.5rem);
+ font-weight:700;
+ color:#ffe296;
+ letter-spacing:.03em;
+ line-height:1.1;
+ text-shadow:0 2px 10px rgba(0,0,0,.28);
+}
+.member-prize-sub{
+ margin:0 0 14px;
+ font-size:.92rem;
+ color:#f7ecd7;
+ line-height:1.5;
+}
+.member-prize-sub strong{color:#ffe296;font-weight:700}
+.member-prize-chips{
+ list-style:none;
+ margin:0;
+ padding:0;
+ display:flex;
+ flex-wrap:wrap;
+ gap:7px;
+}
+.member-prize-chips li{
+ font-size:.78rem;
+ font-weight:600;
+ padding:5px 11px;
+ border-radius:999px;
+ background:rgba(255,248,232,.11);
+ border:1px solid rgba(235,208,143,.35);
+ color:#fff7e6;
+ letter-spacing:.02em;
+}
+@media(max-width:640px){
+ .member-prize-hero{padding:16px 15px 15px;border-radius:14px}
+ .member-prize-chips li{font-size:.76rem;padding:4px 9px}
+}
