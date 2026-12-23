@@ -152,49 +152,80 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
  if(path===purgePath){
   const body=await bodyJSON(request);
   const purgeAll=body?.all===true;
-  const singleId=!purgeAll&&validId(body?.id)?body.id:null;
-  if(!purgeAll&&!singleId)return deny('invalid_purge_request',422);
-  const targets=(purgeAll
-   ?await db.prepare("SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE c.state='deleted'").all()
-   :await db.prepare("SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE p.id=? AND c.state='deleted'").bind(singleId).all()
-  ).results||[];
+  const rawIds=Array.isArray(body?.ids)?body.ids:[];
+  const selectedIds=!purgeAll?[...new Set(rawIds.filter(validId))].slice(0,50):[];
+  const singleId=!purgeAll&&!selectedIds.length&&validId(body?.id)?body.id:null;
+  const requestedIds=selectedIds.length?selectedIds:(singleId?[singleId]:[]);
+  if(!purgeAll&&!requestedIds.length)return deny('invalid_purge_request',422);
+  const chunk=(arr,size=25)=>{const out=[];for(let i=0;i<arr.length;i+=size)out.push(arr.slice(i,i+size));return out;};
+  const ph=n=>Array(n).fill('?').join(',');
+  let targets=[];
+  if(purgeAll){
+   targets=(await db.prepare("SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE c.state='deleted' LIMIT 50").all()).results||[];
+  }else{
+   for(const ids of chunk(requestedIds)){
+    const rows=(await db.prepare(`SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE p.id IN (${ph(ids.length)}) AND c.state='deleted'`).bind(...ids).all()).results||[];
+    targets.push(...rows);
+   }
+  }
   if(!targets.length)return json({ok:true,testOnly:true,purged:0});
+  const targetIds=targets.map(t=>t.id);
   const tables=new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name));
   const adapter=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
   const streamUids=new Set();
   const accountIds=new Set();
-  for(const t of targets){
-   if(t.account_id)accountIds.add(t.account_id);
-   const orig=await db.prepare("SELECT json_extract(diff,'$.original_account_id') AS oid FROM e2e_staff_audit WHERE target_id=? AND json_extract(diff,'$.original_account_id') IS NOT NULL ORDER BY occurred_at DESC LIMIT 1").bind(t.id).first();
-   if(orig?.oid)accountIds.add(orig.oid);
+  for(const t of targets){if(t.account_id)accountIds.add(t.account_id);}
+  for(const ids of chunk(targetIds)){
+   try{
+    const origRows=(await db.prepare(`SELECT DISTINCT json_extract(diff,'$.original_account_id') AS oid FROM e2e_staff_audit WHERE target_id IN (${ph(ids.length)}) AND json_extract(diff,'$.original_account_id') IS NOT NULL`).bind(...ids).all()).results||[];
+    for(const r of origRows){if(r.oid)accountIds.add(r.oid);}
+   }catch{}
   }
-  for(const accId of accountIds){
+  const accList=[...accountIds];
+  for(const accs of chunk(accList)){
    if(tables.has('e2e_stream_sources_v2_test')){
-    const srows=(await db.prepare("SELECT id,source_uid,clip_uid FROM e2e_stream_sources_v2_test WHERE account_id=?").bind(accId).all()).results||[];
-    for(const r of srows){if(r.source_uid)streamUids.add(r.source_uid);if(r.clip_uid)streamUids.add(r.clip_uid);}
+    try{
+     const srows=(await db.prepare(`SELECT source_uid,clip_uid FROM e2e_stream_sources_v2_test WHERE account_id IN (${ph(accs.length)})`).bind(...accs).all()).results||[];
+     for(const r of srows){if(r.source_uid)streamUids.add(r.source_uid);if(r.clip_uid)streamUids.add(r.clip_uid);}
+    }catch{}
    }
    if(tables.has('e2e_stream_intents_test')){
-    const irows=(await db.prepare("SELECT id,provider_uid FROM e2e_stream_intents_test WHERE account_id=?").bind(accId).all()).results||[];
-    for(const r of irows){if(r.provider_uid)streamUids.add(r.provider_uid);}
+    try{
+     const irows=(await db.prepare(`SELECT provider_uid FROM e2e_stream_intents_test WHERE account_id IN (${ph(accs.length)})`).bind(...accs).all()).results||[];
+     for(const r of irows){if(r.provider_uid)streamUids.add(r.provider_uid);}
+    }catch{}
    }
   }
-  if(adapter){for(const uid of streamUids){try{await adapter.deleteVideo(uid)}catch{}}}
-  const appChildTables=['e2e_registration_controls','e2e_demo_2027_videos','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'];
-  for(const t of targets){
-   for(const tbl of appChildTables){if(tables.has(tbl))try{await db.prepare(`DELETE FROM ${tbl} WHERE application_id=?`).bind(t.id).run()}catch{}}
-   try{await db.prepare('DELETE FROM e2e_applications WHERE id=?').bind(t.id).run()}catch{}
+  if(adapter&&streamUids.size){
+   await Promise.allSettled([...streamUids].slice(0,20).map(uid=>adapter.deleteVideo(uid)));
   }
-  for(const accId of accountIds){
-   const remaining=await db.prepare('SELECT COUNT(*) n FROM e2e_applications WHERE account_id=?').bind(accId).first();
-   if(Number(remaining?.n||0)===0){
-    const acc=await db.prepare("SELECT id,email_fingerprint FROM e2e_accounts WHERE id=? AND role='member'").bind(accId).first();
-    if(acc){
-     for(const tbl of ['e2e_sessions','e2e_password_accounts','e2e_public_signup_accounts','e2e_stream_sources_v2_test','e2e_stream_intents_test']){
-      if(tables.has(tbl))try{await db.prepare(`DELETE FROM ${tbl} WHERE account_id=?`).bind(accId).run()}catch{}
-     }
-     if(acc.email_fingerprint&&tables.has('e2e_email_challenges'))try{await db.prepare("DELETE FROM e2e_email_challenges WHERE kind='member' AND email_fingerprint=?").bind(acc.email_fingerprint).run()}catch{}
-     try{await db.prepare("DELETE FROM e2e_accounts WHERE id=? AND role='member'").bind(accId).run()}catch{}
-    }
+  const appChildTables=['e2e_registration_controls','e2e_demo_2027_videos','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'].filter(tbl=>tables.has(tbl));
+  for(const ids of chunk(targetIds)){
+   const stmts=[];
+   for(const tbl of appChildTables)stmts.push(db.prepare(`DELETE FROM ${tbl} WHERE application_id IN (${ph(ids.length)})`).bind(...ids));
+   stmts.push(db.prepare(`DELETE FROM e2e_applications WHERE id IN (${ph(ids.length)})`).bind(...ids));
+   try{await db.batch(stmts);}catch{for(const s of stmts){try{await s.run();}catch{}}}
+  }
+  if(accList.length){
+   const busyAccs=new Set();
+   for(const accs of chunk(accList)){
+    try{
+     const rem=(await db.prepare(`SELECT DISTINCT account_id FROM e2e_applications WHERE account_id IN (${ph(accs.length)})`).bind(...accs).all()).results||[];
+     for(const r of rem)busyAccs.add(r.account_id);
+    }catch{}
+   }
+   const freeAccs=accList.filter(id=>!busyAccs.has(id));
+   const accChildTables=['e2e_sessions','e2e_password_accounts','e2e_public_signup_accounts','e2e_stream_sources_v2_test','e2e_stream_intents_test'].filter(tbl=>tables.has(tbl));
+   for(const accs of chunk(freeAccs)){
+    const memberRows=(await db.prepare(`SELECT id,email_fingerprint FROM e2e_accounts WHERE id IN (${ph(accs.length)}) AND role='member'`).bind(...accs).all()).results||[];
+    if(!memberRows.length)continue;
+    const mids=memberRows.map(m=>m.id);
+    const fps=[...new Set(memberRows.map(m=>m.email_fingerprint).filter(Boolean))];
+    const stmts=[];
+    for(const tbl of accChildTables)stmts.push(db.prepare(`DELETE FROM ${tbl} WHERE account_id IN (${ph(mids.length)})`).bind(...mids));
+    if(fps.length&&tables.has('e2e_email_challenges'))stmts.push(db.prepare(`DELETE FROM e2e_email_challenges WHERE kind='member' AND email_fingerprint IN (${ph(fps.length)})`).bind(...fps));
+    stmts.push(db.prepare(`DELETE FROM e2e_accounts WHERE id IN (${ph(mids.length)}) AND role='member'`).bind(...mids));
+    try{await db.batch(stmts);}catch{for(const s of stmts){try{await s.run();}catch{}}}
    }
   }
   await writeEvent(db,actor,{...event,target:singleId,result:'success',detail:{purge:true,count:targets.length}});
