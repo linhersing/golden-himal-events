@@ -65,7 +65,10 @@ const staffFields=[['full_name','Legal name',24],['contact_phone','Phone',20],['
 const reviewFields=[['myScore','Your score',16]];
 
 function nepalTime(unixSeconds){
- return unixSeconds?new Date((Number(unixSeconds)+5*3600+45*60)*1000).toISOString().slice(0,16).replace('T',' '):'';
+ if(!unixSeconds)return '';
+ const date=new Date((Number(unixSeconds)+5*3600+45*60)*1000);
+ // A legacy date outside the JS calendar must not discard other entries.
+ return Number.isFinite(date.getTime())?date.toISOString().slice(0,16).replace('T',' '):'';
 }
 function organizerStatus(row){
  if(row.video_supplement_state==='expired')return activeStates[2];

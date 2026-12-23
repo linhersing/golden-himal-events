@@ -4,9 +4,12 @@
 (()=>{
  const COPY={
   zh:{
+   limited:'完整總表暫時無法讀取。下方只列出目前名冊的前 500 筆以內，不含聯絡資料。按「重新讀取」重試完整總表。',
+   roster:['選手名冊', '報名編號', '演出名稱', '賽區', '歌曲'],
+   denied:'沒有總表查閱權限，請以主辦帳號重新登入。',
    openBtn:'線上瀏覽總表（含個資・免下載）',
    title:'線上選手總表（含個資・免下載）',
-   privacyNote:'僅於螢幕即時瀏覽，不在電腦下載或留下任何個資檔案（已寫入主辦查閱稽核紀錄）',
+   privacyNote:'僅於螢幕即時瀏覽，不在電腦下載或留下任何個資檔案（完整總表查閱會留下稽核紀錄）',
    close:'關閉總表 ✕',
    refresh:'重新讀取',
    downloadBackup:'下載 .xlsx 備份',
@@ -29,6 +32,9 @@
    photo:'檢視照片 ↗'
   },
   en:{
+   limited:'Full sheet unavailable. Showing up to the first 500 roster entries without contacts. Refresh to retry the full sheet.',
+   roster:['Roster', 'Entry ID', 'Performer', 'Region', 'Songs'],
+   denied:'Sign in with an authorized organizer account.',
    openBtn:'View full sheet online (no download)',
    title:'Online Contestant Spreadsheet (Includes Personal Data · No Download)',
    privacyNote:'Viewed securely on screen only — no file is saved to your computer (access is audit-logged).',
@@ -54,6 +60,9 @@
    photo:'View photo ↗'
   },
   ne:{
+   limited:'पूर्ण तालिका उपलब्ध छैन। सम्पर्क विवरण बिनाका पहिलो ५०० सम्मका दर्ता मात्र देखाइएका छन्। फेरि प्रयास गर्नुहोस्।',
+   roster:['सूची', 'दर्ता नम्बर', 'नाम', 'क्षेत्र', 'गीत'],
+   denied:'आयोजक खाताबाट फेरि लगइन गर्नुहोस्।',
    openBtn:'अनलाइन पूर्ण तालिका हेर्नुहोस् (डाउनलोड बिना)',
    title:'अनलाइन सहभागी तालिका (व्यक्तिगत विवरण सहित · डाउनलोड बिना)',
    privacyNote:'स्क्रिनमा मात्र सुरक्षित रूपमा देखाइन्छ; कम्प्युटरमा कुनै फाइल सुरक्षित हुँदैन।',
@@ -137,7 +146,7 @@
   if(!bodyEl)return;
 
   if(titleEl)titleEl.textContent=t.title;
-  if(noteEl)noteEl.textContent='🔒 '+t.privacyNote;
+  if(noteEl)noteEl.textContent=data?.limited?t.limited+' ('+data.reason+')':'🔒 '+t.privacyNote;
   if(closeBtn)closeBtn.textContent=t.close;
   if(refreshBtn){refreshBtn.textContent=t.refresh;refreshBtn.disabled=loading;}
   if(dlBtn){dlBtn.textContent=t.downloadBackup;dlBtn.hidden=typeof onDownload!=='function';}
@@ -260,36 +269,70 @@
   bodyEl.replaceChildren(table);
  }
 
+ // Only display fields already authorized on the organizer workbench.
+ // Never use a stale snapshot or request private contact records separately.
+ function basicRoster(applications,reason,t){
+  const [title,...labels]=t.roster;
+  const columns=labels.map(label=>({label,group:'core'}));
+  const rows=applications.map(r=>({
+   id:r.id,regionKey:r.competition_region||'Unspecified',
+   cells:[r.id,r.stage_name,r.competition_region||'—',
+    r.demo_entries?.length?r.demo_entries.map(song=>song.song_title).join(' · '):r.song_title]
+  }));
+  return {limited:true,reason,sheets:[{id:'roster',title,columns,rows}]};
+ }
+ let pending;
  async function fetchSheet(){
   if(!isAllowed())return;
   const ticket=++epoch;
-  loading=true;render();
-  const bodyEl=document.getElementById('staff-sheet-body');
+  const current=()=>ticket===epoch&&isAllowed();
+  pending?.abort();
+  data=null;loading=true;render();
   const t=copy();
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),30000);
+  const bodyEl=document.getElementById('staff-sheet-body');
+  let reason='NETWORK';
   try{
-   const locale=encodeURIComponent(window.GHVLocale?.lang||'zh');
-   const res=await fetch('/api/e2e/organizer-export?format=json&lang='+locale,{
-    method:'POST',headers:{'Content-Type':'application/json'},body:'{}',
-    credentials:'same-origin',cache:'no-store',signal:controller.signal
-   });
-   if(ticket!==epoch||!isAllowed())return;
-   if(res.status===401){close();onExpire?.();return;}
-   if(res.status===413){loading=false;data=null;if(bodyEl)bodyEl.replaceChildren(el('p',t.tooLarge,'staff-sheet-msg'));return;}
-   if(!res.ok)throw new Error('sheet_load_failed');
-   const json=await res.json();
-   if(ticket!==epoch||!isAllowed())return;
-   if(!json||json.ok!==true||!Array.isArray(json.sheets))throw new Error('invalid_sheet_payload');
-   data=json;
-  }catch{
-   if(ticket===epoch&&isAllowed()&&bodyEl){
-    data=null;
-    bodyEl.replaceChildren(el('p',t.error,'staff-sheet-msg'));
+   for(let attempt=0;attempt<3&&current();attempt++){
+    const limited=attempt===2;
+    const controller=pending=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),attempt===0?12000:20000);
+    try{
+     const res=await fetch(limited?'/api/e2e/organizer-queue?view=workbench':
+      '/api/e2e/organizer-export?format=json&lang='+langKey(),{
+      ...(limited?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),
+      credentials:'same-origin',cache:'no-store',signal:controller.signal
+     });
+     if(!current())return;
+     if(res.status===401){close();onExpire?.();return}
+     if(res.status===403||res.status===413){
+      bodyEl.replaceChildren(el('p',res.status===403?t.denied:t.tooLarge,'staff-sheet-msg'));
+      return;
+     }
+     if(!res.ok){
+      reason='HTTP '+res.status;
+      if(res.status<500)break;
+     }else{
+      const payload=await res.json();
+      if(!current())return;
+      if(limited&&payload.ok&&payload.registration_management_enabled===true&&Array.isArray(payload.applications)){
+       data=basicRoster(payload.applications,reason,t);
+       return;
+      }
+      if(!limited&&payload.ok===true&&Array.isArray(payload.sheets)&&payload.sheets.length&&
+       payload.sheets.every(sheet=>Array.isArray(sheet.columns)&&Array.isArray(sheet.rows))){
+       data=payload;
+       return;
+      }
+      reason='FORMAT';
+     }
+    }catch(error){
+     reason=controller.signal.aborted?'TIMEOUT':error instanceof SyntaxError?'FORMAT':'NETWORK';
+    }finally{clearTimeout(timer)}
+    if(attempt===0&&current())await new Promise(resolve=>setTimeout(resolve,500));
    }
+   if(current())bodyEl.replaceChildren(el('p',t.error+' ('+reason+')','staff-sheet-msg'));
   }finally{
-   clearTimeout(timer);
-   if(ticket===epoch){loading=false;if(data)render();else{const btn=document.getElementById('staff-sheet-refresh');if(btn)btn.disabled=false;}}
+   if(ticket===epoch){pending=null;loading=false;render()}
   }
  }
 
@@ -322,6 +365,7 @@
 
  function close({restoreFocus=true}={}){
   epoch++;
+  pending?.abort();pending=null;
   data=null;loading=false;
   const modal=document.getElementById('organizer-sheet-modal');
   const bodyEl=document.getElementById('staff-sheet-body');

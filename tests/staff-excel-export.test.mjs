@@ -152,3 +152,20 @@ test('organizer online sheet preview (format=json) returns audited no-store shee
  }finally{f.close()}
 });
 
+
+test('a malformed legacy date does not take down the whole organizer preview',async()=>{
+ const f=bulkFixture(4);
+ try{
+  f.sqlite.prepare("UPDATE e2e_applications SET created_at='unknown' WHERE id=?").run(f.ids[1]);
+  const token=createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update('organizer').digest('hex');
+  const res=await handleE2E(new Request(origin+'/api/e2e/organizer-export?format=json&lang=zh',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'__Host-ghv-e2e='+token},body:'{}'
+  }),f.env);
+  assert.equal(res.status,200);
+  const {sheets}=await res.json();
+  assert.equal(sheets[0].rows.length,4);
+  const col=sheets[0].columns.findIndex(c=>c.key==='submittedAt');
+  assert.equal(sheets[0].rows.find(r=>r.id===f.ids[1]).cells[col],'');
+  assert.ok(sheets[0].rows.find(r=>r.id===f.ids[0]).cells[col]);
+ }finally{f.close()}
+});

@@ -4,6 +4,7 @@ on:
     branches: [codex/initial-site]
     paths:
       - 'public/backoffice.html'
+      - 'public/organizer-sheet-viewer.js'
       - 'public/official-backoffice-decor.css'
       - 'public/official-backoffice-decor.js'
       - 'tests/official-backoffice-skin.test.mjs'
@@ -23,12 +24,14 @@ jobs:
         shell: bash
         run: |
           node --input-type=module <<'EOF'
+          import {readFileSync} from 'node:fs';
+          const viewer=readFileSync('public/organizer-sheet-viewer.js','utf8');
           const host='https://goldenhimalpalace.com';
           const wait=ms=>new Promise(done=>setTimeout(done,ms));
           let ok=false;
           for(let i=0;i<25;i++){
             const assets={};
-            for(const path of ['/backoffice','/official-backoffice-decor.css','/official-backoffice-decor.js']){
+            for(const path of ['/backoffice','/organizer-sheet-viewer.js','/official-backoffice-decor.css','/official-backoffice-decor.js']){
               try{
                 const response=await fetch(host+path,{cache:'no-store',signal:AbortSignal.timeout(14000)});
                 assets[path]={status:response.status,content:response.ok?await response.text():''};
@@ -48,7 +51,9 @@ jobs:
             const jsLive=assets['/official-backoffice-decor.js'].status===200&&
               script.includes("'goldenhimalpalace.com'")&&
               script.includes('ghp-official-site-tag');
-            if(htmlLive&&cssLive&&jsLive){
+            const viewerLive=html.includes('organizer-sheet-viewer.js')&&
+              assets['/organizer-sheet-viewer.js'].content===viewer;
+            if(htmlLive&&cssLive&&jsLive&&viewerLive){
               console.log('PASS official domain serves the distinctive staff skin and preserved auth controls');
               ok=true;break;
             }

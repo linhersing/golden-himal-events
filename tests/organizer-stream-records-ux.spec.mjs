@@ -303,3 +303,37 @@ test('organizer can browse full personal-data spreadsheet on screen without down
  await expect(page.locator('#staff-sheet-body')).toBeEmpty();
  expect(downloadTriggered).toBe(false);
 });
+
+test('sheet retries, falls back to authorized roster, recovers on refresh and stops on denial',async({page})=>{
+ let calls=0,queues=0;
+ await page.route('**/api/e2e/**',route=>{
+  const path=new URL(route.request().url()).pathname.split('/').pop();
+  if(path==='me')return route.fulfill({json:{ok:true,account:{id:'org-1',role:'organizer',available_roles:['organizer']},session_expires_in_seconds:7200}});
+  if(path==='organizer-queue'){
+   queues++;
+   return route.fulfill({json:{ok:true,registration_management_enabled:true,applications:[{...sampleApp,contact_phone:'NOT_IN_ROSTER'}],overview:overviewOf([sampleApp])}});
+  }
+  if(path==='organizer-export'){
+   calls++;
+   if(calls===1)return route.abort();
+   if(calls===2)return route.fulfill({status:503,json:{ok:false}});
+   if(calls===3)return route.fulfill({json:{ok:true,sheets:[{id:'entries',title:'Entries',columns:[{label:'Name'}],rows:[{cells:['Full sheet restored']}]}]}});
+   return route.fulfill({status:403,json:{ok:false}});
+  }
+  return route.fulfill({json:{ok:true,required:false}});
+ });
+ await page.goto('/backoffice.html?lang=zh');
+ await page.locator('#organizer-sheet-preview-open').click();
+ const modal=page.locator('#organizer-sheet-modal');
+ await expect(modal).toContainText('HTTP 503');
+ await expect(modal).toContainText('Aarav Vocal');
+ await expect(modal).not.toContainText('NOT_IN_ROSTER');
+ const count=queues;
+ await page.locator('#staff-sheet-refresh').click();
+ await expect(modal).toContainText('Full sheet restored');
+ await page.locator('#staff-sheet-refresh').click();
+ await expect(modal).not.toContainText('Full sheet restored');
+ await expect(page.locator('#staff-sheet-refresh')).toBeEnabled();
+ expect(calls).toBe(4);
+ expect(queues).toBe(count);
+});
