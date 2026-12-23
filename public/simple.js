@@ -1002,7 +1002,7 @@ const change=$(staff?'back-change':'change-mail');change?.addEventListener('clic
   mailForm.elements.email.focus();
  }
 });
-$(prefix+'-logout')?.addEventListener('click',()=>run(async()=>{await api('logout',{});account=null;authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')}));
+$(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
 }
 async function dashboard(){if(!account)return;if(staff){if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}
 function memberCanEdit(a){

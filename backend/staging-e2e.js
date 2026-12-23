@@ -30,7 +30,7 @@ import {buildOrganizerPaidServicesReport} from './organizer-paid-services.js';
  * No official entries, actual payments, or exposed R2 URLs.
  */
 const COOKIE='__Host-ghv-e2e';
-const MAX_AGE=12*3600;
+const MAX_AGE=7*24*3600;
 const NOW=()=>Math.floor(Date.now()/1000);
 const otpTrace=(stage)=>console.info(JSON.stringify({event:'staging_otp_flow',stage}));
 const secureHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'};
