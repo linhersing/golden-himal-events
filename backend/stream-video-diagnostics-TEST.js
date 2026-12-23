@@ -2,12 +2,17 @@
 const idOK=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const uidOK=v=>typeof v==='string'&&/^[a-f0-9]{32}$/i.test(v);
 export function describeVideo(row,readback){
- const d={transfer:'unconfirmed',processing:'unknown',verdict:'pending',reason:'check_required',seconds:Number.isFinite(row.source_seconds)?row.source_seconds:null};
+ const stored=Number.isFinite(row.final_seconds)?row.final_seconds:(Number.isFinite(row.source_seconds)?row.source_seconds:null);
+ const d={transfer:'unconfirmed',processing:'unknown',verdict:'pending',reason:'check_required',seconds:Number.isFinite(row.source_seconds)?row.source_seconds:stored};
  if(row.state==='deleted')return {...d,verdict:'removed',reason:'deleted'};
  if(row.next_check_at===-1)return {...d,reason:'delete_pending'};
  if(!readback?.ok){
   if(!readback&&row.state==='invalid'&&d.seconds!==null&&d.seconds<60)return {...d,transfer:'received',processing:'ready',verdict:'invalid',reason:'too_short'};
   if(!readback&&row.state==='invalid')return {...d,verdict:'invalid',reason:'check_required'};
+  if(!readback&&['ready','source_ready'].includes(row.state)&&d.seconds!==null&&d.seconds>0&&d.seconds<=600){
+   const reason=d.seconds<60?'short_accepted':d.seconds>90?'long_accepted':'qualified';
+   return {...d,transfer:'received',processing:'ready',verdict:'valid',reason};
+  }
   return {...d,reason:readback?.reason==='provider_http_404'?'video_missing':readback?'provider_unavailable':'check_required'};
  }
  const v=readback.result,uid=row.clip_uid||row.source_uid;
@@ -17,12 +22,14 @@ export function describeVideo(row,readback){
  const seconds=Number.isFinite(v.duration)&&v.duration>=0?v.duration:null;
  const ready={...d,transfer:'received',processing:'ready',seconds};
  if(seconds===null)return {...ready,reason:'duration_unknown'};
- if(seconds<60)return {...ready,verdict:'invalid',reason:'too_short'};
- if(seconds>300)return {...ready,verdict:'invalid',reason:'source_too_long'};
- if(seconds>90&&!row.clip_uid)return {...ready,reason:'trim_required'};
+ if(seconds<=0)return {...ready,verdict:'invalid',reason:'too_short'};
+ if(seconds>600)return {...ready,verdict:'invalid',reason:'source_too_long'};
+ if(row.state==='invalid')return {...ready,verdict:'invalid',reason:seconds<60?'too_short':'verification_failed'};
  if(row.clip_uid&&(seconds>90||v.clippedFrom!==row.source_uid||!Number.isFinite(row.clip_start)||!Number.isFinite(row.clip_end)||Math.abs(seconds-(row.clip_end-row.clip_start))>1))return {...ready,verdict:'invalid',reason:'clip_invalid'};
- if(row.state==='ready')return {...ready,verdict:'valid',reason:'qualified'};
- if(row.state==='invalid')return {...ready,verdict:'invalid',reason:'verification_failed'};
+ if(['ready','source_ready'].includes(row.state)){
+  const reason=seconds<60?'short_accepted':seconds>90?'long_accepted':'qualified';
+  return {...ready,verdict:'valid',reason};
+ }
  return {...ready,reason:'verification_pending'};
 }
 const SCOPES=new Set(['active','issues','all','deleted']);
@@ -62,7 +69,7 @@ export async function staffVideoDiagnostics({db,actor,provider,id,offset=0,limit
   const appId=r.receipt_application_id||r.app_id||null;
   const linked=Boolean(r.receipt_application_id);
   const songTitle=r.demo_song_title||(r.position===1?r.app_song_title:null)||null;
-  const playableUrl=r.state==='ready'&&linked
+  const playableUrl=['ready','source_ready'].includes(r.state)&&linked
    ?'/api/e2e/stream-playback-test?application='+encodeURIComponent(r.receipt_application_id)+'&position='+encodeURIComponent(String(r.position))
    :null;
   return {
@@ -119,14 +126,15 @@ export async function staffVideoDiagnostics({db,actor,provider,id,offset=0,limit
   }
  }
  const countWhere=where.length?' WHERE '+where.join(' AND '):'';
- const countRow=await db.prepare(
+ const countStmt=db.prepare(
   "SELECT COUNT(*) AS total,"+
   "SUM(CASE WHEN s.state!='deleted' THEN 1 ELSE 0 END) AS active,"+
-  "SUM(CASE WHEN s.state='ready' THEN 1 ELSE 0 END) AS ready,"+
-  "SUM(CASE WHEN s.state NOT IN ('ready','deleted') THEN 1 ELSE 0 END) AS issues,"+
+  "SUM(CASE WHEN s.state IN ('ready','source_ready') THEN 1 ELSE 0 END) AS ready,"+
+  "SUM(CASE WHEN s.state NOT IN ('ready','source_ready','deleted') THEN 1 ELSE 0 END) AS issues,"+
   "SUM(CASE WHEN s.state='deleted' THEN 1 ELSE 0 END) AS deleted "+
   'FROM e2e_stream_sources_v2_test s '+joins+countWhere
- ).bind(...binds).first();
+ );
+ const countRow=await (binds.length?countStmt.bind(...binds):countStmt).first();
  const counts={
   total:Number(countRow?.total||0),
   active:Number(countRow?.active||0),

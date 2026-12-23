@@ -3,7 +3,8 @@
 const hosts=new Set(['upload.videodelivery.net','videodelivery.net','upload.cloudflarestream.com']);
 const CHUNK_V1=8*1024*1024;
 const CHUNK_V2=5*1024*1024; // Cloudflare Stream TUS minimum non-final chunk (5 MB) for faster weak-network recovery
-const V2_BACKOFF=[1000,2000,4000,6000,10000];
+const V2_BACKOFF=[1000,2000,4000,6000,10000,10000,12000,15000];
+const RETRYABLE_STATUS=new Set([408,409,423,429,500,502,503,504]);
 function endpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!hosts.has(u.hostname))throw Error('invalid_upload_endpoint');return u.href;}
 function offset(response,size){const raw=response.headers.get('Upload-Offset');if(raw===null||!/^\d+$/.test(raw))throw Error('invalid_upload_offset');const n=Number(raw);if(!Number.isSafeInteger(n)||n<0||n>size)throw Error('invalid_upload_offset');return n;}
 function aborted(signal){if(signal?.aborted)throw Error('upload_cancelled');}
@@ -11,12 +12,39 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{},fetcher=fetch,wait=delay,maxRetries,originalV2=false}={}){
  if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>(originalV2?1000000000:100000000)||(!originalV2&&!['video/mp4','video/quicktime'].includes(file.type))||typeof file.slice!=='function')throw Error('invalid_file');
  const chunk=originalV2?CHUNK_V2:CHUNK_V1;
- const retryLimit=Number.isSafeInteger(maxRetries)&&maxRetries>=0?maxRetries:(originalV2?5:3);
+ const retryLimit=Number.isSafeInteger(maxRetries)&&maxRetries>=0?maxRetries:(originalV2?8:3);
  const url=endpoint(uploadURL),size=file.size;
  const headers={'Tus-Resumable':'1.0.0'};
- async function head(){aborted(signal);const r=await fetcher(url,{method:'HEAD',headers,redirect:'error',credentials:'omit',cache:'no-store',signal});if(!r.ok)throw Error('upload_status_unavailable');const len=r.headers.get('Upload-Length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)!==size))throw Error('upload_length_mismatch');return offset(r,size);}
- let sent=await head();onProgress(sent,size);
  let retries=0;
+ const backoff=attempt=>originalV2?(V2_BACKOFF[attempt-1]??15000):(500*2**(attempt-1));
+ async function headOnce(){
+  aborted(signal);
+  const r=await fetcher(url,{method:'HEAD',headers,redirect:'error',credentials:'omit',cache:'no-store',signal});
+  if(!r.ok){
+   const err=Error('upload_status_unavailable');
+   err.retryable=RETRYABLE_STATUS.has(r.status);
+   throw err;
+  }
+  const len=r.headers.get('Upload-Length');
+  if(len!==null&&(!/^\d+$/.test(len)||Number(len)!==size))throw Error('upload_length_mismatch');
+  return offset(r,size);
+ }
+ async function headWithRetry(){
+  while(true){
+   aborted(signal);
+   try{
+    return await headOnce();
+   }catch(err){
+    aborted(signal);
+    const msg=String(err?.message||'');
+    if(msg==='invalid_upload_offset'||msg==='upload_length_mismatch'||err?.retryable===false)throw err;
+    if(retries++>=retryLimit)throw Error('upload_retry_limit');
+    await wait(backoff(retries));aborted(signal);
+   }
+  }
+ }
+ let sent=await headWithRetry();onProgress(sent,size);
+ retries=0;
  while(sent<size){
   aborted(signal);const end=Math.min(sent+chunk,size);
   let r;
@@ -26,12 +54,11 @@ export async function transferStreamFile({file,uploadURL,signal,onProgress=()=>{
    if(next<=sent||next>end)throw Error('invalid_upload_offset');
    sent=next;retries=0;onProgress(sent,size);continue;
   }
-  if(r&&![409,423,429,500,502,503,504].includes(r.status))throw Error('upload_rejected');
+  if(r&&!RETRYABLE_STATUS.has(r.status))throw Error('upload_rejected');
   if(retries++>=retryLimit)throw Error('upload_retry_limit');
-  const waitMs=originalV2?(V2_BACKOFF[retries-1]??10000):(500*2**(retries-1));
-  await wait(waitMs);aborted(signal);
+  await wait(backoff(retries));aborted(signal);
   // Recover the authoritative offset after an ambiguous PATCH response.
-  const next=await head();if(next<sent||next>end)throw Error('invalid_upload_offset');
+  const next=await headWithRetry();if(next<sent||next>end)throw Error('invalid_upload_offset');
   if(next>sent){sent=next;onProgress(sent,size);}
  }
  // Transfer complete does NOT mean the provider processed, validated or attached the video.

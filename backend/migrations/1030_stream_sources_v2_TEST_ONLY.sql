@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS e2e_stream_sources_v2_test (
  UNIQUE(account_id,request_key)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS e2e_stream_v2_slot_test ON e2e_stream_sources_v2_test(account_id,round_code,position) WHERE state!='deleted';
-CREATE UNIQUE INDEX IF NOT EXISTS e2e_stream_v2_pending_test ON e2e_stream_sources_v2_test(account_id) WHERE state NOT IN ('ready','deleted');
+CREATE UNIQUE INDEX IF NOT EXISTS e2e_stream_v2_pending_test ON e2e_stream_sources_v2_test(account_id) WHERE state NOT IN ('ready','source_ready','deleted');
 CREATE INDEX IF NOT EXISTS e2e_stream_v2_owner_test ON e2e_stream_sources_v2_test(account_id,created_at);
 CREATE TABLE IF NOT EXISTS e2e_stream_receipts_v2_test (
  application_id TEXT NOT NULL,

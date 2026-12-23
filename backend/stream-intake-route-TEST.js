@@ -52,6 +52,13 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   const service=makeV2Intake({db:env.DB,provider,clipper,authorizeSlot,clock:NOW,budgetLimitSeconds:resolveStreamBudgetSeconds(env)});
   if(body.action==='list'||body.action==='delete'){
    if(body.action==='delete'&&body.confirmed!==true)return deny('delete_confirmation_required',422);
+   if(body.action==='delete'&&reentryEnabled(env)&&typeof body.id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(body.id)){
+    const recycledBound=await env.DB.prepare(`SELECT p.id,p.round_code FROM e2e_stream_receipts_v2_test r JOIN e2e_applications p ON p.id=r.application_id WHERE r.source_id=? AND p.account_id=? AND ${organizerRecycled('p')} LIMIT 1`).bind(body.id,actor.id).first();
+    if(recycledBound){
+     try{await env.DB.batch(await archiveRecycled(env.DB,actor.id,recycledBound.round_code,NOW(),crypto.randomUUID()));return json({ok:true,id:body.id,state:'deleted',testOnly:true},200,{'Cache-Control':'no-store'});}
+     catch{return deny('delete_pending',409);}
+    }
+   }
    const v=body.action==='list'?await service.list(actor,body.round_code):await service.remove(actor,body.id);
    return v.ok?json({...v,testOnly:true},200,{'Cache-Control':'no-store'}):deny(v.error,409);
   }

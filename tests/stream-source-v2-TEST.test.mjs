@@ -17,9 +17,12 @@ test('reserve source and derivative; unknown or exhausted quota fails closed',()
 });
 test('duration, privacy and confirmed continuous selection',()=>{
  assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:75}}).action,'use_original');
- assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:59}}).ok,false);
+ assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:75}}).flexibleDuration,false);
+ assert.deepEqual(sourceDecision({expectedUid:uid,video:{...source,duration:30}}),{ok:true,action:'use_original',duration:30,flexibleDuration:true});
+ assert.deepEqual(sourceDecision({expectedUid:uid,video:source}),{ok:true,action:'use_original',duration:130,flexibleDuration:true});
+ assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:0}}).ok,false);
+ assert.equal(sourceDecision({expectedUid:uid,video:{...source,duration:601}}).ok,false);
  assert.equal(sourceDecision({expectedUid:uid,video:{...source,requireSignedURLs:false}}).ok,false);
- assert.equal(sourceDecision({expectedUid:uid,video:source}).action,'confirm_clip');
  assert.equal(planClip({source,expectedUid:uid,start:30,end:110,confirmed:true}).body.requireSignedURLs,true);
  for(const [start,end,confirmed] of [[0,91,true],[0,59,true],[50,140,true],[0,90,false]])assert.equal(planClip({source,expectedUid:uid,start,end,confirmed}).ok,false);
 });

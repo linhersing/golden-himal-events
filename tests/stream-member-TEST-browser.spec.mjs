@@ -338,7 +338,7 @@ test('V2 capacity_limit guides contestant to 1-tap external video link fallback 
  await expect(page.locator('[name="stage_name"]')).toHaveValue('Himal Capacity Singer');
 });
 
-test('V2 local duration pre-check blocks <60s & >300s at 0 bytes, previews trim notice for 90-300s, and syncs trim range slider',async({page})=>{
+test('V2 local duration pre-check allows <60s & 90-600s with advisories, blocks >600s at 0 bytes, and syncs trim range slider',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  let starts=0,trimPayload=null;
  // Simulate <video> metadata duration keyed by selected file name
@@ -350,7 +350,7 @@ test('V2 local duration pre-check blocks <60s & >300s at 0 bytes, previews trim 
    const u=origCreateUrl(blob);
    const name=String(blob?.name||'');
    if(name.includes('short30'))urlToDur.set(u,30);
-   else if(name.includes('long360'))urlToDur.set(u,360);
+   else if(name.includes('long660'))urlToDur.set(u,660);
    else if(name.includes('mid150'))urlToDur.set(u,150);
    return u;
   };
@@ -401,21 +401,22 @@ test('V2 local duration pre-check blocks <60s & >300s at 0 bytes, previews trim 
  await expect(card).toContainText('貼上已有的影片連結（推薦・免等待）');
  await expect(card).toContainText('48 小時補件');
 
- // 2) Too short (<60s) rejected at 0 bytes
+ // 2) Short (<60s) shows non-blocking advisory and keeps upload button enabled
  await input.setInputFiles({name:'short30.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
- await expect(card.getByRole('status')).toContainText('約 30 秒，不足 60 秒');
- await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeHidden();
+ await expect(card.getByRole('status')).toContainText('約 30 秒');
+ await expect(card.getByRole('status')).toContainText('2. 開始上傳');
+ await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeEnabled();
  expect(starts).toBe(0);
 
- // 3) Too long (>300s) rejected at 0 bytes + reveals 1-tap external link fallback
- await input.setInputFiles({name:'long360.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
- await expect(card.getByRole('status')).toContainText('約 6:00，超過 5 分鐘上限');
+ // 3) Too long (>600s) rejected at 0 bytes + reveals 1-tap external link fallback
+ await input.setInputFiles({name:'long660.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
+ await expect(card.getByRole('status')).toContainText('超過 10 分鐘上限');
  await expect(card.locator('.stream-link-fallback')).toBeVisible();
  expect(starts).toBe(0);
 
- // 4) 150s video accepted with upfront trim notice, uploads, and visual range slider syncs with trim controls
+ // 4) 150s video accepted with non-blocking advisory, uploads, and visual range slider syncs with mock trim controls
  await input.setInputFiles({name:'mid150.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
- await expect(card.getByRole('status')).toContainText('已偵測原片約 2:30');
+ await expect(card.getByRole('status')).toContainText('免擔心、不需自行剪片');
  await card.getByRole('button',{name:'2. 開始上傳'}).click();
  const slider=card.locator('.stream-trim-range'),summary=card.locator('.stream-trim-summary');
  await expect(slider).toBeVisible();
