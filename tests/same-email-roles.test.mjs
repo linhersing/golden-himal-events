@@ -81,3 +81,51 @@ test('concurrent requests cannot exceed the shared mailbox email quota',async()=
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM e2e_email_challenges').get().n,3);
  }finally{f.db.close()}
 });
+test('staff and member cookies are isolated, member logout never kills organizer, and staff slides to 30 days',async()=>{
+ const f=await fixture();try{
+  const orgRes=await f.verify(await f.start('owner@example.invalid','organizer'));
+  assert.equal(orgRes.status,200);
+  const orgSetCookie=orgRes.headers.get('set-cookie');
+  assert.match(orgSetCookie,/^__Host-ghv-staff=/);
+  assert.match(orgSetCookie,/Max-Age=2592000\b/);
+  const orgCookie=orgSetCookie.split(';')[0];
+
+  const memberRes=await f.verify(await f.start('owner@example.invalid','member'));
+  assert.equal(memberRes.status,200);
+  const memberSetCookie=memberRes.headers.get('set-cookie');
+  assert.match(memberSetCookie,/^__Host-ghv-e2e=/);
+  assert.match(memberSetCookie,/Max-Age=604800\b/);
+  const memberCookie=memberSetCookie.split(';')[0];
+
+  const bothCookies=memberCookie+'; '+orgCookie;
+  const scopedGet=(path,cookie,scope)=>new Request(host+'/api/e2e/'+path,{headers:{Cookie:cookie,'X-GHV-Scope':scope}});
+  const scopedPost=(path,body,cookie,scope)=>new Request(host+'/api/e2e/'+path,{method:'POST',headers:{Origin:host,'Content-Type':'application/json',Cookie:cookie,'X-GHV-Scope':scope},body:JSON.stringify(body)});
+
+  assert.equal((await (await handleE2E(scopedGet('me',bothCookies,'staff'),f.env)).json()).account.role,'organizer');
+  assert.equal((await (await handleE2E(scopedGet('me',bothCookies,'member'),f.env)).json()).account.role,'member');
+  assert.equal((await handleE2E(scopedGet('organizer-queue',bothCookies,'staff'),f.env)).status,200);
+  assert.equal((await handleE2E(scopedGet('applications',bothCookies,'member'),f.env)).status,200);
+
+  // Member portal never reads staff cookie.
+  assert.equal((await handleE2E(scopedGet('me',orgCookie,'member'),f.env)).status,401);
+
+  // Logging out of member clears only __Host-ghv-e2e and keeps organizer session alive.
+  const out=await handleE2E(scopedPost('logout',{},bothCookies,'member'),f.env);
+  assert.equal(out.status,200);
+  assert.match(out.headers.get('set-cookie'),/^__Host-ghv-e2e=;/);
+  assert.equal((await handleE2E(scopedGet('organizer-queue',bothCookies,'staff'),f.env)).status,200);
+
+  // Sliding renewal extends near-expiring organizer session back to 30 days.
+  const now=Math.floor(Date.now()/1000);
+  const orgRow=f.db.prepare("SELECT s.session_fingerprint FROM e2e_sessions s JOIN e2e_accounts a ON a.id=s.account_id WHERE a.role='organizer'").get();
+  f.db.prepare('UPDATE e2e_sessions SET expires_at=? WHERE session_fingerprint=?').run(now+3600,orgRow.session_fingerprint);
+  const renewed=await handleE2E(scopedGet('me',orgCookie,'staff'),f.env);
+  assert.equal(renewed.status,200);
+  assert.match(renewed.headers.get('set-cookie'),/^__Host-ghv-staff=.*Max-Age=2592000\b/);
+  const renewedData=await renewed.json();
+  assert.ok(renewedData.session_expires_in_seconds>29*24*3600,'renewed TTL should be ~30 days');
+  const dbExp=f.db.prepare('SELECT expires_at FROM e2e_sessions WHERE session_fingerprint=?').get(orgRow.session_fingerprint).expires_at;
+  assert.ok(dbExp>now+29*24*3600,'DB expires_at should be extended to ~30 days');
+ }finally{f.db.close()}
+});
+
