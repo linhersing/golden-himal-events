@@ -51,7 +51,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   "p.eligibility_key IS NOT NULL AND p.receipt_key IS NOT NULL AND (p.media_key IS NOT NULL OR p.demo_url IS NOT NULL)";
  const forbidden=role=>a?.role!==role?deny(role+'_only',403):null;
  const approved=approvalGuard(approval,'p');
- const freeJanuary=approval&&fiveDemoRehearsal(env)&&await fiveDemoReady(env);
+ const freeJanuary=!organizerExport&&approval&&fiveDemoRehearsal(env)&&await fiveDemoReady(env);
  const perVideo=freeJanuary&&await januaryDemoReady(env);
  const context={json,deny,NOW,bodyJSON,ownsApplication};
  if(path==='/api/e2e/january-video-score'&&post){
@@ -198,13 +198,15 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   const exportFields=organizerExport?',p.affiliation,p.song_key,p.created_at'+(frontline?',fr.eligibility_basis':''):'';
   const privateFields=contacts?','+MUSE_FIELDS.map(field=>'m.'+field).join(','):'';
   const profileFields=profiles?',ep.gender,ep.photo_url_1,ep.photo_url_2,ep.photo_url_3,ep.consent_at AS photo_consent_at':'';
-  const r=await db.prepare(`SELECT p.id,p.round_code,p.category,p.stage_name,p.song_title,p.song_language,p.original_artist,p.demo_url,p.phase,p.status,p.payment_status,${entrantLocationFields(locations,!workbench||organizerExport)},p.location_basis,
+  // Neither spreadsheet consumes media flags or judge aggregates.
+  const queueMetrics=organizerExport?'':`,
    p.media_key IS NOT NULL AS has_uploaded_file,p.eligibility_key IS NOT NULL AS has_eligibility_file,
    p.receipt_key IS NOT NULL AS has_receipt_file,
    (SELECT COUNT(*) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_judges,
    (SELECT ROUND(AVG(technique+interpretation),2) FROM e2e_judge_scores d WHERE d.application_id=p.id) AS demo_mean,
    (SELECT COUNT(*) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_judges,
-   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}${noticeFields}${rejectionFields}
+   (SELECT ROUND(AVG(technique+interpretation+stage_presence+appearance),2) FROM e2e_live_scores l WHERE l.application_id=p.id AND l.stage=p.phase) AS live_mean`;
+  const r=await db.prepare(`SELECT p.id,p.round_code,p.category,p.stage_name,p.song_title,p.song_language,p.original_artist,p.demo_url,p.phase,p.status,p.payment_status,${entrantLocationFields(locations,!workbench||organizerExport)},p.location_basis${queueMetrics}${approvalColumn(approval)}${supplementColumns(supplements)}${workbench?workbenchRegionColumn(frontline):''}${exportFields}${privateFields}${profileFields}${noticeFields}${rejectionFields}
    FROM e2e_applications p${entrantLocationJoin(locations)}${supplementJoin(supplements)}${frontlineJoin(frontline,source)}
    ${contacts?'LEFT JOIN e2e_muse_audition_details m ON m.application_id=p.id':''}
    ${profiles?'LEFT JOIN e2e_application_profiles ep ON ep.application_id=p.id':''}
