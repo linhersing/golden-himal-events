@@ -630,6 +630,35 @@ async function memberWithdrawalStatements(db,a,target=null,reentry=false){
   AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.id=?||':'||e2e_applications.id)`).bind(now,a.id,event);
  return [audit,control,update];
 }
+async function cleanupMemberStreamVideos(env,accountId,applicationId=null){
+ try{
+  const adapter=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+  if(!adapter||!env.DB)return;
+  const db=env.DB;
+  const tables=new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('e2e_stream_sources_v2_test','e2e_stream_receipts_v2_test','e2e_stream_intents_test','e2e_stream_receipts_test')").all()).results.map(x=>x.name));
+  const uids=new Set();
+  if(tables.has('e2e_stream_sources_v2_test')){
+   const rows=applicationId&&tables.has('e2e_stream_receipts_v2_test')
+    ?await db.prepare("SELECT s.id,s.source_uid,s.clip_uid FROM e2e_stream_sources_v2_test s JOIN e2e_stream_receipts_v2_test r ON r.source_id=s.id WHERE s.account_id=? AND r.application_id=? AND s.state!='deleted'").bind(accountId,applicationId).all()
+    :await db.prepare("SELECT id,source_uid,clip_uid FROM e2e_stream_sources_v2_test WHERE account_id=? AND state!='deleted'").bind(accountId).all();
+   for(const r of rows.results||[]){
+    if(r.source_uid)uids.add(r.source_uid);
+    if(r.clip_uid)uids.add(r.clip_uid);
+    await db.prepare("UPDATE e2e_stream_sources_v2_test SET state='deleted',updated_at=? WHERE id=?").bind(NOW(),r.id).run();
+   }
+  }
+  if(tables.has('e2e_stream_intents_test')){
+   const rows=applicationId&&tables.has('e2e_stream_receipts_test')
+    ?await db.prepare("SELECT i.id,i.provider_uid FROM e2e_stream_intents_test i JOIN e2e_stream_receipts_test r ON r.intent_id=i.id WHERE i.account_id=? AND r.application_id=? AND i.state!='deleted'").bind(accountId,applicationId).all()
+    :await db.prepare("SELECT id,provider_uid FROM e2e_stream_intents_test WHERE account_id=? AND state!='deleted'").bind(accountId).all();
+   for(const r of rows.results||[]){
+    if(r.provider_uid)uids.add(r.provider_uid);
+    await db.prepare("UPDATE e2e_stream_intents_test SET state='deleted',updated_at=? WHERE id=?").bind(NOW(),r.id).run();
+   }
+  }
+  for(const uid of uids){try{await adapter.deleteVideo(uid)}catch{}}
+ }catch{}
+}
 async function withdrawMemberEntry(request,env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
  if(!await managedEraseAvailable(env.DB))return deny('member_withdrawal_unavailable',503);
@@ -641,6 +670,7 @@ async function withdrawMemberEntry(request,env,a){
  const verified=await db.prepare(`SELECT p.status,c.state FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id
   WHERE p.id=? AND p.account_id=? AND EXISTS(SELECT 1 FROM e2e_staff_audit e WHERE e.target_id=p.id AND e.actor_role='member' AND e.result='success' AND json_extract(e.diff,'$.member_withdrawal')=1)`).bind(id,a.id).first();
  if(verified?.status!=='withdrawn'||verified.state!==(reentryEnabled(env)?'disabled':'deleted'))return deny('readback_mismatch',503);
+ await cleanupMemberStreamVideos(env,a.id,id);
  return json({ok:true,application_id:id,withdrawn:true,testOnly:true});
 }
 async function closeMemberAccount(env,a){
@@ -662,11 +692,13 @@ async function closeMemberAccount(env,a){
  const check=await db.prepare('SELECT email_fingerprint,verified_at FROM e2e_accounts WHERE id=?').bind(a.id).first();
  const sessions=await db.prepare('SELECT COUNT(*) n FROM e2e_sessions WHERE account_id=?').bind(a.id).first();
  if(check?.email_fingerprint!==retired||check.verified_at!==null||Number(sessions?.n)!==0)return deny('readback_mismatch',503);
+ await cleanupMemberStreamVideos(env,a.id);
  return json({ok:true,closedTestAccount:true,retainedContestHistory:true,testOnly:true},200,{'Set-Cookie':cookie('',0)});
 }
 async function eraseMember(env,a){
  if(!requireRole(a,'member'))return deny('member_only',403);
  if(reentryEnabled(env)&&await hasRegistrationHistory(env.DB,a.id))return deny('delete_locked',409);
+ await cleanupMemberStreamVideos(env,a.id);
  const rows=await env.DB.prepare('SELECT media_key,eligibility_key,receipt_key FROM e2e_applications WHERE account_id=?').bind(a.id).all();
  if(rows.results?.some(x=>x.media_key||x.eligibility_key||x.receipt_key)&&!env.STAGING_MEDIA)return deny('r2_cleanup_unavailable',503);
  if(await managedEraseAvailable(env.DB)){
