@@ -1597,6 +1597,19 @@ function showAdminRegistrations(enabled){
   if(generation!==searchGeneration||!account||role!=='organizer'||panel.hidden)return;
   rows=data.registrations||[];selected.clear();list.replaceChildren();pager.replaceChildren();
   $('admin-registration-results').textContent=rows.length?sw('本頁')+' '+rows.length+' '+sw('筆')+' · '+sw('每頁最多25筆'):sw(isTrash()?'資源回收桶目前沒有資料。':'沒有符合條件的資料。');
+  if(isTrash()&&rows.length){
+   const purgeAllBtn=node('button',sw('🗑️ 清空資源回收桶（永久刪除全部資料與影片）'),'btn btn-danger-outline');purgeAllBtn.type='button';
+   purgeAllBtn.style.marginBottom='10px';
+   purgeAllBtn.onclick=()=>{
+    if(!confirm(sw('確定要永久刪除資源回收桶內的全部選手資料、帳號與 Cloudflare 影片嗎？刪除後無法還原，該 Email 可立即重新報名。')))return;
+    run(async()=>{
+     const res=await api('organizer-registration-purge',{all:true});
+     status(sw('已永久刪除')+' '+(res.purged||0)+' '+sw('筆資料與影片。'));
+     if(staffManageChanged)await staffManageChanged();else await search();
+    });
+   };
+   list.append(purgeAllBtn);
+  }
   for(const registration of rows)list.append(card(registration));
   syncSelected();
   for(const [to,label] of [[offset>0?offset-25:null,'上一頁'],[data.next_offset,'下一頁']]){
@@ -1683,6 +1696,18 @@ function showAdminRegistrations(enabled){
      if(confirm(sw('確認這項操作？')+' '+sw(registrationActions[action])+(locked?'\n'+sw(lockNote):'')))run(()=>mutate(row,action,locked?{force:true}:{}));
     };
     side.append(button);
+   }
+   if(row.state==='deleted'){
+    const purgeBtn=node('button',sw('🗑️ 永久刪除這筆'),'btn btn-danger-outline');purgeBtn.type='button';
+    purgeBtn.onclick=()=>{
+     if(!confirm(sw('確定永久刪除這位選手的所有資料、帳號與 Cloudflare 影片？刪除後無法還原，該 Email 可立即重新報名。')))return;
+     run(async()=>{
+      await api('organizer-registration-purge',{id:row.id});
+      status(sw('已永久刪除這筆資料與影片。'));
+      if(staffManageChanged)await staffManageChanged();else await search();
+     });
+    };
+    side.append(purgeBtn);
    }
   }
   const history=node('details'),events=node('ol');

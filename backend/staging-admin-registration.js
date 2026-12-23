@@ -2,12 +2,14 @@ import {museAuditionReady} from './muse-audition.js';
 import {legacyAffiliationExpression} from './frontline-2027.js';
 import {handleRegistrationBulk} from './staging-registration-bulk.js';
 import {originalOwner,organizerRecycled,moveStreamOwners} from './registration-reentry.js';
+import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 
 const searchPath='/api/e2e/organizer-registrations';
 const actionPath='/api/e2e/organizer-registration-action';
 const auditPath='/api/e2e/organizer-registration-audit';
 const bulkPath='/api/e2e/organizer-registration-bulk';
-const routes=new Map([[searchPath,'search'],[actionPath,'edit'],[auditPath,'audit_read'],[bulkPath,'search']]);
+const purgePath='/api/e2e/organizer-registration-purge';
+const routes=new Map([[searchPath,'search'],[actionPath,'edit'],[auditPath,'audit_read'],[bulkPath,'search'],[purgePath,'delete']]);
 const transitions={disable:'disabled',delete:'deleted',restore:'active',edit:'active'};
 const results={conflict:409,missing:404,protected:409,invalid:422,failed:503};
 const validId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
@@ -137,7 +139,7 @@ async function changeRegistration(db,actor,body,event){
 export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,uuid,bodyJSON}){
  const url=new URL(request.url),path=url.pathname;
  if(!routes.has(path))return null;
- const mutating=path===actionPath||path===bulkPath;
+ const mutating=path===actionPath||path===bulkPath||path===purgePath;
  if(request.method!==(mutating?'POST':'GET'))return deny('method_not_allowed',405);
  const enabled=await adminManagementReady(env);
  if(!enabled)return deny('admin_registration_unavailable',503);
@@ -146,6 +148,57 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
   // Keep the published target and payload opaque to actors without permission.
   await writeEvent(db,actor,{...event,result:'denied'});
   return deny('organizer_only',403);
+ }
+ if(path===purgePath){
+  const body=await bodyJSON(request);
+  const purgeAll=body?.all===true;
+  const singleId=!purgeAll&&validId(body?.id)?body.id:null;
+  if(!purgeAll&&!singleId)return deny('invalid_purge_request',422);
+  const targets=(purgeAll
+   ?await db.prepare("SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE c.state='deleted'").all()
+   :await db.prepare("SELECT p.id,p.account_id FROM e2e_applications p JOIN e2e_registration_controls c ON c.application_id=p.id WHERE p.id=? AND c.state='deleted'").bind(singleId).all()
+  ).results||[];
+  if(!targets.length)return json({ok:true,testOnly:true,purged:0});
+  const tables=new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name));
+  const adapter=makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+  const streamUids=new Set();
+  const accountIds=new Set();
+  for(const t of targets){
+   if(t.account_id)accountIds.add(t.account_id);
+   const orig=await db.prepare("SELECT json_extract(diff,'$.original_account_id') AS oid FROM e2e_staff_audit WHERE target_id=? AND json_extract(diff,'$.original_account_id') IS NOT NULL ORDER BY occurred_at DESC LIMIT 1").bind(t.id).first();
+   if(orig?.oid)accountIds.add(orig.oid);
+  }
+  for(const accId of accountIds){
+   if(tables.has('e2e_stream_sources_v2_test')){
+    const srows=(await db.prepare("SELECT id,source_uid,clip_uid FROM e2e_stream_sources_v2_test WHERE account_id=?").bind(accId).all()).results||[];
+    for(const r of srows){if(r.source_uid)streamUids.add(r.source_uid);if(r.clip_uid)streamUids.add(r.clip_uid);}
+   }
+   if(tables.has('e2e_stream_intents_test')){
+    const irows=(await db.prepare("SELECT id,provider_uid FROM e2e_stream_intents_test WHERE account_id=?").bind(accId).all()).results||[];
+    for(const r of irows){if(r.provider_uid)streamUids.add(r.provider_uid);}
+   }
+  }
+  if(adapter){for(const uid of streamUids){try{await adapter.deleteVideo(uid)}catch{}}}
+  const appChildTables=['e2e_registration_controls','e2e_demo_2027_videos','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'];
+  for(const t of targets){
+   for(const tbl of appChildTables){if(tables.has(tbl))try{await db.prepare(`DELETE FROM ${tbl} WHERE application_id=?`).bind(t.id).run()}catch{}}
+   try{await db.prepare('DELETE FROM e2e_applications WHERE id=?').bind(t.id).run()}catch{}
+  }
+  for(const accId of accountIds){
+   const remaining=await db.prepare('SELECT COUNT(*) n FROM e2e_applications WHERE account_id=?').bind(accId).first();
+   if(Number(remaining?.n||0)===0){
+    const acc=await db.prepare("SELECT id,email_fingerprint FROM e2e_accounts WHERE id=? AND role='member'").bind(accId).first();
+    if(acc){
+     for(const tbl of ['e2e_sessions','e2e_password_accounts','e2e_public_signup_accounts','e2e_stream_sources_v2_test','e2e_stream_intents_test']){
+      if(tables.has(tbl))try{await db.prepare(`DELETE FROM ${tbl} WHERE account_id=?`).bind(accId).run()}catch{}
+     }
+     if(acc.email_fingerprint&&tables.has('e2e_email_challenges'))try{await db.prepare("DELETE FROM e2e_email_challenges WHERE kind='member' AND email_fingerprint=?").bind(acc.email_fingerprint).run()}catch{}
+     try{await db.prepare("DELETE FROM e2e_accounts WHERE id=? AND role='member'").bind(accId).run()}catch{}
+    }
+   }
+  }
+  await writeEvent(db,actor,{...event,target:singleId,result:'success',detail:{purge:true,count:targets.length}});
+  return json({ok:true,testOnly:true,purged:targets.length});
  }
  if(path===bulkPath)return handleRegistrationBulk(request,env,actor,{json,deny,NOW,uuid,bodyJSON,writeEvent,changeRegistration});
  if(path===searchPath){
