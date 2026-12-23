@@ -70,8 +70,10 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const title=el('h3'),hint=el('p',null,'stream-member-hint');
   const modes=el('fieldset',null,'stream-methods'),legend=el('legend');modes.append(legend);
   function choice(value){const wrap=el('label',null,'stream-choice'),radio=el('input'),copy=el('span',null,'stream-choice-copy'),heading=el('strong'),detail=el('span'),selected=el('span',null,'stream-choice-selected');radio.type='radio';radio.name='stream_method_'+position;radio.value=value;copy.append(heading,detail,selected);wrap.append(radio,copy);modes.append(wrap);return {wrap,radio,heading,detail,selected}}
-  const phone=choice('file'),linkChoice=choice('link'),linkStep=el('p',null,'stream-link-step');
+  const phone=choice('file'),linkChoice=choice('link'),linkStep=el('p',null,'stream-link-step'),pasteUrlBtn=el('button',null,'btn btn-soft stream-paste-btn');pasteUrlBtn.type='button';pasteUrlBtn.hidden=true;
+  pasteUrlBtn.addEventListener('click',async()=>{try{const txt=await navigator.clipboard.readText();if(txt&&txt.trim()){url.value=txt.trim();url.dispatchEvent(new Event('input',{bubbles:true}));url.dispatchEvent(new Event('change',{bubbles:true}));url.focus();}}catch{url.focus();}});
   const content=el('div',null,'stream-member-content');content.hidden=true;
+  const seniorSteps=el('p',null,'stream-senior-steps');
   const fileLabel=el('div',null,'stream-file-label'),fileText=el('span'),file=el('input');file.type='file';file.accept='video/mp4,video/quicktime,.mp4,.mov';const pickButton=el('button',null,'btn btn-primary stream-pick-button'),pickedName=el('span',null,'stream-picked-name');pickButton.type='button';file.tabIndex=-1;file.id='stream-file-'+position;file.setAttribute('aria-labelledby','stream-file-label-'+position);fileText.id='stream-file-label-'+position;fileLabel.append(fileText,file,pickButton,pickedName);pickButton.addEventListener('click',e=>{e.preventDefault();if(!file.disabled)file.click()});
   const actions=el('div',null,'stream-member-actions'),send=el('button',null,'btn btn-primary'),check=el('button',null,'btn btn-soft');send.type=check.type='button';actions.append(send,check);
   const progress=el('progress');progress.max=100;progress.value=0;progress.setAttribute('aria-label','Upload progress');const percent=el('span','0%','stream-percent');
@@ -83,7 +85,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   previewButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame);
   const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-primary'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft'),linkFallback=el('button',null,'btn btn-soft stream-link-fallback');replaceButton.type=deleteButton.type=reload.type=linkFallback.type='button';manage.append(replaceButton,deleteButton,reload,linkFallback);
   const support=el('p',null,'stream-member-hint stream-support-box'),supportText=el('span'),supportWa=el('a','WhatsApp 專人協助 (+977 9802888858)','stream-wa-link'),supportMail=el('a','goldenhimalpalace@gmail.com'),supportPhone=el('a','+977 9802888858');supportWa.href='https://wa.me/9779802888858';supportWa.target='_blank';supportWa.rel='noopener noreferrer';supportMail.href='mailto:goldenhimalpalace@gmail.com';supportPhone.href='tel:+9779802888858';support.append(supportText,document.createTextNode(' '),supportWa,document.createTextNode(' · '),supportPhone,document.createTextNode(' · '),supportMail);support.hidden=true;
-  const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,durationMeta,manage,actions,meter,uploadHint,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep,support);label.before(box);
+  const fallback=el('small',null,'stream-member-hint');content.append(seniorSteps,fileLabel,status,durationMeta,manage,actions,meter,uploadHint,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep,pasteUrlBtn,support);label.before(box);
   const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,localSeconds:0,pickSeq:0,timer:null,failure:null,transferred:false,previewLoaded:false};
   cards.push(c);
   linkFallback.addEventListener('click',()=>{if(working||recovering||c.intent)return;c.pickSeq++;c.direct=false;c.failure=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.state='idle';repaint();url.focus()});
@@ -133,7 +135,10 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    durationMeta.hidden=!showDuration;
    if(showDuration){const sec=Math.round(c.duration);durationMeta.textContent={zh:`已確認影片長度：${sec} 秒（${formatClock(sec)}）`,en:`Verified length: ${sec}s (${formatClock(sec)})`,ne:`प्रमाणित अवधि: ${sec} सेकेन्ड (${formatClock(sec)})`}[fileLang]}
    const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';supportText.textContent={zh:'若問題持續發生，歡迎來電或寫信給我們，我們很樂意協助您。',en:'If the problem continues, please call or email us. We are happy to help.',ne:'समस्या समाधान नभए कृपया फोन गर्नुहोस् वा इमेल पठाउनुहोस्। हामी सहयोग गर्न खुसी हुनेछौँ।'}[helpLang];support.hidden=false;
-   uploadHint.hidden=c.state!=='sending';uploadHint.textContent={zh:'影片上傳速度會依檔案大小與網路狀況而異。進度有時會暫停變動，請保持此頁開啟。',en:'Upload speed depends on the file size and connection. The progress may pause briefly; please keep this page open.',ne:'अपलोडको गति फाइलको आकार र इन्टरनेटमा निर्भर हुन्छ। प्रगति केही समय नबदलिन सक्छ; कृपया यो पृष्ठ खुला राख्नुहोस्।'}[helpLang];
+   seniorSteps.textContent={zh:'只要 3 步驟：① 點下方選影片 → ② 按「開始上傳」並保持螢幕亮著 → ③ 看到綠燈就能按下一步！',en:'3 easy steps: ① Pick your video below → ② Tap Upload & keep screen on → ③ Wait for green checkmark, then tap Next!',ne:'३ सजिला चरण: ① तल भिडियो छान्नुहोस् → ② अपलोड थिचेर स्क्रिन खुला राख्नुहोस् → ③ हरियो चिन्ह आएपछि अगाडि बढ्नुहोस्!'}[helpLang];
+   pasteUrlBtn.hidden=c.direct;
+   pasteUrlBtn.textContent={zh:'📋 一鍵貼上剛複製的影片網址',en:'📋 Tap to paste copied video link',ne:'📋 कपी गरेको भिडियो लिङ्क एकै ट्यापमा पेस्ट गर्नुहोस्'}[helpLang];
+   uploadHint.hidden=c.state!=='sending';uploadHint.textContent={zh:'⚠️ 上傳中請保持手機螢幕亮著，不要關閉網頁或鎖螢幕，等進度跑完 100% 就好了！',en:'⚠️ Please keep your screen awake and this page open until upload reaches 100%.',ne:'⚠️ अपलोड १००% पूरा नभएसम्म कृपया स्क्रिन खुला राख्नुहोस् र यो पृष्ठ नबन्द गर्नुहोस्।'}[helpLang];
    if(c.state==='trim')reviewHint.textContent={zh:'可選擇預覽原始影片；仍須在下方選擇並確認裁剪片段。',en:'Previewing the original is optional. You must still select and confirm the excerpt below.',ne:'मूल भिडियो हेर्नु ऐच्छिक हो। तलको अंश छानेर पुष्टि गर्नुपर्छ।'}[helpLang];
    if(c.failure==='preview_unavailable')reviewHint.textContent=t.preview_unavailable;
    else if(c.previewLoaded&&!frame.hidden&&c.state==='ready')reviewHint.textContent={zh:'影片可能需要一些時間載入；不預覽也可以繼續報名。',en:'The video may take a moment to load. You can continue registration without previewing.',ne:'भिडियो खुल्न केही समय लाग्न सक्छ। भिडियो नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।'}[helpLang];
@@ -149,6 +154,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     // intent is bound to the originally selected file
    send.hidden=version===2&&(recovering||recoverFailed||!c.selected||c.transferred||(c.intent&&!c.intent.uploadURL)||['unknownStart','delete_pending','deleteBusy','terminal'].includes(c.state));
    send.disabled=working||recovering||recoverFailed||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);
+   send.classList.toggle('stream-send-highlight',Boolean(!send.hidden&&!send.disabled&&c.selected&&!c.transferred));
    check.hidden=version===2&&(!c.intent||['ready','trim','terminal','delete_pending'].includes(c.state));
    meter.hidden=version===2&&!c.transferred&&!c.active&&!c.intent?.uploadURL;
    check.disabled=working||!c.intent||c.state==='ready'||c.state==='trim';

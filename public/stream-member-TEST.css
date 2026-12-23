@@ -33,3 +33,6 @@ body[data-page=member] #application-form .stream-file-label .stream-pick-button{
 .stream-wa-link{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;min-height:44px;border-radius:999px;background:#1d7a46;color:#fff!important;font-weight:750;text-decoration:none;white-space:normal}
 .stream-wa-link:hover{background:#166137}
 @media(max-width:600px){.stream-member-card{padding:14px 12px}.stream-member-actions{flex-direction:column}.stream-member-actions button{width:100%;min-height:52px;font-size:1.05rem}.stream-choice-copy strong{font-size:1.08rem}.stream-choice-copy>span{font-size:.95rem;line-height:1.5}}
+.stream-senior-steps{margin:0;padding:10px 12px;border-radius:10px;background:#eef8f1;border:1px solid #b5d9c0;color:#17472a;font-size:.96rem;font-weight:700;line-height:1.55}
+.stream-send-highlight{background:#1d7a46!important;border:2px solid #12522e!important;color:#fff!important;font-size:1.12rem!important;font-weight:800!important;box-shadow:0 4px 14px rgba(29,122,70,.32)}
+.stream-paste-btn{width:100%;min-height:52px;margin:8px 0 4px;font-size:1.02rem;font-weight:750;border:2px solid #795232;background:#fff8eb;color:#4a2f16}
