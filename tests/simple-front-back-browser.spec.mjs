@@ -101,3 +101,29 @@ test('member can view own stored entry, edit and delete its unpaid data in guard
  await expect(page.locator('#entries')).toContainText('目前還沒有報名資料');
  expect(requests[1].application_id).toBe('SYNTH-123');
 });
+
+test('missing video offers correction only and confirms the deadline after readback',async({page})=>{
+ const entry={id:'missing',phase:'demo',stage_name:'Test missing',round_code:'2027-01',demo_url:null,
+  approval_state:'pending',video_supplement_available:1};
+ let sent=0;
+ await page.route('**/api/e2e/**',async route=>{
+  const key=new URL(route.request().url()).pathname.split('/').pop();
+  if(key==='me')return route.fulfill({json:{ok:true,account:{id:'test-org',role:'organizer',available_roles:['organizer']}}});
+  if(key==='organizer-queue')return route.fulfill({json:{ok:true,applications:[entry]}});
+  if(key==='request-video-supplement'){
+   sent++;
+   Object.assign(entry,{video_supplement_state:'pending',video_supplement_available:0,video_supplement_deadline:1820000000});
+  }
+  return route.fulfill({json:{ok:true}});
+ });
+ await page.goto('/backoffice.html?lang=zh');
+ await page.locator('#admin-apps .organizer-record-open').click();
+ const detail=page.locator('#organizer-entry-dialog');
+ await detail.getByRole('button',{name:/報名審核與補件/}).click();
+ await expect(detail).toContainText('尚未收到影片');
+ await expect(detail.getByRole('button',{name:'核准測試報名'})).toHaveCount(0);
+ page.once('dialog',dialog=>dialog.accept());
+ await detail.getByRole('button',{name:'開放 48 小時補件'}).click();
+ await expect(detail).toContainText('補件截止時間');
+ expect(sent).toBe(1);
+});

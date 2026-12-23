@@ -102,6 +102,8 @@ test('mobile next buttons validate each step and send the edited entry once to a
  await field('nonreligious_song_ack').check();
  await form.locator('button[type=submit]').click();
  await expect.poll(()=>submissions.length).toBe(1);
+ await expect(page.locator("#entry-confirmation")).toContainText("TEST-MOBILE");
+ await expect(page.locator("#entry-confirmation button")).toBeVisible();
  expect(submissions[0]).toMatchObject({stage_name:'Edited Singer',competition_region:'B',province:'lumbini',song_title:'Test Song',video_confirmed:true});
 });
 

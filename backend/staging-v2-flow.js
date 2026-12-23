@@ -75,7 +75,8 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r
    JOIN ${await frontlineSource(db)} f ON f.competition_region=r.region
    WHERE f.application_id=p.id AND p.round_code='2027-01' AND p.phase='demo')`:'';
-  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,notice:id=>reviewNoticeState(env,id,'approved')},supplementGuard(supplements,'p',true)+rosterGuard);
+  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,notice:id=>reviewNoticeState(env,id,'approved')},supplementGuard(supplements,'p',true)+rosterGuard+
+   (supplements?" AND (p.phase<>'demo' OR NULLIF(TRIM(p.demo_url),'') IS NOT NULL OR p.media_key IS NOT NULL)":''));
  }
  if(path==='/api/e2e/reject-test-application'&&post){
   if(forbidden('organizer'))return forbidden('organizer');

@@ -172,3 +172,19 @@ test('legacy projection failure rolls back the claimed one-time window before ca
  assert.deepEqual(f.saved(),before);assert.deepEqual(f.videos(),videos);
  f.db.exec('DROP TRIGGER test_fail_projection');assert.equal((await f.submit()).status,200);
 });
+
+test('missing demo opens 48 hours, blocks approval and preserves the window for an actual replacement',async t=>{
+ const f=await fixture(t,{five:false});
+ f.db.prepare('UPDATE e2e_applications SET demo_url=NULL WHERE id=?').run(f.id);
+ const approve=()=>f.call('approve-test-application','organizer',{application_id:f.id});
+ const queue=await f.call('organizer-queue','organizer');
+ assert.equal(queue.data.applications[0].video_supplement_available,1);
+ assert.equal((await approve()).status,409);
+ const opened=await f.request();
+ assert.equal(opened.status,200);
+ assert.equal(opened.data.deadline-f.window().requested_at,172800);
+ assert.equal((await f.submit({stage_name:'Only text'})).status,409);
+ assert.equal(f.window().submitted_at,null);
+ assert.equal((await f.submit({demo_url:correction.demo_url})).status,200);
+ assert.equal((await approve()).status,200);
+});

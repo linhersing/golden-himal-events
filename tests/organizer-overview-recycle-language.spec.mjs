@@ -53,10 +53,10 @@ test('organizer entry review totals are consistent and three languages update in
 
 test('review actions distinguish normal pending, correction open, expired and submitted',async({page})=>{
  const entries=[
- {id:'normal',stage_name:'Normal TEST',approval_state:'pending',video_supplement_available:1},
+ {id:'normal',demo_url:'https://youtu.be/test',stage_name:'Normal TEST',approval_state:'pending',video_supplement_available:1},
  {id:'expired',stage_name:'Expired TEST',approval_state:'pending',video_supplement_state:'expired',video_supplement_deadline:1700000000},
  {id:'open',stage_name:'Open TEST',approval_state:'pending',video_supplement_state:'pending',video_supplement_deadline:1893456000},
- {id:'submitted',stage_name:'Submitted TEST',approval_state:'pending',video_supplement_state:'submitted'}
+ {id:'submitted',demo_url:'https://youtu.be/corrected',stage_name:'Submitted TEST',approval_state:'pending',video_supplement_state:'submitted'}
  ].map(x=>({...x,round_code:'2027-01',phase:'demo',category:'university',demo_entries:[]}));
  await page.route('**/api/e2e/**',route=>{
   const key=new URL(route.request().url()).pathname.split('/').at(-1);

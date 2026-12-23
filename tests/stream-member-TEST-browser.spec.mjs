@@ -416,7 +416,7 @@ test('V2 local duration pre-check allows <60s & 90-600s with advisories, blocks 
 
  // 4) 150s video accepted with non-blocking advisory, uploads, and visual range slider syncs with mock trim controls
  await input.setInputFiles({name:'mid150.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
- await expect(card.getByRole('status')).toContainText('免擔心、不需自行剪片');
+ await expect(card.getByRole('status')).toContainText('作品規定 60–90 秒');
  await card.getByRole('button',{name:'2. 開始上傳'}).click();
  const slider=card.locator('.stream-trim-range'),summary=card.locator('.stream-trim-summary');
  await expect(slider).toBeVisible();

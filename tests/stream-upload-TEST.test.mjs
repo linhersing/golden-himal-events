@@ -61,3 +61,20 @@ test('V2 upload survives transient initial HEAD, HTTP 408, and recovery HEAD fai
  assert.equal(patches,3);
  assert.ok(waits.length>=4);
 });
+
+test('stalled PATCH and missing response offsets resume from server without resending bytes',async()=>{
+ for(const stalled of [true,false]){
+  let at=0,patches=0,heads=0;
+  const result=await transferStreamFile({file,uploadURL:url,originalV2:true,patchTimeout:15,wait:async()=>{},fetcher:async(_,o)=>{
+   if(o.method==='HEAD'){heads++;return new Response(null,{headers:{'Upload-Offset':String(at)}})}
+   assert.equal(Number(o.headers['Upload-Offset']),at);
+   at+=o.body.size;
+   if(++patches===1){
+    if(stalled)return new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(Error('timeout'))));
+    return new Response(null,{status:204});
+   }
+   return new Response(null,{status:204,headers:{'Upload-Offset':String(at)}});
+  }});
+  assert.equal(result.bytes,file.size);assert.equal(patches,2);assert.equal(heads,2);
+ }
+});

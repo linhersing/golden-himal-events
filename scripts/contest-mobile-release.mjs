@@ -32,6 +32,13 @@ async function verify() {
   assert(home.includes('class="phone-apply"') && !home.includes("{{voice-hero-"),"Waiting for mobile contest home");
   for(const page of [home,contest,member,await read('/golden-himal.html'),await read('/news.html'),await read('/announcements.html')])
     assert(page.includes('contest-mobile.css')&&page.includes('contest-mobile.js'),'Waiting for mobile pages');
+  const sources=await Promise.all(['member.html','simple.js','stream-member-TEST.js'].map(name=>readFile('public/'+name,'utf8')));
+  for(const name of ['simple.js','member-entry.css','stream-member-TEST.js','stream-upload-TEST.js']){
+    const ref=sources.join('\n').match(new RegExp(name+'(?:[?]v=[A-Za-z0-9_-]+)?'))?.[0];
+    assert(ref,'Missing asset reference '+name);
+    if(name==='simple.js')assert(member.includes(ref)&&(await read('/backoffice')).includes(ref),'Waiting for registration scripts');
+    assert(await read('/'+ref)===await readFile('public/'+name,'utf8'),'Waiting for '+name);
+  }
   for(const file of ['contest-mobile.css','contest-mobile.js','member-entry.js','member-draft.js','brand-portal.css','brand-portal.js']){
     const asset=await read('/'+file);
     assert(asset===await readFile('public/'+file,'utf8'),'Waiting for '+file);
