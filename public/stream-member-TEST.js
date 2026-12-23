@@ -82,7 +82,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const reviewBox=el('div',null,'stream-review'),reviewHint=el('p'),previewButton=el('button',null,'btn btn-soft'),frame=el('iframe');
   previewButton.type='button';frame.hidden=true;frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='origin';reviewBox.append(reviewHint,previewButton,frame);
   const manage=el('div',null,'stream-member-actions stream-manage'),replaceButton=el('button',null,'btn btn-primary'),deleteButton=el('button',null,'btn btn-soft'),reload=el('button',null,'btn btn-soft'),linkFallback=el('button',null,'btn btn-soft stream-link-fallback');replaceButton.type=deleteButton.type=reload.type=linkFallback.type='button';manage.append(replaceButton,deleteButton,reload,linkFallback);
-  const support=el('p',null,'stream-member-hint'),supportText=el('span'),supportMail=el('a','goldenhimalpalace@gmail.com'),supportPhone=el('a','+977 9802888858');supportMail.href='mailto:goldenhimalpalace@gmail.com';supportPhone.href='tel:+9779802888858';support.append(supportText,document.createTextNode(' '),supportMail,document.createTextNode(' · '),supportPhone);support.hidden=true;
+  const support=el('p',null,'stream-member-hint stream-support-box'),supportText=el('span'),supportWa=el('a','WhatsApp 專人協助 (+977 9802888858)','stream-wa-link'),supportMail=el('a','goldenhimalpalace@gmail.com'),supportPhone=el('a','+977 9802888858');supportWa.href='https://wa.me/9779802888858';supportWa.target='_blank';supportWa.rel='noopener noreferrer';supportMail.href='mailto:goldenhimalpalace@gmail.com';supportPhone.href='tel:+9779802888858';support.append(supportText,document.createTextNode(' '),supportWa,document.createTextNode(' · '),supportPhone,document.createTextNode(' · '),supportMail);support.hidden=true;
   const fallback=el('small',null,'stream-member-hint');content.append(fileLabel,status,durationMeta,manage,actions,meter,uploadHint,reviewBox,trimBox,fallback);box.append(title,modes,hint,content,linkStep,support);label.before(box);
   const c={position,url,label,box,content,file,state:'idle',direct:false,intent:null,selected:null,controller:null,active:false,attempted:false,duration:0,localSeconds:0,pickSeq:0,timer:null,failure:null,transferred:false,previewLoaded:false};
   cards.push(c);
@@ -211,7 +211,25 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.pickSeq++;c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.attempted=false;c.failure=null;c.duration=0;c.transferred=false;c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');trimStart.value='0';trimRange.value='0';trimRange.max='0';c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
- function refreshPending(){form.dataset.streamPending=String(recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready'))}
+ function refreshPending(){
+  const pending=recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready');
+  const busy=cards.some(c=>c.direct&&!c.box.hidden&&(c.active||c.state==='sending'||c.state==='processing'));
+  form.dataset.streamPending=String(pending);
+  form.dataset.streamUploading=String(busy);
+  const songPanel=cards[0]?.box?.closest('[data-entry-panel]');
+  const nextBtn=songPanel?.querySelector('[data-entry-next]');
+  if(nextBtn){
+   if(!nextBtn.dataset.origLabel)nextBtn.dataset.origLabel=nextBtn.textContent;
+   const l=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
+   if(busy){
+    nextBtn.disabled=true;
+    nextBtn.textContent={zh:'⏳ 影片上傳處理中，請稍候…',en:'⏳ Uploading & checking video, please wait…',ne:'⏳ भिडियो अपलोड र जाँच हुँदैछ, कृपया पर्खनुहोस्…'}[l];
+   }else{
+    nextBtn.disabled=false;
+    if(nextBtn.dataset.origLabel)nextBtn.textContent=nextBtn.dataset.origLabel;
+   }
+  }
+ }
  function refresh(){
   document.body.dataset.streamMemberReady=String(enabled&&form.elements.round_code.value==='2027-01');
   for(const c of cards){
