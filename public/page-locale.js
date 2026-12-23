@@ -497,33 +497,33 @@ Object.assign(texts.ne,{
 Object.assign(texts.zh,{
  "emailIntro": "請填寫你現在能收信的 Email。我們會寄一封含六位數驗證碼的信，確認這是你的信箱。",
  "sendCode": "寄送驗證碼到我的 Email",
- "signupCodeRequested": "已受理寄送驗證信，請查看你的信箱。",
+ "signupCodeRequested": "已寄送驗證碼！通常需等 1～3 分鐘，請查看信箱（含垃圾郵件），回來輸入即可繼續填表。",
  "sixCode": "信中的六位數驗證碼",
  "memberCodeMailboxLabel": "你填寫的 Email",
- "memberCodeInstructions": "請打開信箱，找到 Golden Himal Voice 寄來的信。找到信中的六位數驗證碼，再回到這一頁輸入。驗證碼 10 分鐘內有效。",
- "memberCodeDeliveryHelp": "沒收到信？請稍等一下，並查看垃圾郵件。還是找不到時，按下方按鈕檢查 Email 地址，再重新寄送。若收到多封，請用最新一封的驗證碼。",
+ "memberCodeInstructions": "通常需等待 1～3 分鐘，請先留在此頁不要關閉；打開信箱找到 Golden Himal Voice 的 6 位數驗證碼後，回來輸入即可直接進入報名表（驗證碼 10 分鐘內有效）。",
+ "memberCodeDeliveryHelp": "還沒收到？① 先等 1～3 分鐘 ② 檢查垃圾郵件／促銷分頁 ③ 確認信箱有無打錯；仍未收到請點下方按鈕重寄（收到多封請用最新一封）。",
  "memberContinueWithCode": "驗證並繼續報名",
  "memberCheckEmail": "檢查 Email 地址或重新寄送"
 });
 Object.assign(texts.en,{
  "emailIntro": "Enter an email address you can check now. We will email you a six-digit code to confirm this email address is yours.",
  "sendCode": "Email me a code",
- "signupCodeRequested": "We received your request. Check your email for the code.",
+ "signupCodeRequested": "Verification code sent! Delivery usually takes 1–3 minutes—check your inbox (and Spam), then enter it below to continue to the form.",
  "sixCode": "Six-digit code from your email",
  "memberCodeMailboxLabel": "Email address entered",
- "memberCodeInstructions": "Open your inbox and look for the email from Golden Himal Voice. Find the six-digit code, then return to this page and enter it below. The code is valid for 10 minutes.",
- "memberCodeDeliveryHelp": "No email yet? Wait a moment and check Spam or Junk. To check your email address or request a new code, use the button below. If more than one arrives, use the latest code.",
+ "memberCodeInstructions": "Delivery usually takes 1–3 minutes—please keep this page open. Find the 6-digit code from Golden Himal Voice in your inbox, then enter it below to go straight to the registration form (valid for 10 minutes).",
+ "memberCodeDeliveryHelp": "No email yet? ① Wait 1–3 minutes ② Check Spam / Promotions ③ Double-check your email spelling. If still missing, tap below to edit or resend (always use the newest code).",
  "memberContinueWithCode": "Verify and continue",
  "memberCheckEmail": "Check email address or resend"
 });
 Object.assign(texts.ne,{
  "emailIntro": "अहिले हेर्न सक्ने इमेल ठेगाना लेख्नुहोस्। इमेल ठेगाना तपाईंको हो भनेर पुष्टि गर्न हामी ६ अङ्कको कोड पठाउँछौँ।",
  "sendCode": "मेरो इमेलमा कोड पठाउनुहोस्",
- "signupCodeRequested": "कोड पठाउने अनुरोध प्राप्त भयो। कृपया आफ्नो इमेल हेर्नुहोस्।",
+ "signupCodeRequested": "कोड पठाइयो! प्रायः १–३ मिनेट लाग्छ—इनबक्स (र स्प्याम) हेरेर तल कोड राख्नुहोस्।",
  "sixCode": "इमेलमा आएको ६ अङ्कको कोड",
  "memberCodeMailboxLabel": "तपाईंले लेखेको इमेल ठेगाना",
- "memberCodeInstructions": "आफ्नो इनबक्स खोल्नुहोस् र Golden Himal Voice बाट आएको इमेल खोज्नुहोस्। इमेलमा भएको ६ अङ्कको कोड हेरेर यही पृष्ठमा फर्कनुहोस् र तल लेख्नुहोस्। कोड १० मिनेटसम्म मान्य हुन्छ।",
- "memberCodeDeliveryHelp": "इमेल अझै आएन? केहीबेर पर्खनुहोस् र स्प्याम वा जङ्क फोल्डर हेर्नुहोस्। इमेल ठेगाना जाँच्न वा नयाँ कोड माग्न तलको बटन प्रयोग गर्नुहोस्। एकभन्दा बढी इमेल आएमा सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्।",
+ "memberCodeInstructions": "इमेल आइपुग्न प्रायः १–३ मिनेट लाग्छ—कृपया यो पृष्ठ नबन्द गर्नुहोस्। इनबक्समा Golden Himal Voice बाट आएको ६ अङ्कको कोड तल राखेर सिधै दर्ता फारममा जानुहोस् (१० मिनेट मान्य)।",
+ "memberCodeDeliveryHelp": "अझै आएन? ① १–३ मिनेट पर्खनुहोस् ② स्प्याम / जङ्क फोल्डर हेर्नुहोस् ③ इमेल ठेगाना सही छ कि जाँच्नुहोस्; नभए तल थिचेर फेरि पठाउनुहोस् (सधैँ सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्)।",
  "memberContinueWithCode": "कोड पुष्टि गरेर अघि बढ्नुहोस्",
  "memberCheckEmail": "इमेल ठेगाना जाँच्नुहोस् वा फेरि कोड माग्नुहोस्"
 });

@@ -38,3 +38,23 @@ body[data-page=member] #application-form .stream-file-label .stream-pick-button{
 .stream-senior-steps-list{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:.98rem;font-weight:650}
 .stream-send-highlight{background:#1d7a46!important;border:2px solid #12522e!important;color:#fff!important;font-size:1.12rem!important;font-weight:800!important;box-shadow:0 4px 14px rgba(29,122,70,.32)}
 .stream-paste-btn{width:100%;min-height:52px;margin:8px 0 4px;font-size:1.02rem;font-weight:750;border:2px solid #795232;background:#fff8eb;color:#4a2f16}
+.stream-limit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0}
+.stream-limit-item{display:grid;gap:2px;padding:10px 12px;border-radius:10px;border:1.5px solid #cbb793;background:#fffaf0;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.stream-limit-item.is-work{border-color:#2b6a42;background:#eef8f1;color:#143f24}
+.stream-limit-item.is-raw{border-color:#9e7b3b;background:#fff8e6;color:#4f3812}
+.stream-limit-item small{font-size:.82rem;font-weight:650;opacity:.9}
+.stream-limit-item strong{font-size:1rem;font-weight:800}
+.stream-stage-bar{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.stream-stage-item{text-align:center;font-size:.82rem;font-weight:700;padding:7px 4px;border-radius:8px;background:#efe7d8;color:#6c5c4a;border:1px solid #d9cbb2;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.stream-stage-item[data-status=done]{background:#dff2e5;border-color:#74b389;color:#184f30}
+.stream-stage-item[data-status=current]{background:#1d7a46;border-color:#12522e;color:#fff}
+.stream-next-step{margin:0;padding:10px 12px;border-radius:10px;font-size:1rem;font-weight:750;line-height:1.5;background:#f3f7ff;border:1.5px solid #7f9fd4;color:#1a3668;min-width:0;overflow-wrap:anywhere}
+.stream-next-step[data-tone=ok]{background:#e8f6ec;border-color:#2b6a42;color:#143f24}
+.stream-next-step[data-tone=warn]{background:#fdeeee;border-color:#b83a3a;color:#7e1d1d}
+.stream-trim-track{height:auto;min-height:2.6em}
+.stream-trim-window{white-space:normal;text-align:center;line-height:1.15;padding:2px 4px;font-size:.8rem}
+@media(max-width:600px){
+ .stream-limit-grid{grid-template-columns:minmax(0,1fr)}
+ .stream-stage-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .stream-stage-item{font-size:.85rem;padding:8px 6px}
+}

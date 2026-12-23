@@ -736,7 +736,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261223');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261223b');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -767,8 +767,8 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   const retry=$('member-retry-load');if(retry)retry.hidden=true;
  }
  // Preserve the public QR URL: after successful OTP, take a first-time singer
- // straight to the visible form. Existing entrants remain on their dashboard.
- if(!staff&&location.hash==='#register'){
+ // straight to the visible form (even when entering without #register). Existing entrants remain on their dashboard.
+ if(!staff&&(followingOtp||location.hash==='#register')){
   const registration=$('application-details');
   if(registration&&!registration.hidden){
    requestAnimationFrame(()=>{
@@ -945,6 +945,9 @@ mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  const locale=window.GHVLocale?.lang||'en';
  const payload={email,role:staff?'staff':role,...(staff?{}:{locale})};
  if(humanToken)payload.turnstile_token=humanToken;
+ const origSendLabel=sendButton?sendButton.textContent:'';
+ const sendBusyLabel=locale==='ne'?'⏳ कोड पठाउँदैछौँ…':locale.startsWith('zh')?'⏳ 正在寄送驗證碼，請稍候…':'⏳ Sending code…';
+ if(sendButton){sendButton.disabled=true;sendButton.textContent=sendBusyLabel;}
  try{
   const v=await api('request-code',payload);
   challenge=v.challenge_id;
@@ -954,6 +957,7 @@ mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
   localizedStatus('staffEmailNotApproved',true);
   return;
  }finally{
+  if(sendButton){sendButton.disabled=false;sendButton.textContent=origSendLabel;}
   if(payload.turnstile_token){
    clearHumanToken();
    if(widgetId!==undefined&&window.turnstile?.reset){
