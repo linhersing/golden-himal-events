@@ -14,7 +14,9 @@ test('Muse entries validate each screenshot field; wrong contact details fail cl
  assert.deepEqual(parseMuseAudition(p),{profile:p});
  assert.equal(parseMuseAudition({...p,contact_email:'wrong'}).error,'muse_email_invalid');
  assert.equal(parseMuseAudition({...p,contact_phone:'abc'}).error,'muse_phone_invalid');
- assert.equal(parseMuseAudition({...p,city:''}).error,'muse_profile_invalid');
+ assert.deepEqual(parseMuseAudition({...p,city:''}),{error:'muse_profile_invalid',field:'city'});
+ assert.deepEqual(parseMuseAudition({...p,city:'   '}),{error:'muse_profile_invalid',field:'city'});
+ assert.deepEqual(parseMuseAudition({...p,musical_training:'無',short_description:'無'}).profile,{...p,musical_training:'無',short_description:'無'});
 });
 test('Muse D1 migration keeps private details under application ownership and supports guarded updates',async()=>{
  const db=new DatabaseSync(':memory:');

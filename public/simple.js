@@ -483,7 +483,9 @@ async function api(path,body){
    if(staff&&account&&(data.error==='login_required'||data.error==='staff_reauthentication_required'||(r.status===401&&!['request-code','verify-code'].includes(path)))){
     expireStaffSession();
    }
-   throw new Error(data.error||('HTTP '+r.status));
+   const err=new Error(data.error||('HTTP '+r.status));
+   if(typeof data.field==='string')err.field=data.field;
+   throw err;
   }
   return data;
  }catch(error){
@@ -734,7 +736,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261223');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -1126,8 +1128,95 @@ function drawEntry(a,withdrawalEnabled=false){
  }
  box.append(actions);
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
+ box.append(renderSubmittedDetails(a));
  return box;
 }
+function memberDetailCopy(){
+ const l=window.GHVLocale?.lang||'zh';
+ if(l==='ne')return {
+  summary:'📋 मैले पठाएका पूरा विवरण हेर्नुहोस् (खोल्न/बन्द गर्न थिच्नुहोस्)',
+  songs:'गीत र भिडियो विवरण',profile:'व्यक्तिगत र सम्पर्क विवरण',
+  songTitle:'गीतको नाम',artist:'मूल गायक',lang:'भाषा',key:'सुर (Key)',watch:'भिडियो हेर्नुहोस् ↗',
+  stage_name:'प्रस्तुति नाम',id:'आवेदन नम्बर',round_code:'चरण',competition_region:'प्रतियोगिता क्षेत्र',
+  regionA:'क्षेत्र A · बुटवल (Butwal)',regionB:'क्षेत्र B · भरतपुर (Bharatpur)',
+  full_name:'पूरा नाम (परिचयपत्रअनुसार)',contact_phone:'फोन नम्बर',contact_email:'इमेल',contact_handle:'सम्पर्क खाता (WhatsApp/Viber)',
+  province:'प्रदेश',location_detail:'जिल्ला र स्थानीय तह',location_basis:'योग्यता आधार',
+  city:'सहर',street_address:'ठेगाना',educational_background:'शैक्षिक पृष्ठभूमि',affiliation:'विद्यालय / पेशा',
+  short_description:'संक्षिप्त परिचय',musical_training:'संगीत शिक्षा / अनुभव',gender:'लिङ्ग',
+  receiptTitle:'✅ तपाईंको आवेदन प्राप्त भयो',
+  receiptBody:'आयोजकले तपाईंको विवरण र भिडियो प्राप्त गरेका छन्। समीक्षा नतिजा (स्वीकृति वा सुधार सूचना) तपाईंको इमेलमा स्वतः पठाइनेछ। तलबाट सबै विवरण जुनसुकै बेला हेर्न सक्नुहुन्छ।',
+  receiptId:'आवेदन नम्बर:',receiptStatus:'हालको अवस्था:'
+ };
+ if(l.startsWith('en'))return {
+  summary:'📋 My full submitted application details (tap to expand / collapse)',
+  songs:'Songs & videos submitted',profile:'Personal & contact details',
+  songTitle:'Song title',artist:'Original artist',lang:'Language',key:'Key',watch:'Watch video ↗',
+  stage_name:'Performance name',id:'Application ID',round_code:'Audition window',competition_region:'Competition area',
+  regionA:'Area A · Butwal',regionB:'Area B · Bharatpur',
+  full_name:'Legal full name',contact_phone:'Phone number',contact_email:'Email',contact_handle:'Messaging handle (WhatsApp/Viber)',
+  province:'Province',location_detail:'District & municipality',location_basis:'Eligibility basis',
+  city:'City',street_address:'Street address',educational_background:'Educational background',affiliation:'School / occupation',
+  short_description:'Short description',musical_training:'Musical training',gender:'Gender',
+  receiptTitle:'✅ Application received',
+  receiptBody:'The organizer has received your submitted details and video. Review results (approval or correction notice) will be sent automatically to your email. You can review everything you submitted below anytime.',
+  receiptId:'Application ID:',receiptStatus:'Current status:'
+ };
+ return {
+  summary:'📋 我已送出的完整報名資料（點此展開／收合）',
+  songs:'參賽歌曲與影片',profile:'個人與聯絡資料',
+  songTitle:'歌曲名稱',artist:'原唱',lang:'歌曲語言',key:'調性',watch:'觀看影片 ↗',
+  stage_name:'演出名稱',id:'報名編號',round_code:'報名梯次',competition_region:'參賽賽區',
+  regionA:'A 區 · 布德沃爾（Butwal）',regionB:'B 區 · 婆羅多布爾（Bharatpur）',
+  full_name:'真實姓名（與身分證一致）',contact_phone:'聯絡電話',contact_email:'聯絡 Email',contact_handle:'常用聯絡帳號（WhatsApp／Viber）',
+  province:'居住省份',location_detail:'縣與市鎮',location_basis:'資格關聯',
+  city:'城市',street_address:'地址',educational_background:'學歷背景',affiliation:'學校／職業',
+  short_description:'個人簡介',musical_training:'音樂學習／訓練經歷',gender:'性別',
+  receiptTitle:'✅ 已確認收到您的報名資料',
+  receiptBody:'主辦方已收到您送出的資料與影片；審核結果（核准／補件通知）會自動寄送到您的 Email，您也可以隨時在下方查看自己填寫的所有資料。',
+  receiptId:'報名編號：',receiptStatus:'目前狀態：'
+ };
+}
+function renderSubmittedDetails(a){
+ const c=memberDetailCopy();
+ const details=node('details',undefined,'member-submitted-details');
+ details.open=true;
+ details.append(node('summary',c.summary));
+ const songsGroup=node('section',undefined,'member-submitted-group');
+ songsGroup.append(node('h4',c.songs));
+ const videos=Array.isArray(a.demo_entries)&&a.demo_entries.length?a.demo_entries:[{song_title:a.song_title,original_artist:a.original_artist,song_language:a.song_language,demo_url:a.demo_url}];
+ videos.forEach((v,idx)=>{
+  const card=node('div',undefined,'member-submitted-song');
+  const title=node('strong','Demo '+(idx+1)+' · '+(v.song_title||''));
+  const parts=[v.original_artist?c.artist+'：'+v.original_artist:'',v.song_language?c.lang+'：'+v.song_language:'',idx===0&&a.song_key?c.key+'：'+a.song_key:''].filter(Boolean).join(' · ');
+  card.append(title);
+  if(parts)card.append(node('span',parts,'minor'));
+  const link=safeLink(v.demo_url);
+  if(link){const anchor=node('a',c.watch,'small-link');anchor.href=link;anchor.target='_blank';anchor.rel='noopener noreferrer';card.append(anchor);}
+  songsGroup.append(card);
+ });
+ details.append(songsGroup);
+ const profileGroup=node('section',undefined,'member-submitted-group');
+ profileGroup.append(node('h4',c.profile));
+ const dl=node('dl',undefined,'member-submitted-dl');
+ const regionLabel=a.competition_region==='A'?c.regionA:a.competition_region==='B'?c.regionB:a.competition_region;
+ const pairs=[
+  ['stage_name',a.stage_name],['id',a.id],['round_code',a.round_code],['competition_region',regionLabel],
+  ['full_name',a.full_name],['contact_phone',a.contact_phone],['contact_email',a.contact_email],['contact_handle',a.contact_handle],
+  ['province',a.province],['location_detail',a.location_detail],['location_basis',a.location_basis],
+  ['city',a.city],['street_address',a.street_address],['educational_background',a.educational_background],
+  ['affiliation',a.affiliation],['short_description',a.short_description],['musical_training',a.musical_training],['gender',a.gender]
+ ];
+ for(const [key,val] of pairs){
+  if(val===null||val===undefined||String(val).trim()==='')continue;
+  const row=node('div',undefined,'member-submitted-row');
+  row.append(node('dt',c[key]||key),node('dd',String(val).trim()));
+  dl.append(row);
+ }
+ profileGroup.append(dl);
+ details.append(profileGroup);
+ return details;
+}
+let lastSubmittedId=null;
 async function renderMember(){
  const holder=$('entries'),editSlot=$('member-edit-panel');
  holder.replaceChildren();
@@ -1185,6 +1274,21 @@ async function renderMember(){
  $('member-primary-actions').hidden=!hasEntries;
  $('member-official-boundary').hidden=!hasEntries;
  $('member-dashboard-help').hidden=hasEntries;
+ const receipt=$('member-receipt-banner');
+ if(receipt){
+  const showReceipt=Boolean(hasEntries&&first&&!first.member_withdrawn&&first.status!=='withdrawn');
+  receipt.hidden=!showReceipt;
+  if(showReceipt){
+   const rc=memberDetailCopy();
+   const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),node('span',first.id,'member-receipt-id'));
+   const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
+   receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
+   if(lastSubmittedId&&lastSubmittedId===first.id){
+    lastSubmittedId=null;
+    requestAnimationFrame(()=>receipt.scrollIntoView({behavior:'smooth',block:'start'}));
+   }
+  }else receipt.replaceChildren();
+ }
  const heading=document.querySelector('.page-heading'),intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
  if(heading){heading.dataset.l=hasEntries?'dashboard':'memberTitle';heading.textContent=mt(heading.dataset.l);}
  if(intro)intro.hidden=true;
@@ -2892,35 +2996,68 @@ const application=$('application-form'),details=$('application-details'),start=$
  });
  application.addEventListener('submit',e=>{e.preventDefault();
  const submitButton=application.querySelector('button[type="submit"]');
- if(submitButton?.dataset.entriesBlocked==='true'){status(memberRecoveryText('failed'),true);return;}
- if(submitButton?.dataset.windowBlocked==='true'){status(mt('registrationWindowClosed'),true);return;}
- let streamReceipts=[];try{streamReceipts=streamMemberUI?.receipts()||[]}catch(e){status(friendlyError(e),true);return;}
+ if(submitButton?.dataset.entriesBlocked==='true'){status(memberRecoveryText('failed'),true);window.GHVShowValidationAlert?.(2,memberRecoveryText('failed'));return;}
+ if(submitButton?.dataset.windowBlocked==='true'){status(mt('registrationWindowClosed'),true);window.GHVShowValidationAlert?.(2,mt('registrationWindowClosed'));return;}
+ let streamReceipts=[];try{streamReceipts=streamMemberUI?.receipts()||[]}catch(e){const msg=friendlyError(e);status(msg,true);window.GHVShowValidationAlert?.(2,msg);return;}
  const selectedDemos=collectDemoEntries(application);
  const multiAllowed=fiveDemoEnabled&&(!fiveDemoJanuaryOnly||application.elements.namedItem('round_code')?.value==='2027-01');
  if(selectedDemos.length>1&&!multiAllowed){
   status(mt('demoMultiCannotSave'),true);
+  window.GHVShowValidationAlert?.(1,mt('demoMultiCannotSave'));
   $('demo-storage-notice')?.scrollIntoView({block:'center',behavior:'smooth'});
   return;
  }
  run(async()=>{
- const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
- const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
- for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
- if(multiAllowed)data.demo_entries=selectedDemos;
- if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}
- const saved=await api('applications',data);
- if(streamReceipts.length){
-  const verified=await api('applications'),record=verified.applications?.find(a=>a.id===saved.application_id);
-  if(!record)throw Error('readback_mismatch');
-  for(const receipt of streamReceipts){
-   const actual=record.demo_entries?.[receipt.position-1]?.demo_url||(receipt.position===1?record.demo_url:null);
-   const expected=new URL('/api/e2e/stream-playback-test',location.origin);expected.searchParams.set('application',saved.application_id);expected.searchParams.set('position',String(receipt.position));
-   if(actual!==expected.href)throw Error('readback_mismatch');
+ const l=window.GHVLocale?.lang||'zh';
+ const origLabel=submitButton?submitButton.textContent:'';
+ if(submitButton){
+  submitButton.disabled=true;
+  submitButton.textContent=l==='ne'?'⏳ आवेदन पठाउँदैछौँ, कृपया पर्खनुहोस्…':l.startsWith('en')?'⏳ Submitting your application, please wait…':'⏳ 正在確認送出報名，請稍候…';
+ }
+ let saved;
+ try{
+  const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
+  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
+  for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
+  if(multiAllowed)data.demo_entries=selectedDemos;
+  if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}
+  saved=await api('applications',data);
+  if(streamReceipts.length){
+   const verified=await api('applications'),record=verified.applications?.find(a=>a.id===saved.application_id);
+   if(!record)throw Error('readback_mismatch');
+   for(const receipt of streamReceipts){
+    const actual=record.demo_entries?.[receipt.position-1]?.demo_url||(receipt.position===1?record.demo_url:null);
+    const expected=new URL('/api/e2e/stream-playback-test',location.origin);expected.searchParams.set('application',saved.application_id);expected.searchParams.set('position',String(receipt.position));
+    if(actual!==expected.href)throw Error('readback_mismatch');
+   }
+  }
+ }catch(err){
+  const msg=friendlyError(err);
+  const fieldName=err?.field||({
+   muse_phone_invalid:'contact_phone',
+   muse_email_invalid:'contact_email',
+   birth_date_invalid:'birth_date',
+   age_below_18:'birth_date',
+   invalid_location_detail:'location_detail',
+   invalid_demo_url:'demo_url',
+   video_self_recording_confirmation_required:'video_confirmed',
+   contract_declaration_required:'no_exclusive_contract',
+   song_policy_declaration_required:'nonreligious_song_ack'
+  })[err?.message];
+  const targetField=fieldName?application.elements.namedItem(fieldName):null;
+  if(targetField&&targetField.nodeType===1&&window.GHVReportEntryField)window.GHVReportEntryField(targetField,msg);
+  else window.GHVShowValidationAlert?.(2,msg);
+  throw err;
+ }finally{
+  if(submitButton){
+   submitButton.disabled=submitButton.dataset.windowBlocked==='true'||submitButton.dataset.entriesBlocked==='true';
+   submitButton.textContent=origLabel||mt('save');
   }
  }
+ lastSubmittedId=saved.application_id;
  window.GHVMemberDraft?.complete();application.reset();demoSlots().forEach(card=>removeDemoSlot(card));
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
- status('✓ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
+ status('✅ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);await renderMember()})});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
  $('category').addEventListener('change',toggle);toggle();
  // The #register deep link is handled by the same always-visible registration section.
