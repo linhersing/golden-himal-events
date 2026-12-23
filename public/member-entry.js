@@ -386,28 +386,3 @@ form.noValidate=true;
 form.addEventListener('reset',()=>showEntryStage(0));
 document.getElementById('start-application')?.addEventListener('click',()=>showEntryStage(0));
 
-(()=>{
- const btn=document.getElementById('ghv-senior-mode-btn');
- if(!btn)return;
- const key='ghv_large_text_v1';
- const labels={
-  zh:['🔤 長輩大字模式：點此放大字體','🔤 長輩大字模式：已開啟（點此恢復）'],
-  en:['🔤 Large text mode: tap to enlarge','🔤 Large text mode: ON (tap to reset)'],
-  ne:['🔤 ठूलो अक्षर मोड: ठूलो बनाउन थिच्नुहोस्','🔤 ठूलो अक्षर मोड: चालु (सामान्य बनाउन थिच्नुहोस्)']
- };
- let enabled=false;
- try{enabled=localStorage.getItem(key)==='1'}catch{}
- const render=()=>{
-  document.body.classList.toggle('ghv-large-text',enabled);
-  btn.setAttribute('aria-pressed',String(enabled));
-  const l=workLang();
-  btn.textContent=(labels[l]||labels.en)[enabled?1:0];
- };
- btn.addEventListener('click',()=>{
-  enabled=!enabled;
-  try{localStorage.setItem(key,enabled?'1':'0')}catch{}
-  render();
- });
- window.addEventListener('ghv:languagechange',render);
- render();
-})();
