@@ -1,5 +1,5 @@
 // V2 development only. Do not use until durable source/clip reservations and reconciliation exist.
-export const SOURCE_POLICY=Object.freeze({maxBytes:1_000_000_000,maxSourceSeconds:600,minFinalSeconds:60,maxFinalSeconds:90,reserveSeconds:390,pilotBudgetSeconds:6000});
+export const SOURCE_POLICY=Object.freeze({maxBytes:1_000_000_000,maxSourceSeconds:120,minFinalSeconds:60,maxFinalSeconds:90,reserveSeconds:390,pilotBudgetSeconds:6000});
 const types=Object.freeze({mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',qt:'video/quicktime',mkv:'video/x-matroska',avi:'video/x-msvideo',flv:'video/x-flv',ts:'video/mp2t',mts:'video/mp2t',m2ts:'video/mp2t',mpg:'video/mpeg',mpeg:'video/mpeg',vob:'video/mpeg',mxf:'application/mxf',lxf:'application/octet-stream',gxf:'application/octet-stream','3gp':'video/3gpp',webm:'video/webm'});
 export const SOURCE_ACCEPT='video/*,'+Object.keys(types).map(ext=>'.'+ext).join(',');
 const fail=error=>({ok:false,error});

@@ -9,7 +9,7 @@ export function describeVideo(row,readback){
  if(!readback?.ok){
   if(!readback&&row.state==='invalid'&&d.seconds!==null&&d.seconds<60)return {...d,transfer:'received',processing:'ready',verdict:'invalid',reason:'too_short'};
   if(!readback&&row.state==='invalid')return {...d,verdict:'invalid',reason:'check_required'};
-  if(!readback&&['ready','source_ready'].includes(row.state)&&d.seconds!==null&&d.seconds>0&&d.seconds<=600){
+  if(!readback&&['ready','source_ready'].includes(row.state)&&d.seconds!==null&&d.seconds>0&&d.seconds<=120){
    const reason=d.seconds<60?'short_accepted':d.seconds>90?'long_accepted':'qualified';
    return {...d,transfer:'received',processing:'ready',verdict:'valid',reason};
   }
@@ -23,7 +23,7 @@ export function describeVideo(row,readback){
  const ready={...d,transfer:'received',processing:'ready',seconds};
  if(seconds===null)return {...ready,reason:'duration_unknown'};
  if(seconds<=0)return {...ready,verdict:'invalid',reason:'too_short'};
- if(seconds>600)return {...ready,verdict:'invalid',reason:'source_too_long'};
+ if(seconds>120)return {...ready,verdict:'invalid',reason:'source_too_long'};
  if(row.state==='invalid')return {...ready,verdict:'invalid',reason:seconds<60?'too_short':'verification_failed'};
  if(row.clip_uid&&(seconds>90||v.clippedFrom!==row.source_uid||!Number.isFinite(row.clip_start)||!Number.isFinite(row.clip_end)||Math.abs(seconds-(row.clip_end-row.clip_start))>1))return {...ready,verdict:'invalid',reason:'clip_invalid'};
  if(['ready','source_ready'].includes(row.state)){
