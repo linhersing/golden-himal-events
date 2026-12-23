@@ -199,12 +199,18 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
   if(adapter&&streamUids.size){
    await Promise.allSettled([...streamUids].slice(0,20).map(uid=>adapter.deleteVideo(uid)));
   }
-  const appChildTables=['e2e_registration_controls','e2e_demo_2027_videos','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'].filter(tbl=>tables.has(tbl));
+  const appChildTables=['e2e_registration_controls','e2e_demo_2027_scores','e2e_demo_2027_videos','e2e_judge_scores','e2e_live_scores','e2e_promotion_events','e2e_votes','e2e_member_corrections','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'].filter(tbl=>tables.has(tbl));
+  let purgedCount=0;
   for(const ids of chunk(targetIds)){
    const stmts=[];
    for(const tbl of appChildTables)stmts.push(db.prepare(`DELETE FROM ${tbl} WHERE application_id IN (${ph(ids.length)})`).bind(...ids));
+   if(tables.has('e2e_january_demo_test_rosters')){
+    stmts.push(db.prepare(`DELETE FROM e2e_january_demo_test_rosters WHERE EXISTS(SELECT 1 FROM json_each(roster) j WHERE json_extract(j.value,'$.application_id') IN (${ph(ids.length)}))`).bind(...ids));
+   }
+   stmts.push(db.prepare(`UPDATE e2e_applications SET phase='demo',status='submitted' WHERE id IN (${ph(ids.length)})`).bind(...ids));
    stmts.push(db.prepare(`DELETE FROM e2e_applications WHERE id IN (${ph(ids.length)})`).bind(...ids));
-   try{await db.batch(stmts);}catch{for(const s of stmts){try{await s.run();}catch{}}}
+   await db.batch(stmts);
+   purgedCount+=ids.length;
   }
   if(accList.length){
    const busyAccs=new Set();
