@@ -1,14 +1,23 @@
 /* Muse audition TEST fields, private and owner-only. Disabled until migration and flag. */
 export const MUSE_FIELDS=["full_name","contact_phone","contact_email","contact_handle","city","street_address","educational_background","short_description","musical_training"];
 const LIMITS={"full_name":120,"contact_phone":32,"contact_email":180,"contact_handle":160,"city":100,"street_address":160,"educational_background":400,"short_description":500,"musical_training":400};
+const OPTIONAL_MUSE_FIELDS=new Set(["contact_handle","city","street_address","educational_background","short_description","musical_training"]);
 export const museHasFields=b=>MUSE_FIELDS.some(k=>Object.hasOwn(b||{},k));
 export function parseMuseAudition(b){
  if(!museHasFields(b))return {error:'muse_profile_missing'};
  const data={};
  for(const k of MUSE_FIELDS){
-  if(typeof b[k]!=='string')return {error:'muse_profile_invalid'};
-  data[k]=b[k].trim();
-  if(data[k].length<1||data[k].length>LIMITS[k])return {error:'muse_profile_invalid',field:k};
+  const raw=b[k]===undefined||b[k]===null?'':b[k];
+  if(typeof raw!=='string')return {error:'muse_profile_invalid'};
+  const trimmed=raw.trim();
+  if(OPTIONAL_MUSE_FIELDS.has(k)){
+   if(trimmed.length>LIMITS[k])return {error:'muse_profile_invalid',field:k};
+   if(k==='contact_handle')data[k]=trimmed;
+   else data[k]=trimmed.length>=2?trimmed:(trimmed.length===1?trimmed+'-':'--');
+  }else{
+   data[k]=trimmed;
+   if(data[k].length<1||data[k].length>LIMITS[k])return {error:'muse_profile_invalid',field:k};
+  }
  }
  if(!/^\+?[0-9][0-9() +\-]{5,30}[0-9]$/.test(data.contact_phone))return {error:'muse_phone_invalid',field:'contact_phone'};
  if(!/^[^\s@]{1,64}@[^\s@]{1,120}\.[a-z]{2,}$/i.test(data.contact_email))return {error:'muse_email_invalid',field:'contact_email'};

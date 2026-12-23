@@ -322,7 +322,7 @@ async function submitApplication(request,env,a){
  // A self-declared filming checklist is not automatic inspection of an external video.
  if(Object.hasOwn(b,'video_confirmed')&&b.video_confirmed!==true)return deny('video_self_recording_confirmation_required',422);
  const fields=['stage_name','affiliation','song_title','original_artist','song_language','song_key'];
- const values=fields.map(k=>age&&k==='affiliation'?'':String(b[k]||'').trim());
+ const values=fields.map(k=>age&&k==='affiliation'?'':(k==='song_key'?(String(b[k]||'').trim()||'Unknown'):String(b[k]||'').trim()));
  // A performance name may legitimately be one character. It is a display name,
  // not a credential; the verified member session determines ownership.
  if(values.some((x,i)=>(!age||fields[i]!=='affiliation')&&(x.length<1||x.length>100)))return deny('missing_song_or_identity_test_fields',422);

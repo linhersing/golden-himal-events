@@ -6,8 +6,9 @@ export function parseLocation(body){
  if(!provinces.includes(province))return {error:'invalid_province',status:400};
  const legacy=legacyProvinces.includes(province);
  if(legacy&&body.location_detail===undefined)return {legacyProvince:province};
- const detail=typeof body.location_detail==='string'?body.location_detail.trim():'';
- if(detail.length<2||detail.length>120||/[\u0000-\u001f\u007f]/.test(detail))return {error:'invalid_location_detail',status:422};
+ const detailRaw=typeof body.location_detail==='string'?body.location_detail.trim():'';
+ if(detailRaw.length>120||/[\u0000-\u001f\u007f]/.test(detailRaw))return {error:'invalid_location_detail',status:422};
+ const detail=detailRaw.length>=2?detailRaw:(detailRaw.length===1?detailRaw+'-':'--');
  // This placeholder is private to the old schema. Every location read prefers the actual province.
  return {legacyProvince:legacy?province:'bagmati',location:{province,detail}};
 }
