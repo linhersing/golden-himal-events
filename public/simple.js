@@ -2395,15 +2395,29 @@ async function renderOrganizer(){
     }
     target.append(actions);
    }
+   const contactCache=showRecord.contactCache||(showRecord.contactCache=new Map());
+   function renderAllContactInto(target){
+    for(const [sectionKey,[label,fieldMap]] of Object.entries(contactViews)){
+     const groupBox=node('div',undefined,'organizer-contact-group');
+     groupBox.dataset.staffContact=sectionKey;
+     groupBox.append(node('h5',sw(label),'organizer-contact-subheading'));
+     const body=node('div');
+     groupBox.append(body);
+     target.append(groupBox);
+     const cacheKey=entry.id+':'+sectionKey;
+     const cached=contactCache.get(cacheKey);
+     if(cached){
+      fields(body,Object.entries(fieldMap).map(([k,lbl])=>[lbl,cached[k]]));
+      continue;
+     }
+     loadSection(body,'organizer-contact?'+new URLSearchParams({id:entry.id,section:sectionKey}),data=>{
+      if(data.section!==sectionKey||!data.contact)return;
+      contactCache.set(cacheKey,data.contact);
+      fields(body,Object.entries(fieldMap).map(([k,lbl])=>[lbl,data.contact[k]]));
+     });
+    }
+   }
    if(step==='overview'){
-    const menu=node('nav',undefined,'organizer-record-menu organizer-quick-nav');menu.setAttribute('aria-label',sw('選手總覽'));
-    menu.append(
-     staffStep(sw('歌曲與影片'),works.length+' '+sw('首作品'),()=>nav.go('songs')),
-     staffStep(sw('基本資料與照片'),null,()=>nav.go('profile')),
-     staffStep(sw('受控報名聯絡資料'),null,()=>nav.go('contact')),
-     staffStep(sw('報名審核與補件'),sw(organizerState(entry)),()=>nav.go('review'))
-    );
-    panel.append(menu);
     const full=node('div',undefined,'organizer-full-view');
     const secSongs=node('section',undefined,'organizer-full-section');
     secSongs.append(node('h4',sw('歌曲與影片')+'（'+works.length+' '+sw('首作品')+'）','organizer-full-heading'));
@@ -2415,11 +2429,22 @@ async function renderOrganizer(){
     const secProfile=node('section',undefined,'organizer-full-section');
     secProfile.append(node('h4',sw('基本資料與照片'),'organizer-full-heading'));
     renderProfileInto(secProfile);
+    const secContact=node('section',undefined,'organizer-full-section');
+    secContact.append(node('h4',sw('受控報名聯絡資料'),'organizer-full-heading'));
+    renderAllContactInto(secContact);
     const secReview=node('section',undefined,'organizer-full-section');
     secReview.append(node('h4',sw('報名審核與補件'),'organizer-full-heading'));
     renderReviewInto(secReview);
-    full.append(secSongs,secProfile,secReview);
-    panel.append(full);
+    const menu=node('nav',undefined,'organizer-record-menu organizer-quick-nav');menu.setAttribute('aria-label',sw('選手總覽'));
+    const jumpTo=sec=>sec.scrollIntoView({behavior:'smooth',block:'start'});
+    menu.append(
+     staffStep(sw('歌曲與影片'),works.length+' '+sw('首作品'),()=>jumpTo(secSongs)),
+     staffStep(sw('基本資料與照片'),null,()=>jumpTo(secProfile)),
+     staffStep(sw('受控報名聯絡資料'),null,()=>jumpTo(secContact)),
+     staffStep(sw('報名審核與補件'),sw(organizerState(entry)),()=>jumpTo(secReview))
+    );
+    full.append(secSongs,secProfile,secContact,secReview);
+    panel.append(menu,full);
     return;
    }
    if(step==='songs'){
@@ -2464,9 +2489,8 @@ async function renderOrganizer(){
     return;
    }
    if(step==='contact'){
-    const menu=node('div',undefined,'organizer-record-menu');
-    for(const [key,[label]] of Object.entries(contactViews))menu.append(staffStep(sw(label),null,()=>nav.go('contact-group',key)));
-    panel.append(menu);return;
+    renderAllContactInto(panel);
+    return;
    }
    if(step==='contact-group'){
     const group=contactViews[route.detail];
