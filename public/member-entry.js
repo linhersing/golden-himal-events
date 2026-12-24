@@ -80,7 +80,7 @@ if(works.length){
 // changing field names, server flags, draft stage IDs or submit handlers.
 const compact=matchMedia('(max-width:650px), (pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1000px)');
 const regionOptions=document.getElementById('frontline-test-fields');
-const splitRegion=()=>compact.matches&&!regionOptions.hidden;
+const splitRegion=()=>false;
 const regionTab=document.createElement('button');
 regionTab.type='button';
 regionTab.className='entry-region-tab';
@@ -218,8 +218,8 @@ function syncMobile(){
   else tabs[0].setAttribute('aria-current','step');
   panels[0].querySelector('.entry-stage-title').textContent=region?words[0]:tabs[0].textContent;
  }
- const total=splitRegion()?5:4;
- const step=splitRegion()?(current?current+3:region?3:2):current+2;
+ const total=3;
+ const step=current+1;
  const progress=document.createElement('progress');
  progress.max=total;progress.value=step;
  counter.replaceChildren(step+' / '+total,progress);
