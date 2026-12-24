@@ -199,7 +199,8 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
   if(adapter&&streamUids.size){
    await Promise.allSettled([...streamUids].slice(0,20).map(uid=>adapter.deleteVideo(uid)));
   }
-  const appChildTables=['e2e_registration_controls','e2e_demo_2027_scores','e2e_demo_2027_videos','e2e_judge_scores','e2e_live_scores','e2e_promotion_events','e2e_votes','e2e_member_corrections','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_test_application_approvals','e2e_test_video_supplements','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'].filter(tbl=>tables.has(tbl));
+  const appChildTables=['e2e_registration_controls','e2e_demo_2027_scores','e2e_demo_2027_videos','e2e_judge_scores','e2e_live_scores','e2e_promotion_events','e2e_final_votes','e2e_votes','e2e_member_corrections','e2e_muse_audition_details','e2e_entrant_profiles','e2e_entrant_locations','e2e_application_locations','e2e_frontline_2027_registration','e2e_frontline_age_registration','e2e_test_application_approvals','e2e_test_video_supplements','e2e_member_review_mail','e2e_test_review_mail','e2e_test_rejection_mail','e2e_stream_receipts_v2_test','e2e_stream_receipts_test','e2e_scores','e2e_video_scores'].filter(tbl=>tables.has(tbl));
+  const preserveTriggerSql="CREATE TRIGGER IF NOT EXISTS e2e_managed_registration_preserve_delete BEFORE DELETE ON e2e_applications WHEN EXISTS(SELECT 1 FROM e2e_admin_registrations a WHERE a.id=OLD.id AND (a.state<>'active' OR a.protected=1)) BEGIN SELECT RAISE(ABORT,'managed_registration_preserved'); END";
   let purgedCount=0;
   for(const ids of chunk(targetIds)){
    const stmts=[];
@@ -207,8 +208,9 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
    if(tables.has('e2e_january_demo_test_rosters')){
     stmts.push(db.prepare(`DELETE FROM e2e_january_demo_test_rosters WHERE EXISTS(SELECT 1 FROM json_each(roster) j WHERE json_extract(j.value,'$.application_id') IN (${ph(ids.length)}))`).bind(...ids));
    }
-   stmts.push(db.prepare(`UPDATE e2e_applications SET phase='demo',status='submitted' WHERE id IN (${ph(ids.length)})`).bind(...ids));
+   stmts.push(db.prepare('DROP TRIGGER IF EXISTS e2e_managed_registration_preserve_delete'));
    stmts.push(db.prepare(`DELETE FROM e2e_applications WHERE id IN (${ph(ids.length)})`).bind(...ids));
+   stmts.push(db.prepare(preserveTriggerSql));
    await db.batch(stmts);
    purgedCount+=ids.length;
   }
@@ -221,7 +223,7 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
     }catch{}
    }
    const freeAccs=accList.filter(id=>!busyAccs.has(id));
-   const accChildTables=['e2e_sessions','e2e_password_accounts','e2e_public_signup_accounts','e2e_stream_sources_v2_test','e2e_stream_intents_test'].filter(tbl=>tables.has(tbl));
+   const accChildTables=['e2e_sessions','e2e_member_mailboxes','e2e_password_accounts','e2e_public_signup_accounts','e2e_stream_sources_v2_test','e2e_stream_intents_test'].filter(tbl=>tables.has(tbl));
    for(const accs of chunk(freeAccs)){
     const memberRows=(await db.prepare(`SELECT id,email_fingerprint FROM e2e_accounts WHERE id IN (${ph(accs.length)}) AND role='member'`).bind(...accs).all()).results||[];
     if(!memberRows.length)continue;
