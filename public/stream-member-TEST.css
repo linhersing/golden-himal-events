@@ -25,8 +25,16 @@ body[data-stream-member-ready=true] #phone-video-guide,body[data-stream-member-r
 @media(max-width:480px){.stream-trim-controls{grid-template-columns:1fr 1fr}.stream-trim-controls label{grid-column:1/-1;order:-1}}
 .stream-member-card,.stream-member-card *{overflow-wrap:anywhere;word-break:break-word}
 .stream-member-card .stream-choice{min-height:64px;transition:background .15s,border-color .15s,opacity .15s}
-.stream-member-card .stream-choice[data-selected=false]{background:#faf6ee;border-color:#dfd3be;opacity:.82}
-.stream-member-card .stream-choice[data-selected=true]{border:2.5px solid #2b6a42;background:#eef8f1;box-shadow:0 2px 8px rgba(43,106,66,.12)}
+.stream-member-card .stream-choice:has(input[value="file"]){background:#f5fbf7;border:1.5px solid #9cc8ad;border-left:5px solid #237a49}
+.stream-member-card .stream-choice:has(input[value="file"]) .stream-choice-copy strong{color:#155231}
+.stream-member-card .stream-choice:has(input[value="file"])[data-selected=true]{border:2.5px solid #1d7a46;border-left:6px solid #155c34;background:#e6f6ec;box-shadow:0 3px 10px rgba(29,122,70,.16)}
+.stream-member-card .stream-choice:has(input[value="file"]) .stream-choice-selected{color:#155c34}
+.stream-member-card .stream-choice:has(input[value="link"]){background:#f4f8ff;border:1.5px solid #9abbe0;border-left:5px solid #2461a6}
+.stream-member-card .stream-choice:has(input[value="link"]) .stream-choice-copy strong{color:#173e6e}
+.stream-member-card .stream-choice:has(input[value="link"])[data-selected=true]{border:2.5px solid #1d5ca3;border-left:6px solid #14437a;background:#e6f0fd;box-shadow:0 3px 10px rgba(29,92,163,.16)}
+.stream-member-card .stream-choice:has(input[value="link"]) input[type=radio]{accent-color:#1d5ca3}
+.stream-member-card .stream-choice:has(input[value="link"]) .stream-choice-selected{color:#14437a}
+.stream-member-card .stream-choice[data-selected=false]{opacity:.88}
 body[data-page=member] #application-form .stream-file-label .stream-pick-button{min-height:76px;font-size:1.18rem;line-height:1.4;padding:14px 16px;border-radius:14px;border:2px solid #2b6a42}
 .stream-member-status{font-size:1.02rem;font-weight:650;line-height:1.55;padding:12px 14px}
 .stream-support-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#f7f1e3;border:1px solid #dfd2b8;font-size:.94rem;line-height:1.55}

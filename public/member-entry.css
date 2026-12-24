@@ -430,19 +430,62 @@ html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang=
 }
 
 
-/* 2026-12-24: Distinct completed Demo card styling, desktop Review preview, progress bar & subtle step tints */
-.demo-work-card[data-work-state="done"]{
- border-color:#2e7d4f!important;
- background:#f4fbf7!important;
+/* 2026-12-24: Distinct colors for Demo 1–5 frames so every work slot is unmistakable at a glance */
+body[data-page="member"] #application-form .demo-work-card[data-work-position="1"]{
+ border:2px solid #b8862b!important;
+ border-left:6px solid #9a6b16!important;
+ background:#fffdf6!important;
 }
-.demo-work-card[data-work-state="done"]>summary{
- background:#e3f5ea!important;
- color:#154a2c!important;
+body[data-page="member"] #application-form .demo-work-card[data-work-position="1"]>summary{
+ background:#fdf3dc!important;
+ color:#5c3b09!important;
+ border-left:none!important;
 }
+body[data-page="member"] #application-form .demo-work-card[data-work-position="2"]{
+ border:2px solid #3b74a8!important;
+ border-left:6px solid #25598a!important;
+ background:#f7fbff!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="2"]>summary{
+ background:#e6f1fb!important;
+ color:#173c61!important;
+ border-left:none!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="3"]{
+ border:2px solid #2d8a68!important;
+ border-left:6px solid #1c6b4e!important;
+ background:#f6fcfa!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="3"]>summary{
+ background:#e3f6ef!important;
+ color:#124835!important;
+ border-left:none!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="4"]{
+ border:2px solid #7e57a8!important;
+ border-left:6px solid #603b89!important;
+ background:#fbf8ff!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="4"]>summary{
+ background:#f1e9fa!important;
+ color:#3e225e!important;
+ border-left:none!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="5"]{
+ border:2px solid #c25b4e!important;
+ border-left:6px solid #9e3f33!important;
+ background:#fff9f8!important;
+}
+body[data-page="member"] #application-form .demo-work-card[data-work-position="5"]>summary{
+ background:#fcebe8!important;
+ color:#63221a!important;
+ border-left:none!important;
+}
+/* Keep each Demo's own frame color even when completed, while highlighting completion with a crisp green pill */
 .demo-work-card[data-work-state="done"] .demo-work-summary-status{
- background:#1f6f43;
- color:#fff;
- border-color:#1f6f43;
+ background:#1f6f43!important;
+ color:#fff!important;
+ border-color:#1f6f43!important;
  font-weight:750;
 }
 body[data-page="member"] #demo-add{
