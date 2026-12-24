@@ -2872,15 +2872,55 @@ async function renderJudge(){
   summary.textContent=sw('符合資料')+' '+found.length+' / '+queue.length;
   if(!found.length)list.append(node('p',sw('沒有符合條件的資料。')));
   for(const entry of found.slice((pageNo-1)*perPage,pageNo*perPage)){
-   const row=staffButton(undefined,'roster-entry roster-action',()=>navigation.open(entry,row));
-   row.dataset.applicationId=entry.id;
+   const items=songs(entry);
+   const scoredItems=items.map(w=>w.my_score?Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0):null).filter(v=>v!==null);
+   const liveTotal=!entry.per_video_scoring&&scoredByJudge(entry)
+    ?((entry.phase||'demo')==='demo'
+     ?Number(entry.demo_technique||0)+Number(entry.demo_interpretation||0)
+     :Number(entry.live_technique||0)+Number(entry.live_interpretation||0)+Number(entry.stage_presence||0)+Number(entry.appearance||0))
+    :null;
+   const bestScore=scoredItems.length?Math.max(...scoredItems):liveTotal;
+   const card=node('article',undefined,'roster-entry judge-roster-card');
+   card.dataset.applicationId=entry.id;
+   const row=staffButton(undefined,'roster-action judge-roster-main',()=>navigation.open(entry,row));
    const body=node('span',undefined,'roster-entry-text');
    body.append(node('strong',entry.stage_name||sw('選手')));
    const shownId=found.some(other=>other.id!==entry.id&&staffShortId(other)===staffShortId(entry))?entry.id:staffShortId(entry);
    const id=node('span',shownId,'roster-mini staff-entry-id');id.title=entry.id;
    body.append(id,node('span',[entry.round_code,staffGroup(entry)].filter(Boolean).join(' · '),'roster-mini'));
-   if(songs(entry).some(work=>drafts.has(keyOf(entry,work.position))))body.append(node('span',sw('有尚未儲存的分數'),'minor'));
-   row.append(body,node('span',progress(entry),'pill'));list.append(row);
+   if(items.some(work=>drafts.has(keyOf(entry,work.position))))body.append(node('span',sw('有尚未儲存的分數'),'minor'));
+   const scoreLabel=bestScore!==null
+    ?(lang==='ne'?`⭐ ${bestScore} / 100 · ${progress(entry)}`:lang.startsWith('en')?`⭐ Best ${bestScore} / 100 · ${progress(entry)}`:`⭐ 最高 ${bestScore} 分 · ${progress(entry)}`)
+    :progress(entry);
+   const pill=node('span',scoreLabel,bestScore!==null?'pill is-done':'pill');
+   row.append(body,pill);
+   card.append(row);
+   if(items.length){
+    const worksStrip=node('div',undefined,'judge-roster-works');
+    for(let i=0;i<items.length;i++){
+     const w=items[i],pos=w.position||i+1;
+     const itemRow=node('div',undefined,'judge-roster-work-row');
+     const title=node('span',`Demo ${pos} · ${w.song_title||sw('現場評分')}`,'judge-roster-work-title');
+     const right=node('span',undefined,'judge-roster-work-meta');
+     if(w.my_score){
+      const tot=Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0);
+      const scText=lang==='ne'?`${tot} अंक`:lang.startsWith('en')?`${tot} pts (${w.my_score.technique}+${w.my_score.interpretation})`:`${tot} 分（技巧 ${w.my_score.technique} / 情感 ${w.my_score.interpretation}）`;
+      right.append(node('span',scText,'judge-roster-work-score is-scored'));
+     }else{
+      right.append(node('span',sw('待評分'),'judge-roster-work-score'));
+     }
+     const extUrl=safeLink(w.demo_url);
+     if(extUrl){
+      const extLink=node('a',lang==='ne'?'▶ भिडियो ↗':lang.startsWith('en')?'▶ Video ↗':'▶ 影片連結 ↗','judge-roster-work-link');
+      extLink.href=extUrl;extLink.target='_blank';extLink.rel='noopener noreferrer';
+      right.append(extLink);
+     }
+     itemRow.append(title,right);
+     worksStrip.append(itemRow);
+    }
+    card.append(worksStrip);
+   }
+   list.append(card);
   }
   makeRosterPager(pager,pageNo,pages,p=>{pageNo=p;paint()});
  }
@@ -2968,91 +3008,53 @@ async function renderJudge(){
    declaration.append(check,node('span',sw('我確認此次評分沒有利益衝突。')));form.append(declaration);
    const feedback=node('p',undefined,'judge-save-feedback');feedback.setAttribute('role','status');
    const save=node('button',sw('儲存評分'),'btn btn-primary judge-score-submit');save.type='submit';
-   const lookup=staffButton(sw('查詢是否已儲存'),'btn btn-soft judge-score-check',checkServer);
    const actions=node('div',undefined,'staff-score-actions');
-   actions.append(save,lookup);form.append(feedback,actions);card.append(form);target.append(card);
+   actions.append(save);form.append(feedback,actions);card.append(form);target.append(card);
    function capture(){
     updateLiveTotal();
-    const current={values:formValues(form),checked:check.checked,uncertain:drafts.get(key)?.uncertain===true};
+    const current={values:formValues(form),checked:check.checked};
     drafts.set(key,current);return current;
    }
    function indicator(message,state){
     feedback.textContent=message?sw(message):'';feedback.dataset.state=state||'';
-    const running=requests.has(key),uncertain=Boolean(drafts.get(key)?.uncertain);
+    const running=requests.has(key);
     form.querySelectorAll('input').forEach(input=>{input.disabled=running});
-    save.disabled=running||uncertain;save.textContent=sw(running?'正在儲存…':'儲存評分');
-    lookup.hidden=!uncertain;lookup.disabled=running;
+    save.disabled=running;save.textContent=sw(running?'正在儲存…':'儲存評分');
    }
    if(requests.has(key))indicator('正在儲存…','pending');
-   else if(draft?.uncertain)indicator('伺服器未確認分數。輸入內容已保留，請先查詢再重試。','error');
    else indicator();
    form.oninput=capture;
-   function scoresEqual(score,values){
-    return criteria.every(([name])=>score?.[name]!=null&&Number(score[name])===Number(values[name]));
-   }
-   async function readback(){
-    const response=await api('reviewer-queue?'+new URLSearchParams({view:'workbench',id:entry.id}));
-    const row=response.queue?.find(item=>item.id===entry.id&&(item.phase||'demo')===phase);
-    if(!row||(single&&!row.demo_entries?.some((item,i)=>(item.position||i+1)===position)))throw Error('score_readback_unavailable');
-    return row;
-   }
-   function confirmed(row,message){
-    if(staffRoute!==navigation||!account||role!=='reviewer')return;
-    if(single)work.my_score=readStored(row);
-    else Object.assign(entry,row);
-    drafts.delete(key);requests.delete(key);paint();
-    const current=navigation.state();
-    if(current?.id===entry.id){
-     navigation.display({focus:false});
-     const receipt=content.querySelector(`[data-demo-position="${position}"] .judge-saved-confirmation`)||content.querySelector('.judge-saved-confirmation');
-     if(receipt&&message)receipt.textContent=sw(message)+' · '+receipt.textContent;
-    }
-   }
-   function notify(message){
-    if(form.isConnected)indicator(message,'error');
-    else if(staffRoute===navigation&&navigation.state()?.id===entry.id){
-     navigation.display({focus:false});
-     const current=content.querySelector(`[data-demo-position="${position}"] .judge-save-feedback`)||content.querySelector('.judge-save-feedback');
-     if(current)current.textContent=sw(message);
-    }
-   }
-   async function checkServer(){
-    if(requests.has(key))return;
-    requests.add(key);indicator('正在讀取…','pending');
-    try{
-     const row=await readback();
-     if(readStored(row)){
-      const exact=scoresEqual(readStored(row),drafts.get(key)?.values||{});
-      confirmed(row,exact?'':'原有分數與本次輸入不同，本次分數未覆寫。');return;
-     }
-     const pending=drafts.get(key);if(pending)pending.uncertain=false;
-     requests.delete(key);
-     notify('未查到已儲存的分數，可以重新送出。');
-    }catch{
-     requests.delete(key);notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
-    }
+   function saveErrorMessage(err){
+    const code=String(err?.message||'');
+    if(code==='self_review_disallowed')return l==='ne'?'आफ्नै आवेदनमा अंक दिन मिल्दैन।':l.startsWith('en')?'You cannot score your own contestant application.':'無法替自己相同信箱的參賽報名評分。';
+    if(code==='video_already_scored_or_closed'||code==='already_scored_or_unavailable')return l==='ne'?'यो भिडियो पहिले नै मूल्याङ्कन भइसकेको छ।':l.startsWith('en')?'This video has already been scored or judging is closed.':'這支作品已完成評分或該賽區已封榜。';
+    if(code==='invalid_video_score'||code==='invalid_stage_scores'||code==='invalid_score_or_conflict_declaration')return l==='ne'?'कृपया मान्य अंक (0–60 र 0–40) भर्नुहोस्।':l.startsWith('en')?'Please enter valid integer scores within the allowed range.':'請確認分數在規定範圍內（技巧 0–60、情感 0–40）且已勾選確認。';
+    return l==='ne'?'अंक सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।':l.startsWith('en')?'Could not save score. Please click Save Score again.':'儲存失敗，請再按一次「儲存評分」。';
    }
    form.onsubmit=async event=>{
     event.preventDefault();
-    if(requests.has(key)||drafts.get(key)?.uncertain)return;
+    if(requests.has(key))return;
     if(navigator.onLine===false){indicator('目前離線，分數尚未送出。','error');return}
     const pending=capture(),payload={application_id:entry.id,no_conflict:pending.checked,...(single?{position}:{phase})};
     for(const [name] of criteria)payload[name]=Number(pending.values[name]);
     requests.add(key);indicator('正在儲存…','pending');
     try {
-     const saved=await api(single?'january-video-score':'score',payload);
-     const sum=criteria.reduce((total,[name])=>total+payload[name],0);
-     if(saved.score!==sum||(single?saved.position!==position:saved.phase!==phase))throw Error('score_readback_unavailable');
-     const row=await readback();
-     if(!scoresEqual(readStored(row),payload))throw Error('score_readback_unavailable');
-     confirmed(row);return;
-    }catch{
-     if(staffRoute===navigation){
-      pending.uncertain=true;drafts.set(key,pending);
+     await api(single?'january-video-score':'score',payload);
+     if(staffRoute!==navigation||!account||role!=='reviewer')return;
+     if(single){
+      work.my_score={technique:payload.technique,interpretation:payload.interpretation};
+     }else if(demo){
+      entry.demo_technique=payload.technique;entry.demo_interpretation=payload.interpretation;
+     }else{
+      entry.live_technique=payload.technique;entry.live_interpretation=payload.interpretation;
+      entry.stage_presence=payload.stage_presence;entry.appearance=payload.appearance;
      }
-    }finally{
+     drafts.delete(key);requests.delete(key);paint();
+     if(navigation.state()?.id===entry.id)navigation.display({focus:false});
+     return;
+    }catch(err){
      requests.delete(key);
-     if(drafts.get(key)?.uncertain)notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
+     if(form.isConnected)indicator(saveErrorMessage(err),'error');
     }
    };
   }
