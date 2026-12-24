@@ -1104,7 +1104,7 @@ function drawEntry(a,withdrawalEnabled=false){
  const actions=node('div',undefined,'inline-actions member-entry-buttons');
  if(memberCanEdit(a)){
   const edit=node('button',mt('edit'),'btn btn-primary');edit.type='button';edit.onclick=()=>showEdit(a);actions.append(edit);
- }else if(!['withdrawn','rejected'].includes(a.status)){
+ }else if(!['withdrawn','rejected'].includes(a.status)&&a.video_supplement_state!=='pending'){
   const correction=memberNode('button','correctionAction','btn btn-soft');correction.type='button';
   correction.onclick=()=>showCorrection(a);actions.append(correction);
  }
@@ -1241,7 +1241,8 @@ async function renderMember(){
   if(proofBtn)proofBtn.dataset.applicationId=target?.id||'';
  }
 
- const tools=$('member-account-tools');if(tools)tools.hidden=!hasEntries;
+ const hasPendingSupplement=rows.some(row=>row.video_supplement_state==='pending');
+ const tools=$('member-account-tools');if(tools)tools.hidden=!hasEntries||hasPendingSupplement;
  const manageEdit=$('member-manage-edit'),manageNote=$('member-manage-note');
  const editable=rows.find(memberCanEdit),correctable=rows.find(row=>row.status!=='withdrawn');
  if(manageEdit){
