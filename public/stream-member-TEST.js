@@ -11,14 +11,14 @@ const safeStartErrors=new Set(['not_available','source_size','unsupported_source
 const supportErrors=new Set([...safeStartErrors,'provider_reconciliation_required','too_short','source_duration_limit','video_invalid','not_found','clip_range','clip_state']);
 const FAIL={en:{startBlocked:'We’re sorry, but the upload could not start. Your form details are safe. Try again in a moment, or switch to the backup video link below.',unknownStart:'Creation of the upload could not be confirmed. Your form details are safe, but do NOT upload again yet—tap “Reload my videos” below to check first.',reservation_unavailable:'A previous video may still be awaiting confirmation. Your form details are safe. Tap “Reload my videos” to check before continuing, or contact the organizer.',capacity_limit:'Direct video upload space is temporarily full. Your form details are safe—tap “Use video link instead” below to continue right away with a YouTube or Google Drive link.',usage_unavailable:'Direct video service is temporarily unavailable. Your form details are safe—try again later, or tap “Use video link instead” below to continue.',not_available:'A new video cannot be added to this entry right now. Your saved details remain safe. Contact the organizer to continue.'},zh:{startBlocked:'很抱歉，影片暫時未能開始上傳。其他報名資料已安全保留；請稍後再試，或改用下方「備用影片連結」繼續報名。',unknownStart:'系統尚未確認是否建立上傳。其他報名資料安全保留；目前請勿重複上傳，請先點「重新載入我的影片」確認後再決定能否繼續。',reservation_unavailable:'目前可能已有一支影片尚待確認。其他報名資料安全保留；請先點選「重新載入我的影片」查看，確認後才能繼續。',capacity_limit:'目前直接上傳影片空間已滿。其他報名資料已保留—請點下方「改用外部影片連結（YouTube / Google Drive）」繼續完成報名。',usage_unavailable:'目前影片直傳服務暫時無法使用。其他報名資料已保留—您可以稍後再試，或點下方「改用外部影片連結（YouTube / Google Drive）」繼續報名。',not_available:'目前這個報名欄位暫時不能新增影片。其他資料安全保留；請聯絡主辦方協助確認下一步。'},ne:{startBlocked:'माफ गर्नुहोस्, भिडियो अपलोड सुरु हुन सकेन। अरू विवरण सुरक्षित छन्—केही बेरपछि फेरि प्रयास गर्नुहोस् वा तलको वैकल्पिक लिङ्क प्रयोग गर्नुहोस्।',unknownStart:'अपलोड सिर्जना भएको पुष्टि भएन। अरू विवरण सुरक्षित छन्—फेरि अपलोड नगरी पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिचेर जाँच गर्नुहोस्।',reservation_unavailable:'पहिलेको भिडियो पुष्टि हुन बाँकी हुन सक्छ। अरू विवरण सुरक्षित छन्—कृपया “मेरा भिडियो फेरि लोड गर्नुहोस्” थिचेर जाँच गर्नुहोस्।',capacity_limit:'सिधा भिडियो अपलोडको स्थान भरिएको छ। अरू विवरण सुरक्षित छन्—तलको “भिडियो लिंक प्रयोग गर्नुहोस्” थिचेर तुरुन्तै जारी राख्नुहोस्।',usage_unavailable:'सिधा भिडियो सेवा अहिले उपलब्ध छैन। अरू विवरण सुरक्षित छन्—पछि प्रयास गर्नुहोस् वा तलको “भिडियो लिंक प्रयोग गर्नुहोस्” बाट जारी राख्नुहोस्।',not_available:'यो दर्तामा अहिले नयाँ भिडियो थप्न मिल्दैन। अरू विवरण सुरक्षित छन्—अर्को चरणका लागि आयोजकलाई सम्पर्क गर्नुहोस्।'}};
 const MODES={
- en:{method:'How would you like to submit your video?',phone:'Upload a video file (primary · phone / computer)',phoneHelp:'Main option: pick a singing video straight from your phone gallery—no YouTube needed.',linkMode:'Paste an existing video link (backup option)',linkHelp:'Backup option: use only if your video is already on YouTube / Drive and set to Public or Unlisted (anyone with link).',selected:'Selected',fileStep:'1. Choose your recording',sendStep:'2. Upload your video',linkStep:'Paste your public / open-access video link in the field below.',useLinkFallback:'Use video link instead (YouTube / Google Drive)'},
- zh:{method:'請選擇影片提交方式（優先用手機選片）',phone:'直接上傳影片（主要・手機／電腦檔案）',phoneHelp:'最簡單首選！直接從手機相簿選影片，不用先傳 YouTube。',linkMode:'貼上已有的影片連結（推薦・免等待）',linkHelp:'備用方式：若手機直傳不順，或影片已在 YouTube／Google Drive（須設公開或不公開，否則將通知 48 小時補件），再選這裡。',selected:'目前選擇',fileStep:'1. 選擇手機或電腦中的影片',sendStep:'2. 開始上傳',linkStep:'請在下方欄位貼上已開放觀看的影片連結（公開／知道連結皆可觀看）。',useLinkFallback:'改用外部影片連結（YouTube / Google Drive）'},
- ne:{method:'भिडियो बुझाउने तरिका छान्नुहोस् (फोनबाट छान्नु मुख्य)',phone:'भिडियो फाइल अपलोड गर्नुहोस् (मुख्य · फोन / कम्प्युटर)',phoneHelp:'मुख्य तरिका: YouTube बिना नै सिधै फोन ग्यालरीबाट भिडियो छान्नुहोस्।',linkMode:'पहिलेको भिडियो लिंक राख्नुहोस् (वैकल्पिक)',linkHelp:'वैकल्पिक: भिडियो पहिले नै YouTube / Drive मा खुला (Public वा Unlisted) भए मात्र यहाँ राख्नुहोस्।',selected:'छानिएको',fileStep:'१. आफ्नो भिडियो छान्नुहोस्',sendStep:'२. भिडियो अपलोड गर्नुहोस्',linkStep:'तल खुला रूपमा हेर्न मिल्ने भिडियो लिंक राख्नुहोस्।',useLinkFallback:'भिडियो लिंक प्रयोग गर्नुहोस् (YouTube / Google Drive)'}
+ en:{method:'Video submission',phone:'Upload video',phoneHelp:'Pick from phone or computer (60–90s · up to 1 GB)',linkMode:'Paste video link',linkHelp:'Public or Unlisted YouTube / Drive link',selected:'Selected',fileStep:'1. Choose your recording',sendStep:'2. Upload your video',linkStep:'Paste a Public or Unlisted video link:',useLinkFallback:'Use video link instead (YouTube / Google Drive)'},
+ zh:{method:'影片提交方式',phone:'直接上傳影片',phoneHelp:'從手機或電腦選片（60–90 秒・上限 1 GB）',linkMode:'貼上已有的影片連結（推薦・免等待）',linkHelp:'YouTube／雲端連結（須公開或不公開，否則通知 48 小時補件）',selected:'已選擇',fileStep:'1. 選擇手機或電腦中的影片',sendStep:'2. 開始上傳',linkStep:'貼上公開或不公開的影片連結：',useLinkFallback:'改用外部影片連結（YouTube / Google Drive）'},
+ ne:{method:'भिडियो बुझाउने तरिका',phone:'भिडियो अपलोड',phoneHelp:'फोन वा कम्प्युटरबाट छान्नुहोस् (६०–९० सेकेन्ड · 1 GB सम्म)',linkMode:'भिडियो लिंक राख्नुहोस्',linkHelp:'खुला (Public वा Unlisted) YouTube / Drive लिंक',selected:'छानिएको',fileStep:'१. आफ्नो भिडियो छान्नुहोस्',sendStep:'२. भिडियो अपलोड गर्नुहोस्',linkStep:'खुला भिडियो लिंक यहाँ राख्नुहोस्:',useLinkFallback:'भिडियो लिंक प्रयोग गर्नुहोस् (YouTube / Google Drive)'}
 };
 const REVIEW={
- en:{ready:'Video upload successful! Your video passed the system check. You can continue registration without previewing.',processing:'We’ve received your video and are preparing it for playback and checking its duration. You’ll see the result when the check is complete, and can preview a video that meets the requirements.',checkPending:'File received. Verification is temporarily unavailable. We will check again; do not upload again.',preview:'Preview video (optional)',previewHint:'You can check picture and sound if you wish. Previewing is not required for registration.',preview_unavailable:'Preview is temporarily unavailable. Try again if you wish; a verified video remains ready for registration.',too_short:'Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!',not_found:'We’re sorry, but we can’t find your earlier video right now. Please tap “Replace video” to choose it again, or contact the organizer for help. We look forward to receiving your performance!',source_duration_limit:'Thank you for preparing your performance! Your original video is longer than ten minutes. Please contact the organizer; we’ll be happy to help you prepare a suitable entry.',source_privacy_or_uid:'We’re sorry, but we cannot confirm that this video can be played securely yet. Please contact the organizer so we can help you check your recording.',video_invalid:'Thank you for sending your video! We cannot confirm that it meets the entry requirements yet. Please contact the organizer so we can help you check your video and complete your registration.',terminal:'Thank you for taking part! This video cannot be used as an entry yet. Please contact the organizer; we’ll be happy to help you complete your registration.'},
- zh:{ready:'影片上傳成功！已通過系統驗證，可以繼續報名，不必預覽。',processing:'影片已收到，正在準備播放並確認片長。檢查完成後，就能查看結果；符合規格的影片可以直接預覽。',checkPending:'檔案已收到，暫時無法確認影片狀態。系統將再次查詢，不需要重新上傳。',preview:'預覽影片（選用）',previewHint:'您可預覽影片的畫面與聲音，不預覽也可以繼續報名。',preview_unavailable:'暫時無法預覽，可稍後重試；已通過驗證的影片仍可繼續報名。',too_short:'謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！',not_found:'很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！',source_duration_limit:'謝謝您的用心準備！這支原始影片超過10分鐘。歡迎聯絡主辦方，我們很樂意協助您準備適合參賽的影片。',source_privacy_or_uid:'很抱歉，我們暫時無法確認這支影片能否安全播放。歡迎聯絡主辦方，我們會協助您確認影片。',video_invalid:'謝謝您提供影片！我們暫時無法確認這支影片是否符合參賽規格。歡迎聯絡主辦方，讓我們協助您確認影片並完成報名。',terminal:'謝謝您的參與！這支影片暫時還不能作為參賽作品。歡迎聯絡主辦方，我們很樂意協助您完成報名。'},
- ne:{ready:'भिडियो सफलतापूर्वक अपलोड भयो र प्रणालीको जाँच पूरा भयो। भिडियो नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।',processing:'तपाईंको भिडियो प्राप्त भयो। हेर्न मिल्ने गरी तयार गर्दै यसको अवधि जाँच गर्दैछौँ। जाँच पूरा भएपछि नतिजा देखिनेछ र नियमअनुसारको भिडियो हेर्न सक्नुहुनेछ।',checkPending:'फाइल प्राप्त भयो। स्थिति फेरि जाँच गरिनेछ। दोहोर्‍याएर अपलोड नगर्नुहोस्।',preview:'भिडियो हेर्नुहोस् (ऐच्छिक)',previewHint:'चाहनुहुन्छ भने चित्र र आवाज जाँच गर्नुहोस्। दर्ताका लागि भिडियो हेर्नु अनिवार्य छैन।',preview_unavailable:'अहिले भिडियो हेर्न सकिएन। पछि फेरि प्रयास गर्न सक्नुहुन्छ। जाँच पूरा भएको भिडियो भए दर्ता जारी राख्न सक्नुहुन्छ।',too_short:'आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!',not_found:'माफ गर्नुहोस्, तपाईंको पहिलेको भिडियो अहिले भेटिएन। कृपया “भिडियो बदल्नुहोस्” थिचेर फेरि छान्नुहोस् वा सहयोगका लागि आयोजकलाई सम्पर्क गर्नुहोस्। तपाईंको प्रस्तुति प्राप्त गर्न हामी उत्सुक छौँ!',source_duration_limit:'प्रस्तुति तयार गर्नुभएकोमा धन्यवाद! तपाईंको मूल भिडियो दश मिनेटभन्दा लामो छ। प्रतियोगिताका लागि उपयुक्त भिडियो तयार गर्न कृपया आयोजकलाई सम्पर्क गर्नुहोस्। हामी सहयोग गर्न खुसी हुनेछौँ।',source_privacy_or_uid:'माफ गर्नुहोस्, यो भिडियो सुरक्षित रूपमा चलाउन मिल्छ कि मिल्दैन भन्ने पुष्टि भएको छैन। भिडियो जाँच गर्न सहयोगका लागि कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',video_invalid:'भिडियो पठाउनुभएकोमा धन्यवाद! यो भिडियो प्रतियोगिताका नियमअनुसार छ कि छैन भन्ने पुष्टि गर्न सकेका छैनौँ। भिडियो जाँच र दर्ता पूरा गर्न कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',terminal:'सहभागी हुनुभएकोमा धन्यवाद! यो भिडियो अहिले प्रतियोगितामा प्रयोग गर्न मिल्दैन। दर्ता पूरा गर्न सहयोग चाहिए कृपया आयोजकलाई सम्पर्क गर्नुहोस्।'}
+ en:{ready:'Video upload successful! Your video passed the system check. You can continue registration without previewing.',processing:'Video received. Checking length and playback…',checkPending:'File received. Rechecking soon — do not upload again.',preview:'Preview video (optional)',previewHint:'Optional preview — you can continue without watching.',preview_unavailable:'Preview unavailable right now; verified video is ready.',too_short:'Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!',not_found:'We’re sorry, but we can’t find your earlier video right now. Please tap “Replace video” to choose it again, or contact the organizer for help. We look forward to receiving your performance!',source_duration_limit:'Video is over 2 minutes. Please trim it under 2 minutes or use a video link.',source_privacy_or_uid:'We’re sorry, but we cannot confirm that this video can be played securely yet. Please contact the organizer so we can help you check your recording.',video_invalid:'Thank you for sending your video! We cannot confirm that it meets the entry requirements yet. Please contact the organizer so we can help you check your video and complete your registration.',terminal:'Thank you for taking part! This video cannot be used as an entry yet. Please contact the organizer; we’ll be happy to help you complete your registration.'},
+ zh:{ready:'影片上傳成功！已通過系統驗證，可繼續報名。',processing:'影片已收到，正在確認片長與播放，請稍候。',checkPending:'檔案已收到，暫時無法確認影片狀態，系統會自動重查，請勿重傳。',preview:'預覽影片（選用）',previewHint:'可選用預覽，不預覽也能繼續報名。',preview_unavailable:'暫時無法預覽，已驗證的影片仍可繼續報名。',too_short:'謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！',not_found:'很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！',source_duration_limit:'影片超過 2 分鐘上限。請先剪短至 2 分鐘內，或改用影片連結。',source_privacy_or_uid:'很抱歉，我們暫時無法確認這支影片能否安全播放。歡迎聯絡主辦方，我們會協助您確認影片。',video_invalid:'謝謝您提供影片！我們暫時無法確認這支影片是否符合參賽規格。歡迎聯絡主辦方，讓我們協助您確認影片並完成報名。',terminal:'謝謝您的參與！這支影片暫時還不能作為參賽作品。歡迎聯絡主辦方，我們很樂意協助您完成報名。'},
+ ne:{ready:'भिडियो सफलतापूर्वक अपलोड भयो। दर्ता जारी राख्न सक्नुहुन्छ।',processing:'भिडियो प्राप्त भयो, अवधि जाँच हुँदैछ…',checkPending:'फाइल प्राप्त भयो। स्थिति फेरि जाँच हुँदैछ, दोहोर्‍याएर अपलोड नगर्नुहोस्।',preview:'भिडियो हेर्नुहोस् (ऐच्छिक)',previewHint:'भिडियो नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।',preview_unavailable:'अहिले भिडियो हेर्न सकिएन, तर प्रमाणित भिडियो तयार छ।',too_short:'आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!',not_found:'माफ गर्नुहोस्, तपाईंको पहिलेको भिडियो अहिले भेटिएन। कृपया “भिडियो बदल्नुहोस्” थिचेर फेरि छान्नुहोस् वा सहयोगका लागि आयोजकलाई सम्पर्क गर्नुहोस्। तपाईंको प्रस्तुति प्राप्त गर्न हामी उत्सुक छौँ!',source_duration_limit:'भिडियो २ मिनेटभन्दा लामो छ। कृपया २ मिनेटभित्र काट्नुहोस् वा भिडियो लिङ्क प्रयोग गर्नुहोस्।',source_privacy_or_uid:'माफ गर्नुहोस्, यो भिडियो सुरक्षित रूपमा चलाउन मिल्छ कि मिल्दैन भन्ने पुष्टि भएको छैन। भिडियो जाँच गर्न सहयोगका लागि कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',video_invalid:'भिडियो पठाउनुभएकोमा धन्यवाद! यो भिडियो प्रतियोगिताका नियमअनुसार छ कि छैन भन्ने पुष्टि गर्न सकेका छैनौँ। भिडियो जाँच र दर्ता पूरा गर्न कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',terminal:'सहभागी हुनुभएकोमा धन्यवाद! यो भिडियो अहिले प्रतियोगितामा प्रयोग गर्न मिल्दैन। दर्ता पूरा गर्न सहयोग चाहिए कृपया आयोजकलाई सम्पर्क गर्नुहोस्।'}
 };
 const MANAGE={
  en:{remove:'Delete video',replace:'Replace video',deleteConfirm:'Delete this video permanently? Your other registration information will be kept.',replaceConfirm:'Delete this video and select a new one? Your other registration information will be kept.',deleted:'Video deleted. Choose another video to upload.',delete_pending:'Deletion is not yet confirmed. Your other form details are safe, but this slot is paused until deleted—tap “Delete video” again (do NOT upload a duplicate), or contact the organizer.',delete_reconciliation_required:'The organizer must resolve this incomplete upload before it can be removed. Your other form details are safe.',deleteBusy:'Deleting video…',restored:'An earlier upload was found. Check its status, preview it when ready, or delete it to start again.',restoredWaiting:'Checking your previous upload. The transfer is not yet confirmed.',restoreFailed:'Could not load previous uploads. Your form details are safe—tap “Reload my videos” before uploading.',reloadDraft:'Reload my videos',recovering:'Checking for an earlier upload…',unknownStart:'The upload could not be confirmed. Your form details are safe—tap “Reload my videos” to check before continuing.'},
@@ -26,9 +26,9 @@ const MANAGE={
  ne:{remove:'भिडियो मेटाउनुहोस्',replace:'भिडियो बदल्नुहोस्',deleteConfirm:'यो भिडियो स्थायी रूपमा मेटाउने? अरू दर्ता विवरण सुरक्षित रहनेछ।',replaceConfirm:'पुरानो भिडियो मेटाएर नयाँ छान्ने? अरू विवरण सुरक्षित रहनेछ।',deleted:'भिडियो मेटियो। अर्को भिडियो छान्नुहोस्।',delete_pending:'मेटाइएको पुष्टि भएन। अरू विवरण सुरक्षित छन्, तर यो स्लट अहिले रोकिएको छ—दोहोर्‍याएर अपलोड नगरी फेरि “भिडियो मेटाउनुहोस्” थिच्नुहोस् वा आयोजकलाई सम्पर्क गर्नुहोस्।',delete_reconciliation_required:'यो अधुरो अपलोड हटाउन आयोजकको सहयोग आवश्यक छ। अरू विवरण सुरक्षित छन्।',deleteBusy:'भिडियो मेटाउँदै…',restored:'पहिलेको अपलोड भेटियो। स्थिति जाँच गर्नुहोस् वा मेटाएर फेरि अपलोड गर्नुहोस्।',restoredWaiting:'पहिलेको अपलोड जाँच हुँदैछ। फाइल प्राप्त भएको पुष्टि भएको छैन।',restoreFailed:'पहिलेका भिडियो लोड भएनन्। अरू विवरण सुरक्षित छन्—पहिले फेरि लोड गर्नुहोस्।',reloadDraft:'मेरा भिडियो फेरि लोड गर्नुहोस्',recovering:'पहिलेको अपलोड जाँच हुँदैछ…',unknownStart:'अपलोड पुष्टि भएन। अरू विवरण सुरक्षित छन्—अगाडि बढ्नुअघि “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।'}
 };
 const FILE_HELP={
- zh:{size:'這支影片超過1 GB，尚未上傳。請直接點選「重新選擇影片」，挑選較小的影片，或改用影片連結。您已填寫的報名資料會保留。',format:'很抱歉，這支影片的格式目前無法使用。請直接重新選擇其他影片，或改用影片連結，不必重新填寫報名資料。',empty:'這支影片沒有可讀取的內容。請重新選擇影片，您的報名資料會保留。',shortNotice:(s)=>`影片約 ${s} 秒。作品規定 60–90 秒。請點「2. 開始上傳」，完成後還要確認送出。`,tooShort:(s)=>`偵測到這支影片約 ${s} 秒（少於建議的 60–90 秒，仍可直接上傳報名）。`,tooLong:(c)=>`偵測到這支影片約 ${c}，超過 10 分鐘上限，尚未上傳（未消耗流量）。請先在手機剪短至 10 分鐘內，或改貼公開／不公開的 YouTube、Google Drive 連結。`,trimNotice:(c)=>`影片約 ${c}。作品規定 60–90 秒。請點「2. 開始上傳」，完成後還要確認送出。`,pickAgain:'＋ 重新選擇影片'},
- en:{size:'This video is larger than 1 GB and has not been uploaded. Please choose a smaller video or use a video link instead. Your registration details will be kept.',format:'Sorry, this video format is not supported. Please choose another video or use a video link instead. No need to fill in your registration again.',empty:'This video file is empty. Please choose another video. Your registration details will be kept.',shortNotice:(s)=>`Video length ~${s}s. Contest rule 60–90 seconds. Tap “2. Upload your video”, then confirm your entry.`,tooShort:(s)=>`Detected ~${s}s (shorter than the recommended 60–90s—you can still upload and submit directly).`,tooLong:(c)=>`Detected ~${c} — exceeds the 10-minute limit. Nothing was uploaded. Please trim on your phone under 10 minutes, or paste an open-access YouTube / Google Drive link.`,trimNotice:(c)=>`Video length ~${c}. Contest rule 60–90 seconds. Tap “2. Upload your video”, then confirm your entry.`,pickAgain:'＋ Choose another video'},
- ne:{size:'यो भिडियो 1 GB भन्दा ठूलो छ र अपलोड भएको छैन। कृपया सानो भिडियो छान्नुहोस् वा भिडियो लिंक प्रयोग गर्नुहोस्। तपाईंले भरेको दर्ता विवरण सुरक्षित रहनेछ।',format:'माफ गर्नुहोस्, यो भिडियोको ढाँचा अहिले प्रयोग गर्न मिल्दैन। कृपया अर्को भिडियो वा भिडियो लिंक छान्नुहोस्। फेरि दर्ता विवरण भर्नु पर्दैन।',empty:'यो भिडियो फाइल खाली छ। कृपया अर्को भिडियो छान्नुहोस्। तपाईंको दर्ता विवरण सुरक्षित रहनेछ।',shortNotice:(s)=>`भिडियो करिब ${s} सेकेन्ड। नियम ६०–९० सेकेन्ड। अपलोडपछि आवेदन पेश गर्नुहोस्।`,tooShort:(s)=>`यो भिडियो लगभग ${s} सेकेन्डको छ (सिफारिस ६०–९० सेकेन्डभन्दा छोटो भए पनि सिधै अपलोड गर्न मिल्छ)।`,tooLong:(c)=>`यो भिडियो लगभग ${c} को छ (१० मिनेटभन्दा लामो), अपलोड गरिएन। कृपया १० मिनेटभित्र काट्नुहोस् वा खुला YouTube / Google Drive लिंक राख्नुहोस्।`,trimNotice:(c)=>`भिडियो करिब ${c}। नियम ६०–९० सेकेन्ड। अपलोडपछि आवेदन पेश गर्नुहोस्।`,pickAgain:'＋ अर्को भिडियो छान्नुहोस्'}
+ zh:{size:'影片超過1 GB，尚未上傳。請重選較小影片或改用連結。',format:'不支援此影片格式，請重選其他影片或改用連結。',empty:'影片無法讀取，請重新選擇。',shortNotice:(s)=>`影片約 ${s} 秒（作品規定 60–90 秒），請點「2. 開始上傳」。`,tooShort:(s)=>`影片約 ${s} 秒（建議 60–90 秒，仍可直接上傳）。`,tooLong:(c)=>`影片約 ${c}，超過 2 分鐘上限，尚未上傳。請剪短至 2 分鐘內，或改用影片連結。`,trimNotice:(c)=>`影片約 ${c}（作品規定 60–90 秒），請點「2. 開始上傳」。`,pickAgain:'＋ 重新選擇影片'},
+ en:{size:'Video is over 1 GB and not uploaded. Pick a smaller file or use a link.',format:'Unsupported video format. Pick another file or use a link.',empty:'Empty video file. Please pick another video.',shortNotice:(s)=>`Length ~${s}s (rule: 60–90s). Tap “2. Upload your video”.`,tooShort:(s)=>`Length ~${s}s (recommended 60–90s; you can still upload).`,tooLong:(c)=>`Length ~${c} exceeds the 2-minute limit (not uploaded). Trim under 2 minutes or use a video link.`,trimNotice:(c)=>`Length ~${c} (rule: 60–90s). Tap “2. Upload your video”.`,pickAgain:'＋ Choose another video'},
+ ne:{size:'भिडियो 1 GB भन्दा ठूलो छ, अपलोड गरिएन। सानो फाइल छान्नुहोस् वा लिङ्क प्रयोग गर्नुहोस्।',format:'यो भिडियो ढाँचा समर्थित छैन। अर्को भिडियो वा लिङ्क छान्नुहोस्।',empty:'भिडियो फाइल खाली छ। अर्को भिडियो छान्नुहोस्।',shortNotice:(s)=>`भिडियो करिब ${s} सेकेन्ड (नियम ६०–९० सेकेन्ड)। अपलोड थिच्नुहोस्।`,tooShort:(s)=>`भिडियो लगभग ${s} सेकेन्ड (सिधै अपलोड गर्न मिल्छ)।`,tooLong:(c)=>`भिडियो लगभग ${c} को छ (२ मिनेटभन्दा लामो), अपलोड गरिएन। २ मिनेटभित्र काट्नुहोस् वा लिङ्क राख्नुहोस्।`,trimNotice:(c)=>`भिडियो करिब ${c} (नियम ६०–९० सेकेन्ड)। अपलोड थिच्नुहोस्।`,pickAgain:'＋ अर्को भिडियो छान्नुहोस्'}
 };
 const terminalChecks=new Set(['too_short','source_duration_limit','source_privacy_or_uid','video_invalid','not_found','provider_reconciliation_required','delete_pending']);
 const supported=new Set('mp4 m4v mov qt mkv avi flv ts mts m2ts mpg mpeg vob mxf lxf gxf 3gp webm'.split(' '));
@@ -103,9 +103,9 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
    const totalSec=Math.round(c.duration);
    trimGuide.textContent={
-    zh:'拖曳下方滑桿移動「90 秒保留框」（前後灰色部分會自動裁掉），選好後按「確認保留 90 秒」即可。',
-    en:'Drag the slider to move the 90-second highlight frame (gray head & tail will be trimmed), then tap Confirm.',
-    ne:'९० सेकेन्डको फ्रेम सार्न तलको स्लाइडर तान्नुहोस् (अगाडि र पछाडिको खैरो भाग काटिनेछ), अनि पुष्टि थिच्नुहोस्।'
+    zh:'拖曳滑桿選出 90 秒片段，再按確認。',
+    en:'Drag the slider to pick 90 seconds, then tap Confirm.',
+    ne:'९० सेकेन्ड छान्न स्लाइडर तान्नुहोस्, अनि पुष्टि थिच्नुहोस्।'
    }[lang];
    trimSummary.textContent={
     zh:`原片總長 ${totalSec} 秒（${formatClock(totalSec)}）｜將保留 ${formatClock(start)} ～ ${formatClock(start+90)}（90 秒）`,
@@ -129,7 +129,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   trimMinus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)-10));updateTrimSummary()});
   trimPlus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)+10));updateTrimSummary()});
   function draw(){
-   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');linkFallback.hidden=!!c.intent||(!['capacity_limit','usage_unavailable'].includes(c.failure)&&!['tooLong','size'].includes(c.fileProblem));manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden&&linkFallback.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;linkFallback.disabled=working||recovering;reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct;fileText.textContent=t.fileStep;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;
+   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');linkFallback.hidden=!!c.intent||(!['capacity_limit','usage_unavailable'].includes(c.failure)&&!['tooLong','size'].includes(c.fileProblem));manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden&&linkFallback.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;linkFallback.disabled=working||recovering;reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct||version===2;fileText.textContent=t.fileStep;fileText.hidden=true;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;fallback.hidden=true;
    const fileLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en',fileHelp=FILE_HELP[fileLang];
    const rawHelp=version===2&&c.fileProblem?fileHelp[c.fileProblem]:null;
    const formattedHelp=typeof rawHelp==='function'?(c.fileProblem==='tooShort'?rawHelp(c.localSeconds):rawHelp(formatClock(c.localSeconds))):rawHelp;
@@ -137,27 +137,18 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const explanation=formattedHelp||(c.failure!=='preview_unavailable'&&Object.hasOwn(t,c.failure)?t[c.failure]:null)||trimPreHint;
    status.textContent=recovering?t.recovering:recoverFailed?t.restoreFailed:(explanation||t[c.state]||t.idle);
    status.dataset.state=c.state;
+   status.hidden=c.state==='idle'&&!explanation&&!recovering&&!recoverFailed;
    const showDuration=c.state==='ready'&&Number.isFinite(c.duration)&&c.duration>0;
    durationMeta.hidden=!showDuration;
    if(showDuration){const sec=Math.round(c.duration);const base={zh:`已確認影片長度：${sec} 秒（${formatClock(sec)}）`,en:`Verified length: ${sec}s (${formatClock(sec)})`,ne:`प्रमाणित अवधि: ${sec} सेकेन्ड (${formatClock(sec)})`}[fileLang];durationMeta.textContent=base}
-   const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';supportText.textContent={zh:'若問題持續發生，歡迎來電或寫信給我們，我們很樂意協助您。',en:'If the problem continues, please call or email us. We are happy to help.',ne:'समस्या समाधान नभए कृपया फोन गर्नुहोस् वा इमेल पठाउनुहोस्। हामी सहयोग गर्न खुसी हुनेछौँ।'}[helpLang];support.hidden=false;
-   const stepGuide=c.direct?{
-    zh:['📱 手機直接上傳 3 步驟（推薦首選）',['① 點綠色大按鈕「＋ 選擇我的影片」','② 點「2. 開始上傳」，螢幕保持亮著','③ 等伺服器確認完成，再按最底「確認送出報名」']],
-    en:['📱 Easy 3-step phone upload (primary)',['① Tap “＋ Choose my video”','② Tap “2. Upload your video” and keep screen on','③ Wait for server check, then submit the form at the bottom']],
-    ne:['📱 फोनबाट सिधै अपलोड ३ चरण (मुख्य)',['① “＋ मेरो भिडियो छान्नुहोस्” थिच्नुहोस्','② “२. भिडियो अपलोड गर्नुहोस्” थिचेर स्क्रिन खुला राख्नुहोस्','③ सर्भर पुष्टिपछि अन्त्यमा फारम पठाउनुहोस्']]
-   }[helpLang]:{
-    zh:['🔗 備用：貼上外部影片網址 3 步驟',['① 複製公開或不公開的 YouTube／雲端分享連結','② 點「📋 一鍵貼上剛複製的影片網址」','③ 點「確認使用此影片連結」再按下一步']],
-    en:['🔗 Backup: external video link (3 steps)',['① Copy a Public or Unlisted YouTube / Drive link','② Tap “📋 Tap to paste copied video link”','③ Tap “Confirm this video link”, then tap Next']],
-    ne:['🔗 वैकल्पिक: बाह्य भिडियो लिङ्क (३ चरण)',['① खुला (Public वा Unlisted) YouTube / Drive लिङ्क कपी गर्नुहोस्','② “📋 कपी गरेको भिडियो लिङ्क पेस्ट गर्नुहोस्” थिच्नुहोस्','③ “यो भिडियो लिङ्क पुष्टि गर्नुहोस्” थिचेर अगाडि बढ्नुहोस्']]
-   }[helpLang];
-   const stepTitle=el('strong',stepGuide[0],'stream-senior-steps-title');
-   const stepList=el('ol',null,'stream-senior-steps-list');
-   for(const s of stepGuide[1])stepList.append(el('li',s));
-   seniorSteps.replaceChildren(stepTitle,stepList);
+   const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
+   supportText.textContent={zh:'需要協助？',en:'Need help?',ne:'सहयोग चाहिन्छ?'}[helpLang];
+   support.hidden=!(recoverFailed||c.fileProblem||c.failure||['error','invalid','terminal','delete_pending','startBlocked','unknownStart'].includes(c.state));
+   seniorSteps.hidden=true;
    const limitCopy={
-    zh:{wL:'作品時長',wV:'60–90 秒',rL:'單檔上傳上限',rV:'最多 1 GB'},
-    en:{wL:'Video length',wV:'60–90 sec',rL:'Upload limit',rV:'Up to 1 GB'},
-    ne:{wL:'अवधि',wV:'६०–९० सेकेन्ड',rL:'अपलोड सीमा',rV:'1 GB सम्म'}
+    zh:{wL:'作品時長',wV:'60–90 秒',rL:'檔案上限',rV:'1 GB'},
+    en:{wL:'Length',wV:'60–90 sec',rL:'Max file',rV:'1 GB'},
+    ne:{wL:'अवधि',wV:'६०–९० सेकेन्ड',rL:'सीमा',rV:'1 GB'}
    }[helpLang];
    limitWork.replaceChildren(el('small',limitCopy.wL),el('strong',limitCopy.wV));
    limitRaw.replaceChildren(el('small',limitCopy.rL),el('strong',limitCopy.rV));
@@ -173,60 +164,60 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    });
    const nextCopy={
     zh:{
-     pick:'下一步：點下方「＋ 選擇我的影片」從手機相簿挑選。',
-     upload:'下一步：影片已選好，請點「2. 開始上傳」（尚未上傳）。',
-     sending:'上傳中：請保持螢幕亮著，不要關閉網頁。',
-     error:'網路暫時中斷，進度已保留！請點「繼續上傳」從中斷處接著傳，不用重選檔案。',
-     processing:'已傳完 100%！伺服器正在確認影片長度與畫面，請稍候勿重傳。',
-     trim:'下一步：滑動選出 90 秒片段，再點「確認保留 90 秒」。',
-     ready:'✅ 影片已確認完成！提醒：尚未完成報名，請按下方「下一步」並於最後按「確認送出報名」。',
-     delete_pending:'下一步：此欄目前暫停（其他資料已保留）。請再按「刪除影片」，不要重複上傳。',
-     deleteBusy:'正在刪除影片，請稍候…',
-     unknownStart:'下一步：先點「重新載入我的影片」確認狀態，不要重複上傳。',
-     checkPending:'下一步：已收到檔案，可等自動重查或點「查詢影片狀態」（勿重傳）。',
-     deleted:'下一步：已刪除完成，可重新選擇影片。',
-     terminal:'下一步：這支影片無法使用，請點「更換影片」或聯絡專人。'
+     pick:'點下方「＋ 選擇我的影片」即可上傳。',
+     upload:'影片已選好，請點「2. 開始上傳」。',
+     sending:'上傳中，請保持畫面開啟。',
+     error:'連線中斷，請點「繼續上傳」接續。',
+     processing:'上傳完成，系統確認中，請稍候。',
+     trim:'滑動選出 90 秒片段，按「確認保留 90 秒」。',
+     ready:'✅ 影片已確認！請按「下一步」並於最後送出報名。',
+     delete_pending:'此欄暫停中，請再按「刪除影片」。',
+     deleteBusy:'正在刪除影片…',
+     unknownStart:'請先點「重新載入我的影片」確認狀態。',
+     checkPending:'檔案已收到，可稍候或點「查詢影片狀態」。',
+     deleted:'已刪除，可重新選片。',
+     terminal:'此影片無法使用，請點「更換影片」。'
     },
     en:{
-     pick:'Next: tap “＋ Choose my video” below.',
-     upload:'Next: file selected—tap “2. Upload your video” (not uploaded yet).',
-     sending:'Uploading: keep your screen awake and this page open.',
-     error:'Connection paused—your progress is saved! Tap “Resume upload” to continue without picking the file again.',
-     processing:'Upload 100% done! Server is checking your video—please wait, do not re-upload.',
-     trim:'Next: slide to select 90 seconds, then tap Confirm.',
-     ready:'✅ Video verified! Reminder: application is NOT submitted yet—tap Next and confirm submit at the end.',
-     delete_pending:'Next: this slot is paused (form data is safe). Tap “Delete video” again—do not re-upload.',
-     deleteBusy:'Deleting video, please wait…',
-     unknownStart:'Next: tap “Reload my videos” to check status before uploading again.',
-     checkPending:'Next: wait for auto-check or tap “Check video status” (do not re-upload).',
-     deleted:'Next: deleted. You may pick a new video.',
-     terminal:'Next: this video cannot be used—tap “Replace video” or contact support.'
+     pick:'Tap “＋ Choose my video” below.',
+     upload:'File ready — tap “2. Upload your video”.',
+     sending:'Uploading — keep this page open.',
+     error:'Paused — tap “Resume upload” to continue.',
+     processing:'Uploaded — verifying video, please wait.',
+     trim:'Select 90 seconds, then tap Confirm.',
+     ready:'✅ Video ready! Tap Next and submit at the end.',
+     delete_pending:'Slot paused — tap “Delete video” again.',
+     deleteBusy:'Deleting video…',
+     unknownStart:'Tap “Reload my videos” to check status.',
+     checkPending:'File received — wait or tap “Check video status”.',
+     deleted:'Deleted — pick a new video.',
+     terminal:'Video unusable — tap “Replace video”.'
     },
     ne:{
-     pick:'अर्को कदम: तल “＋ मेरो भिडियो छान्नुहोस्” थिच्नुहोस्।',
-     upload:'अर्को कदम: फाइल छानियो—अब “२. भिडियो अपलोड गर्नुहोस्” थिच्नुहोस्।',
-     sending:'अपलोड हुँदैछ: स्क्रिन खुला राख्नुहोस्।',
-     error:'नेटवर्क रोकियो, प्रगति सुरक्षित छ! फाइल फेरि नछानी “अपलोड जारी राख्नुहोस्” थिच्नुहोस्।',
-     processing:'अपलोड १००% भयो! सर्भरले भिडियो जाँच गर्दैछ, फेरि अपलोड नगर्नुहोस्।',
-     trim:'अर्को कदम: ९० सेकेन्ड छानेर पुष्टि थिच्नुहोस्।',
-     ready:'✅ भिडियो पुष्टि भयो! अझै दर्ता पूरा भएको छैन—तल “अर्को” थिचेर अन्त्यमा फारम पठाउनुहोस्।',
-     delete_pending:'अर्को कदम: यो स्लट रोकिएको छ (अरू विवरण सुरक्षित छन्)। फेरि “भिडियो मेटाउनुहोस्” थिच्नुहोस्।',
-     deleteBusy:'भिडियो मेटाउँदै, कृपया पर्खनुहोस्…',
-     unknownStart:'अर्को कदम: पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।',
-     checkPending:'अर्को कदम: स्थिति जाँच गर्नुहोस् वा केहीबेर पर्खनुहोस्।',
-     deleted:'अर्को कदम: मेटाइयो, नयाँ भिडियो छान्न सक्नुहुन्छ।',
-     terminal:'अर्को कदम: “भिडियो बदल्नुहोस्” थिच्नुहोस् वा सहयोग लिनुहोस्।'
+     pick:'तल “＋ मेरो भिडियो छान्नुहोस्” थिच्नुहोस्।',
+     upload:'फाइल छानियो — “२. भिडियो अपलोड गर्नुहोस्” थिच्नुहोस्।',
+     sending:'अपलोड हुँदैछ — यो पृष्ठ खुला राख्नुहोस्।',
+     error:'रोकियो — “अपलोड जारी राख्नुहोस्” थिच्नुहोस्।',
+     processing:'अपलोड भयो — जाँच हुँदैछ, कृपया पर्खनुहोस्।',
+     trim:'९० सेकेन्ड छानेर पुष्टि थिच्नुहोस्।',
+     ready:'✅ भिडियो पुष्टि भयो! तल “अर्को” थिचेर फारम पठाउनुहोस्।',
+     delete_pending:'स्लट रोकियो — फेरि “भिडियो मेटाउनुहोस्” थिच्नुहोस्।',
+     deleteBusy:'भिडियो मेटाउँदै…',
+     unknownStart:'पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।',
+     checkPending:'फाइल प्राप्त भयो — स्थिति जाँच गर्नुहोस्।',
+     deleted:'मेटाइयो — नयाँ भिडियो छान्नुहोस्।',
+     terminal:'“भिडियो बदल्नुहोस्” थिच्नुहोस्।'
     }
    }[helpLang];
    const nextKey=recovering||recoverFailed?'unknownStart':c.state==='error'?'error':c.state==='delete_pending'?'delete_pending':c.state==='deleteBusy'?'deleteBusy':c.state==='deleted'?'deleted':c.state==='terminal'?'terminal':c.state==='ready'?'ready':c.state==='trim'?'trim':c.state==='sending'?'sending':c.state==='processing'||c.state==='restoredWaiting'?'processing':c.state==='checkPending'?'checkPending':c.state==='unknownStart'?'unknownStart':c.selected&&!c.transferred&&!c.intent?'upload':'pick';
    nextStep.textContent=nextCopy[nextKey]||nextCopy.pick;
    nextStep.dataset.tone=['error','delete_pending','terminal','unknownStart'].includes(nextKey)?'warn':nextKey==='ready'?'ok':'info';
    pasteUrlBtn.hidden=c.direct;
-   pasteUrlBtn.textContent={zh:'📋 一鍵貼上剛複製的影片網址',en:'📋 Tap to paste copied video link',ne:'📋 कपी गरेको भिडियो लिङ्क एकै ट्यापमा पेस्ट गर्नुहोस्'}[helpLang];
-   uploadHint.hidden=c.state!=='sending';uploadHint.textContent={zh:'⚠️ 上傳中請保持手機螢幕亮著，不要關閉網頁或鎖螢幕，達到 100% 後請等待系統確認，再送出報名。',en:'⚠️ Please keep your screen awake and this page open until upload reaches 100%.',ne:'⚠️ अपलोड १००% पूरा नभएसम्म कृपया स्क्रिन खुला राख्नुहोस् र यो पृष्ठ नबन्द गर्नुहोस्।'}[helpLang];
-   if(c.state==='trim')reviewHint.textContent={zh:'可選擇預覽原始影片；仍須在下方選擇並確認裁剪片段。',en:'Previewing the original is optional. You must still select and confirm the excerpt below.',ne:'मूल भिडियो हेर्नु ऐच्छिक हो। तलको अंश छानेर पुष्टि गर्नुपर्छ।'}[helpLang];
+   pasteUrlBtn.textContent={zh:'📋 貼上影片網址',en:'📋 Paste video link',ne:'📋 भिडियो लिङ्क पेस्ट गर्नुहोस्'}[helpLang];
+   uploadHint.hidden=true;
+   if(c.state==='trim')reviewHint.textContent={zh:'預覽為選用；請在下方選出 90 秒並確認。',en:'Preview is optional. Select 90 seconds below and confirm.',ne:'हेर्नु ऐच्छिक हो। तल ९० सेकेन्ड छानेर पुष्टि गर्नुहोस्।'}[helpLang];
    if(c.failure==='preview_unavailable')reviewHint.textContent=t.preview_unavailable;
-   else if(c.previewLoaded&&!frame.hidden&&c.state==='ready')reviewHint.textContent={zh:'影片可能需要一些時間載入；不預覽也可以繼續報名。',en:'The video may take a moment to load. You can continue registration without previewing.',ne:'भिडियो खुल्न केही समय लाग्न सक्छ। भिडियो नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।'}[helpLang];
+   else if(c.previewLoaded&&!frame.hidden&&c.state==='ready')reviewHint.textContent={zh:'不預覽也能繼續報名。',en:'You can continue without previewing.',ne:'नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।'}[helpLang];
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
@@ -235,7 +226,8 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(version===2&&c.fileProblem)pickButton.textContent=fileHelp.pickAgain;
    pickButton.disabled=file.disabled;fileLabel.hidden=version===2&&(recovering||recoverFailed||!!c.intent||c.attempted);
    const selectedLabel=c.selected?(local.startsWith('zh')?`${c.selected.name}（${formatSize(c.selected.size)}）`:`${c.selected.name} (${formatSize(c.selected.size)})`):'';
-   pickedName.textContent=selectedLabel||c.rejectedName||(local.startsWith('zh')?'點上方按鈕，從手機或電腦選取影片':local==='ne'?'फोन वा कम्प्युटरबाट भिडियो छान्नुहोस्':'Tap above to choose a video from your phone or computer');
+   pickedName.textContent=selectedLabel||c.rejectedName||'';
+   pickedName.hidden=!pickedName.textContent;
    // intent is bound to the originally selected file
    send.hidden=version===2&&(recovering||recoverFailed||!c.selected||c.transferred||(c.intent&&!c.intent.uploadURL)||['unknownStart','delete_pending','deleteBusy','terminal'].includes(c.state));
    send.disabled=working||recovering||recoverFailed||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);

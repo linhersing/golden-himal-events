@@ -54,7 +54,8 @@ body[data-page=member] #application-form .stream-file-label .stream-pick-button{
 .stream-trim-track{height:auto;min-height:2.6em}
 .stream-trim-window{white-space:normal;text-align:center;line-height:1.15;padding:2px 4px;font-size:.8rem}
 @media(max-width:600px){
- .stream-limit-grid{grid-template-columns:minmax(0,1fr)}
+ .stream-limit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .stream-limit-item{padding:7px 9px}
  .stream-stage-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .stream-stage-item{font-size:.85rem;padding:8px 6px}
 }
