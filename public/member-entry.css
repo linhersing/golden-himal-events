@@ -672,3 +672,33 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
  min-height:38px;
  font-size:.88rem;
 }
+/* 2026-12-24: Keep 3-tab step bar on a single clean row on mobile and compact bottom contact during form entry */
+body[data-page="member"] #application-form .entry-steps{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact{
+ padding:12px 14px;
+ margin-top:16px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-copy,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-contest-phone,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact a[href^="tel:+9779825499996"],
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact small{
+ display:none!important;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-details{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-details > a{
+ flex:1 1 200px;
+ padding:10px 12px;
+ min-height:44px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-phone{
+ font-size:.9rem;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-action{
+ font-size:.78rem;
+}
