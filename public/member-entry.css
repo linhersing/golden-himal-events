@@ -523,7 +523,30 @@ body[data-page="member"] #application-form .mobile-review dd{
  white-space:pre-wrap;
 }
 
-/* Distinct subtle step background tints so each page feels like clear forward progress */
+/* Distinct subtle step background tints + faint Muse (摩西計畫) architectural watermarks for a calm, refined form feel */
+#application-form .entry-stage{
+ position:relative;
+ isolation:isolate;
+}
+#application-form .entry-stage > *{
+ position:relative;
+ z-index:1;
+}
+#application-form .entry-stage::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ border-radius:inherit;
+ background-size:cover;
+ background-position:center top;
+ background-repeat:no-repeat;
+ opacity:.13;
+ filter:saturate(.75) brightness(1.06);
+ -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.22) 100%);
+ mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.22) 100%);
+}
 #application-form .entry-stage[data-entry-stage="0"]{
  background:linear-gradient(180deg,#fffcf6 0%,#fdf8ee 100%);
  border:1px solid #eadcc5;
@@ -531,9 +554,15 @@ body[data-page="member"] #application-form .mobile-review dd{
  border-radius:14px;
  padding:16px 14px;
 }
+#application-form .entry-stage[data-entry-stage="0"]::before{
+ background-image:url("./images/approved-peace-tower-20261114.jpg");
+}
 #application-form[data-part="region"] .entry-stage[data-entry-stage="0"]{
  background:linear-gradient(180deg,#f9f7f1 0%,#f3efe4 100%);
  border-top-color:#6d6347;
+}
+#application-form[data-part="region"] .entry-stage[data-entry-stage="0"]::before{
+ background-image:url("./images/gh-gallery-fountain-day-ai.webp");
 }
 #application-form .entry-stage[data-entry-stage="1"]{
  background:linear-gradient(180deg,#f7faf8 0%,#f0f6f2 100%);
@@ -542,6 +571,9 @@ body[data-page="member"] #application-form .mobile-review dd{
  border-radius:14px;
  padding:16px 14px;
 }
+#application-form .entry-stage[data-entry-stage="1"]::before{
+ background-image:url("./images/approved-grand-hall-20261114.jpg");
+}
 #application-form .entry-stage[data-entry-stage="2"]{
  background:linear-gradient(180deg,#fdfaf2 0%,#f7f1e2 100%);
  border:1px solid #e4d4b4;
@@ -549,8 +581,17 @@ body[data-page="member"] #application-form .mobile-review dd{
  border-radius:14px;
  padding:16px 14px;
 }
+#application-form .entry-stage[data-entry-stage="2"]::before{
+ background-image:url("./images/approved-peace-tower-20261114.jpg");
+}
+#application-form .entry-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#application-form .entry-stage select,
+#application-form .entry-stage textarea{
+ background-color:rgba(255,255,255,.93);
+}
 @media(max-width:650px){
  #application-form .entry-stage{padding:12px 10px;border-radius:10px}
+ #application-form .entry-stage::before{opacity:.11}
 }
 
 /* 2026-12-24: Focused distraction-free registration mode while actively filling out the form */
