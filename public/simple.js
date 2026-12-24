@@ -1562,11 +1562,49 @@ function staffSong(container,work,index,length){
  container.append(node('p',index+' / '+length,'minor'),fields);
  const url=safeLink(work.demo_url);
  if(url){
-  const link=node('a',sw('觀看影片 ↗'),'btn btn-soft organizer-record-watch');
-  link.href=url;link.target='_blank';link.rel='noopener noreferrer';container.append(link);
   const staffLang=document.documentElement.lang.split('-')[0];
+  const stage=node('div',undefined,'staff-video-stage');
+  const frameWrap=node('div',undefined,'staff-video-frame-wrap');
+  const mountFrame=(src,sandbox)=>{
+   const frame=document.createElement('iframe');
+   frame.className='staff-video-frame';
+   frame.src=src;
+   frame.loading='lazy';
+   frame.allow='encrypted-media; picture-in-picture; fullscreen';
+   frame.allowFullscreen=true;
+   frame.referrerPolicy=sandbox?'no-referrer':'origin';
+   if(sandbox)frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+   frame.title=(work.song_title||'Demo '+index)+' video';
+   frameWrap.replaceChildren(frame);
+   stage.hidden=false;
+  };
+  stage.hidden=true;
+  stage.append(frameWrap);
+  const toolbar=node('div',undefined,'staff-video-toolbar');
+  const fsBtn=node('button',{zh:'⛶ 全螢幕觀看',en:'⛶ Fullscreen',ne:'⛶ पूर्ण स्क्रिन'}[staffLang]||'⛶ Fullscreen','btn btn-primary staff-video-fs');
+  fsBtn.type='button';
+  fsBtn.onclick=()=>{
+   const target=frameWrap.querySelector('iframe')||frameWrap;
+   (target.requestFullscreen||target.webkitRequestFullscreen||frameWrap.requestFullscreen)?.call(target);
+  };
+  const link=node('a',sw('觀看影片 ↗'),'btn btn-soft organizer-record-watch');
+  link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  toolbar.append(fsBtn,link);
+  stage.append(toolbar);
+  container.append(stage);
+  const parsed=new URL(link.href,location.origin);
+  if(parsed.origin===location.origin&&parsed.pathname==='/api/e2e/stream-playback-test'){
+   parsed.searchParams.set('embed','1');
+   mountFrame(parsed.pathname+parsed.search,false);
+  }else{
+   import('./video-platforms.js?v=20261224a').then(({videoPreview})=>{
+    const spec=videoPreview(link.href);
+    if(spec?.src){mountFrame(spec.src,true);}
+    else{stage.hidden=false;frameWrap.hidden=true;fsBtn.hidden=true;}
+   }).catch(()=>{stage.hidden=false;frameWrap.hidden=true;fsBtn.hidden=true;});
+  }
   const check={zh:'核准前請確認畫面、聲音及歌曲相符。',en:'Before approval, check the picture, sound and song.',ne:'स्वीकृत गर्नुअघि दृश्य, आवाज र गीत जाँच्नुहोस्।'};
-  container.append(node('p',new URL(link.href).hostname+' · '+(check[staffLang]||check.en),'minor'));
+  container.append(node('p',parsed.hostname+' · '+(check[staffLang]||check.en),'minor'));
  }
 }
 let staffScope=0,staffRoute=null;
