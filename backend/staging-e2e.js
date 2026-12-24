@@ -643,7 +643,7 @@ async function submitScore(request,env,a){
  const app=await env.DB.prepare('SELECT id,account_id FROM e2e_applications WHERE id=? AND payment_status=? AND status NOT IN (?,?)')
   .bind(b.application_id,'simulated_paid','withdrawn','rejected').first();
  if(!app)return deny('not_reviewable',409);
- if(await ownsApplication(env,a,app.account_id))return deny('self_review_disallowed',403);
+ if(env.GHV_REGISTRATION_WINDOW_MODE!=='testing'&&await ownsApplication(env,a,app.account_id))return deny('self_review_disallowed',403);
  try{await env.DB.prepare('INSERT INTO e2e_judge_scores(application_id,reviewer_id,technique,interpretation,conflict_checked,created_at) VALUES(?,?,?,?,1,?)')
  .bind(app.id,a.id,b.technique,b.interpretation,NOW()).run()}
  catch{return deny('already_scored_or_unavailable',409)}

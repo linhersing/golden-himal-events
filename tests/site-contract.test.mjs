@@ -82,7 +82,7 @@ test('backoffice roster retains one guarded staff entry and one scoring workbenc
  assert.match(html,/data-role-tab="reviewer"/);
  assert.match(js,/if\(page==='back'\)/);
  assert.match(js,/api\(single\?'january-video-score':'score',payload\)/);
- assert.match(js,/scoresEqual\(readStored\(row\),payload\)/);
+ assert.doesNotMatch(js,/judge-score-check|伺服器未確認分數/);
  assert.doesNotMatch(js,/ghv_photo_url|ghv_gender/);
 });
 

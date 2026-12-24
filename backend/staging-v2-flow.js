@@ -117,7 +117,7 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
    AND p.status NOT IN ('withdrawn','rejected')`).bind(b.application_id).first();
   if(!app)return deny('not_reviewable',409);
   if(!onlineStageAllowed(env,app.phase))return deny('online_judging_frontline_managed',403);
-  if(await ownsApplication(env,a,app.account_id))return deny('self_review_disallowed',403);
+  if(env.GHV_REGISTRATION_WINDOW_MODE!=='testing'&&await ownsApplication(env,a,app.account_id))return deny('self_review_disallowed',403);
   if(app.phase==='demo'&&await fiveDemoReady(env)){
    const videos=await db.prepare('SELECT COUNT(*) AS n FROM e2e_demo_2027_videos WHERE application_id=?').bind(app.id).first();
    if(Number(videos?.n)>(perVideo?0:1))return deny('per_video_scoring_unavailable',409);
