@@ -566,15 +566,16 @@ function setupMuseForm(ready){
  const instructions=box.querySelector('[data-l="museInfo"]');
  if(instructions)instructions.hidden=!museFormEnabled;
  box.dataset.mode=museFormEnabled?'storage':'preview';
+ const requiredMuseFields=new Set(['full_name','contact_phone','contact_email']);
  for(const input of box.querySelectorAll('input,textarea,select')){
-  input.required=museFormEnabled;
+  input.required=museFormEnabled&&requiredMuseFields.has(input.name);
   input.autocomplete='off';
  }
  for(const field of document.querySelectorAll('[data-private-address]')){
   field.hidden=!museFormEnabled;
   const input=field.querySelector('input');
   input.disabled=!museFormEnabled;
-  input.required=museFormEnabled;
+  input.required=false;
  }
  if(notice){
   notice.dataset.l=museFormEnabled?'museEnabled':'musePending';
@@ -1424,7 +1425,7 @@ function showEdit(a){
    input.maxLength={"full_name":120,"contact_phone":32,"contact_email":180,"contact_handle":160,"city":100,"street_address":160,"educational_background":400,"short_description":500,"musical_training":400}[name]||(name==='demo_url'?1000:name.startsWith('photo_url_')?600:name==='location_detail'?120:100);
   }
   input.name=name;input.value=a[name]||'';
-  input.required=!['gender','photo_url_1','photo_url_2','photo_url_3'].includes(name);
+  input.required=!['gender','photo_url_1','photo_url_2','photo_url_3','contact_handle','educational_background','short_description','musical_training','city','street_address','location_detail','song_key'].includes(name);
   lab.append(label,input);
   if(name==='song_language')selectSongLanguage(input,a[name]);
   if(name==='demo_url')lab.classList.add('full');
