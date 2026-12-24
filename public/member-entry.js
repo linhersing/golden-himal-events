@@ -352,12 +352,14 @@ function advanceEntryStage(){
   }
  }
  const profile=splitRegion()&&current===0&&form.dataset.part==='profile';
+ form.elements.birth_date?.setCustomValidity('');
  const fields=[...panels[current].querySelectorAll('input,select,textarea')];
  const invalid=firstInvalid(profile?fields.filter(f=>!f.closest('[data-region-field]')):fields);
  if(invalid)reportEntryField(invalid);
  else if(profile)showEntryStage(0,true,'region');
  else showEntryStage(current+1,true);
 }
+form.addEventListener('submit',()=>{form.elements.birth_date?.setCustomValidity('')},true);
 
 nav.hidden=false;
 form.querySelectorAll('.entry-stage-actions[hidden],button[data-entry-back][hidden]').forEach(node=>{node.hidden=false});
