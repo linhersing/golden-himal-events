@@ -691,7 +691,12 @@ function setupFrontlineForm(enabled,birthDateMax){
 function applyStaffJudgingPolicy(value){
  if(value?.judging_policy)staffJudgingPolicy=value.judging_policy.mode==='all_stages_test'?{mode:'all_stages_test'}:{mode:'final_only'};
  const legacy=staffJudgingPolicy.mode==='all_stages_test',notice=$('staff-judging-notice');
- if(notice){notice.dataset.staffText=legacy?'線上海選評分已啟用（V21 規則：歌唱技巧 0–60 分＋情感表達 0–40 分，多支作品逐支評分、系統自動取最高分，A／B 區各取前 50 名）。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';notice.textContent=sw(notice.dataset.staffText)}
+ if(notice){
+  const l=window.GHVLocale?.lang||'zh';
+  const legacyText=l==='ne'?'आयोजकले स्वीकृत गरेका सहभागी मात्र यहाँ देखिन्छन्। अंक: प्रविधि 0–60 + भाव 0–40 (उच्चतम डेमो स्वतः छानिन्छ)।':l.startsWith('en')?'Only organizer-approved contestants appear here. Scoring: Technique 0–60 + Expression 0–40 (highest Demo auto-selected).':'僅顯示主辦方「已核准」的選手。評分標準：技巧 0–60 ＋ 情感 0–40，多支作品自動取最高分。';
+  notice.dataset.staffText=legacy?'僅顯示主辦方「已核准」的選手。評分標準：技巧 0–60 ＋ 情感 0–40，多支作品自動取最高分。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
+  notice.textContent=legacy?legacyText:sw(notice.dataset.staffText);
+ }
  const stat=$('scores-count')?.closest('.dash-stat');if(stat)stat.hidden=!legacy;
  for(const option of $('organizer-status')?.options||[])if(['scored','unscored'].includes(option.value)){option.hidden=!legacy;option.disabled=!legacy;if(!legacy&&option.selected)$('organizer-status').value=''}
  const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
@@ -2870,7 +2875,12 @@ async function renderJudge(){
   const pages=Math.max(1,Math.ceil(found.length/perPage));
   pageNo=staffListPages.reviewer=Math.min(pageNo,pages);list.replaceChildren();
   summary.textContent=sw('符合資料')+' '+found.length+' / '+queue.length;
-  if(!found.length)list.append(node('p',sw('沒有符合條件的資料。')));
+  if(!found.length){
+   const emptyMsg=!queue.length
+    ?(lang==='ne'?'अहिले मूल्याङ्कनका लागि सहभागी छैनन् (आयोजकले आवेदन स्वीकृत गरेपछि यहाँ देखिनेछन्)।':lang.startsWith('en')?'No contestants ready for judging yet (entries appear here once approved by the organizer).':'目前尚無待評分選手（需由主辦方先核准報名，才會出現在此）。')
+    :sw('沒有符合條件的資料。');
+   list.append(node('p',emptyMsg,'minor'));
+  }
   for(const entry of found.slice((pageNo-1)*perPage,pageNo*perPage)){
    const items=songs(entry);
    const scoredItems=items.map(w=>w.my_score?Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0):null).filter(v=>v!==null);
