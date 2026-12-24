@@ -462,7 +462,7 @@ async function updateApplication(request,env,a,supplements){
   const policy=await env.DB.prepare('SELECT '+usesLegacy+' AS legacy FROM e2e_applications p WHERE p.id=? AND p.account_id=?').bind(id,a.id).first();
   if(!policy?.legacy)return deny('update_fields_only',422);
  }
- const songKey=Object.hasOwn(b,'song_key')?(typeof b.song_key==='string'?b.song_key.trim():''):null;
+ const songKey=Object.hasOwn(b,'song_key')?(typeof b.song_key==='string'?(b.song_key.trim()||'Unknown'):''):null;
  if([affiliation,songKey].some(value=>value!==null&&(!value||value.length>100)))return deny('invalid_demo_url_or_fields',422);
  const editingLocation=locationFields.some(key=>Object.hasOwn(b,key));
  const location=editingLocation?parseLocation(b):{legacyProvince:app.province};
