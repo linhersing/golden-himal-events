@@ -429,3 +429,126 @@ html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang=
  .member-prize-meta{font-size:.78rem;margin-top:13px;padding-top:10px}
 }
 
+
+/* 2026-12-24: Distinct completed Demo card styling, desktop Review preview, progress bar & subtle step tints */
+.demo-work-card[data-work-state="done"]{
+ border-color:#2e7d4f!important;
+ background:#f4fbf7!important;
+}
+.demo-work-card[data-work-state="done"]>summary{
+ background:#e3f5ea!important;
+ color:#154a2c!important;
+}
+.demo-work-card[data-work-state="done"] .demo-work-summary-status{
+ background:#1f6f43;
+ color:#fff;
+ border-color:#1f6f43;
+ font-weight:750;
+}
+body[data-page="member"] #demo-add{
+ background:#fff8eb;
+ border:2px dashed #9d6b34;
+ color:#5c3718;
+ font-weight:800;
+ width:100%;
+}
+body[data-page="member"] #demo-add:hover:not(:disabled){
+ background:#f8ebd2;
+ border-color:#744528;
+}
+
+/* Show progress bar and filled-data Review preview on desktop too (synced with mobile) */
+body[data-page="member"] #application-form .entry-counter{
+ display:block!important;
+ font-size:.9rem;
+ font-weight:700;
+ color:#6d4126;
+ margin-bottom:4px;
+}
+body[data-page="member"] #application-form .entry-counter progress{
+ width:100%;
+ display:block;
+ accent-color:#7c4a26;
+ height:8px;
+ margin-top:4px;
+}
+body[data-page="member"] #application-form .mobile-review{
+ display:grid!important;
+ gap:12px;
+ margin:4px 0 8px;
+ min-width:0;
+}
+body[data-page="member"] #application-form .mobile-review section{
+ padding:14px 16px;
+ border:1.5px solid #e1d1ba;
+ background:#fffdf9;
+ border-radius:14px;
+ overflow-wrap:anywhere;
+ min-width:0;
+}
+body[data-page="member"] #application-form .mobile-review h4{
+ margin:0 0 8px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ font-size:1.05rem;
+ color:#4d2d1d;
+}
+body[data-page="member"] #application-form .mobile-review h4 button{
+ min-height:38px;
+ color:#6b3b1e;
+ background:#f7ebd8;
+ border:1px solid #dec7a4;
+ border-radius:9px;
+ padding:5px 12px;
+ font-weight:700;
+ cursor:pointer;
+}
+body[data-page="member"] #application-form .mobile-review dl{
+ margin:0;
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:8px 16px;
+}
+body[data-page="member"] #application-form .mobile-review dt{
+ color:#745843;
+ font-size:.82rem;
+ font-weight:700;
+ margin:0;
+}
+body[data-page="member"] #application-form .mobile-review dd{
+ margin:2px 0 8px;
+ color:#2b1f18;
+ white-space:pre-wrap;
+}
+
+/* Distinct subtle step background tints so each page feels like clear forward progress */
+#application-form .entry-stage[data-entry-stage="0"]{
+ background:linear-gradient(180deg,#fffcf6 0%,#fdf8ee 100%);
+ border:1px solid #eadcc5;
+ border-top:4px solid #8c5a32;
+ border-radius:14px;
+ padding:16px 14px;
+}
+#application-form[data-part="region"] .entry-stage[data-entry-stage="0"]{
+ background:linear-gradient(180deg,#f9f7f1 0%,#f3efe4 100%);
+ border-top-color:#6d6347;
+}
+#application-form .entry-stage[data-entry-stage="1"]{
+ background:linear-gradient(180deg,#f7faf8 0%,#f0f6f2 100%);
+ border:1px solid #d2e4d8;
+ border-top:4px solid #2e6f49;
+ border-radius:14px;
+ padding:16px 14px;
+}
+#application-form .entry-stage[data-entry-stage="2"]{
+ background:linear-gradient(180deg,#fdfaf2 0%,#f7f1e2 100%);
+ border:1px solid #e4d4b4;
+ border-top:4px solid #a6762c;
+ border-radius:14px;
+ padding:16px 14px;
+}
+@media(max-width:650px){
+ #application-form .entry-stage{padding:12px 10px;border-radius:10px}
+}

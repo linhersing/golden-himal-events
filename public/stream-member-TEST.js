@@ -257,13 +257,13 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   }
   function repaint(){cards.forEach(v=>v.draw());refreshPending()}
   c.draw=draw;
-  for(const [choice,direct] of [[phone,true],[linkChoice,false]])choice.radio.addEventListener('change',()=>{if(working||recovering||!choice.radio.checked||(version===2&&c.intent))return;c.direct=direct;if(direct){url.value='';url.dispatchEvent(new Event('input',{bubbles:true}));}else{c.selected=null;file.value='';c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.state='idle';}draw();refreshPending()});
+  for(const [choice,direct] of [[phone,true],[linkChoice,false]])choice.radio.addEventListener('change',()=>{if(working||recovering||!choice.radio.checked||(version===2&&c.intent))return;c.direct=direct;if(direct){if(url.value.trim())c.savedUrl=url.value;url.value='';url.dispatchEvent(new Event('input',{bubbles:true}));}else{c.selected=null;file.value='';c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.state='idle';if(!url.value.trim()&&c.savedUrl){url.value=c.savedUrl;url.dispatchEvent(new Event('input',{bubbles:true}));}}draw();refreshPending()});
   function localFileProblem(f){return !f||f.size<1?'empty':f.size>1000000000?'size':!supported.has(ext(f))?'format':null}
   function rejectLocalFile(f,problem,seconds=0){c.pickSeq++;c.rejectedName=f?.name||'';c.fileProblem=problem;c.localSeconds=seconds;c.selected=null;c.failure=null;c.attempted=false;c.state='invalid';file.value='';progress.value=0;percent.textContent='0%';repaint()}
   file.addEventListener('change',()=>{
    if(c.intent||c.attempted)return;
    const f=file.files?.[0]||null;const seq=++c.pickSeq;
-   if(f){url.value='';url.dispatchEvent(new Event('input',{bubbles:true}));}
+   if(f){if(url.value.trim())c.savedUrl=url.value;url.value='';url.dispatchEvent(new Event('input',{bubbles:true}));}
    c.fileProblem=null;c.rejectedName='';c.selected=f;c.localSeconds=0;c.failure=null;c.state='idle';progress.value=0;percent.textContent='0%';
    if(version===2&&f&&localFileProblem(f)){rejectLocalFile(f,localFileProblem(f));return}
    repaint();
