@@ -35,7 +35,8 @@ test('member and staff share server-issued identity but never fake official paym
  const [member,staff,api,backend]=await Promise.all([read('public/member.html'),read('public/backoffice.html'),read('public/simple.js'),read('backend/staging-e2e.js')]);
  assert.match(member,/id="member-email-form"/);assert.match(member,/id="entries"/);assert.match(member,/name="demo_url"/);
  assert.match(staff,/id="paid-count">0/);assert.match(staff,/data-role-tab="reviewer"/);
- for(const path of ['update-application','delete-application','reviewer-queue','organizer-queue'])assert.match(api,new RegExp(path));
+ for(const path of ['update-application','reviewer-queue','organizer-queue'])assert.match(api,new RegExp(path));
+ assert.doesNotMatch(api,/api\('delete-application'/);
  assert.match(backend,/account_id=\?/);assert.match(backend,/payment_status='unpaid'/);
  const locale=await read('public/page-locale.js');
  assert.match(api,/entryReviewKey/); // The member dashboard reports receipt and review.
@@ -49,7 +50,6 @@ test('member and staff share server-issued identity but never fake official paym
  assert.match(member,/id="community-statement"/);
  assert.match(member,/id="university-statement"/);
  assert.match(locale,/60–90 seconds/);
- assert.match(api,/mt\('delete'\)/);
  assert.match(api,/entryReviewKey/);
  assert.match(api,/organizerState/);
  assert.match(api,/callout.hidden=hasEntries/);
