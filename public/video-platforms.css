@@ -188,3 +188,13 @@ body[data-page=member] #application-form #demo-add{width:100%;min-height:48px}
     min-height: 72px;
   }
 }
+
+.video-link-confirm[data-confirmed="true"]{
+ opacity:1!important;
+ background:#1f6f43!important;
+ border-color:#1f6f43!important;
+ color:#fff!important;
+ font-weight:800;
+ box-shadow:0 3px 10px rgba(31,111,67,.22);
+ cursor:default;
+}

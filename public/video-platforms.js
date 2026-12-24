@@ -70,37 +70,37 @@ const previewCopy={
  ne:{title:'भिडियो पूर्वावलोकन (ऐच्छिक)',hint:'प्लेयर मूल प्लेटफर्मबाट आउँछ। यहाँ लगइन माग्यो वा चलेन भने भिडियो सार्वजनिक वा लिङ्क पाउने जोसुकैले हेर्न मिल्ने बनाउनुहोस्।',fallback:'यो लिङ्क यहाँ हेर्न मिल्दैन। मूल भिडियो खोलेर लगइन बिना चल्छ कि जाँच्नुहोस्।'}
 };
 const confirmationCopy={
- en:{action:'Confirm this video link',done:'Video link confirmed',hint:'Confirm a valid link (Public / Anyone with the link) before continuing. Unopenable links will receive a 48-hour resubmission email.',status:'Video link confirmed for this form. You can continue registration; playback not checked.'},
- zh:{action:'確認使用此影片連結',done:'已確認影片連結',hint:'繼續前請確認影片已設為公開／知道連結即可觀看，否則將回信通知 48 小時補件。',status:'已確認使用此影片連結，可以繼續報名；尚未驗證實際播放。'},
- ne:{action:'यो भिडियो लिङ्क पुष्टि गर्नुहोस्',done:'भिडियो लिङ्क पुष्टि भयो',hint:'अगाडि बढ्नुअघि भिडियो सार्वजनिक वा लिङ्क हुने सबैले हेर्न मिल्ने पुष्टि गर्नुहोस्; नखुलेमा ४८ घण्टाभित्र सच्याउन इमेल पठाइनेछ।',status:'यस फारामका लागि भिडियो लिङ्क पुष्टि भयो। दर्ता जारी राख्न सक्नुहुन्छ; भिडियो चलेको जाँचिएको छैन।'}
+ en:{action:'Confirm this video link',done:'✅ Video link confirmed',hint:'Make sure the link is Public or Unlisted (Anyone with the link) before continuing.',status:'✅ Video link confirmed — ready to continue.'},
+ zh:{action:'確認使用此影片連結',done:'✅ 已確認影片連結',hint:'請確認影片已設為「公開」或「不公開（知道連結即可看）」。',status:'✅ 已確認影片連結，可以繼續報名。'},
+ ne:{action:'यो भिडियो लिङ्क पुष्टि गर्नुहोस्',done:'✅ भिडियो लिङ्क पुष्टि भयो',hint:'भिडियो Public वा Unlisted भएको सुनिश्चित गर्नुहोस्।',status:'✅ भिडियो लिङ्क पुष्टि भयो — अगाडि बढ्न सक्नुहुन्छ।'}
 };
 const copy={
  en:{open:'Open video to test playback',
-  extracted:'Cleaned shared text and extracted the video link automatically.',
-  access:'⚠️ Your video must be Public or Anyone with the link can view (Unlisted — never Private). Test in a private window: the video must play without signing in, entering a password or requesting access. If organizers or judges cannot open it, we will email you to resubmit within 48 hours.',
-  format:'Link format accepted; playback not checked.',invalid:'Paste the HTTPS share link for one video. Channel, profile and folder links cannot be submitted.',
-  help:{youtube:'Set YouTube to Public or Unlisted (never Private). Copy the single video link, not a channel link. Anyone with the link must be able to watch without signing in.',
-   gdrive:'⚠️ Google Drive: You MUST change sharing to “Anyone with the link → Viewer” (never Restricted). If organizers see “Request access”, we will email you to resubmit within 48 hours.',
-   tiktok:'Set your TikTok video to Public and copy the single video link. If you prefer not to post publicly, use an Unlisted YouTube link or open-access Google Drive link.',
-   facebook:'Set your Facebook video to Public and copy the single video link. If playback requires sign-in, or you prefer not to post publicly, use an Unlisted YouTube link.',
-   instagram:'Copy the link to one Public singing Reel or video post, not your profile. If it asks viewers to sign in, use an Unlisted YouTube link instead.',
-   other:'Vimeo, Dropbox, OneDrive and similar hosts are accepted. Ensure the single-video link opens publicly without login or password.'}},
+  extracted:'Extracted the video link automatically.',
+  access:'Reminder: Set the video to Public or Unlisted (never Private) so judges can open it without signing in.',
+  format:'Link format accepted; tap Confirm below.',invalid:'Paste the HTTPS share link for one video (not a channel, profile, or folder).',
+  help:{youtube:'Set YouTube to Public or Unlisted (never Private) and paste the single video link.',
+   gdrive:'Google Drive: set sharing to “Anyone with the link → Viewer” (not Restricted).',
+   tiktok:'Set TikTok video to Public and paste the single video link.',
+   facebook:'Set Facebook video to Public and paste the single video link.',
+   instagram:'Paste one Public singing Reel or video post link (not your profile).',
+   other:'Ensure the single-video link opens publicly without login or password.'}},
  zh:{open:'開啟影片試播',
-  extracted:'已自動從分享文字中擷取乾淨的影片連結。',
-  access:'⚠️ 影片務必開啟「公開」或「知道連結的任何人皆可觀看（不公開／Unlisted）」，切勿設為私人！送出前請用無痕視窗試播，確認無須登入、輸入密碼或申請權限；若主辦方與評審無法開啟觀看，我們將會回信通知您於 48 小時內補件。',
-  format:'連結格式可用；尚未驗證實際播放。',invalid:'請貼上單支影片的 HTTPS 分享連結。若貼到頻道、個人頁或資料夾，請先打開影片，再複製連結。',
-  help:{youtube:'YouTube 請設為「公開」或「不公開（Unlisted）」，切勿設為「私人」！複製單支影片連結（不要貼頻道首頁），確保任何取得連結的人都能直接觀看。',
-   gdrive:'⚠️ Google Drive 務必把共用權限改為「知道連結的任何人皆可檢視」，切勿停留在「受限制」！若評審點開顯示需要申請權限，主辦方將會回信通知您補件。',
-   tiktok:'TikTok 影片請設為公開並複製單支影片連結。若不想公開發布，請改用 YouTube 不公開連結或開放檢視的 Google Drive 連結。',
-   facebook:'Facebook 影片請設為公開並複製單支影片連結。若播放需要登入，或不想公開發布，請改用 YouTube 不公開連結。',
-   instagram:'請複製單支公開演唱 Reel 或影片貼文連結，不要貼個人首頁。若觀看時要求登入，請改用 YouTube 不公開連結。',
-   other:'Vimeo、Dropbox、OneDrive 等皆可。請貼單支影片的公開分享連結，確保評審免登入可直接開啟。'}},
+  extracted:'已自動擷取影片連結。',
+  access:'提醒：請設為「公開」或「不公開（知道連結即可看）」，勿設私人，確保評審免登入即可播放。',
+  format:'連結格式正確，請點下方「確認使用此影片連結」。',invalid:'請貼上單支影片的 HTTPS 連結（不要貼頻道、個人頁或資料夾）。',
+  help:{youtube:'YouTube 請設為「公開」或「不公開（Unlisted）」，貼上單支影片連結。',
+   gdrive:'Google Drive 請將權限設為「知道連結的任何人皆可檢視」（勿設受限制）。',
+   tiktok:'TikTok 請設為公開並貼上單支影片連結。',
+   facebook:'Facebook 請設為公開並貼上單支影片連結。',
+   instagram:'請貼上單支公開 Reel 或影片連結（不要貼個人首頁）。',
+   other:'請確認單支影片連結免登入即可直接觀看。'}},
  ne:{open:'भिडियो खोलेर चलाउनुहोस्',
-  extracted:'सेयर पाठबाट भिडियो लिङ्क स्वतः निकालियो।',
-  access:'⚠️ भिडियो सार्वजनिक (Public) वा लिङ्क पाउने जोसुकैले हेर्न मिल्ने (Unlisted) हुनुपर्छ; निजी (Private) नराख्नुहोस्। निजी ब्राउजरमा लगइन, पासवर्ड वा पहुँचको अनुमति बिना भिडियो चल्छ कि जाँच्नुहोस्। आयोजक वा निर्णायकले खोल्न नसकेमा ४८ घण्टाभित्र सच्याउन इमेल पठाइनेछ।',
-  format:'लिङ्कको ढाँचा ठीक छ; भिडियो चलेको जाँचिएको छैन।',invalid:'एउटा भिडियोको HTTPS साझा लिङ्क टाँस्नुहोस्। च्यानल, प्रोफाइल वा फोल्डरको लिङ्क नदिनुहोस्।',
-  help:{youtube:'YouTube मा Public वा Unlisted छान्नुहोस् (Private कहिल्यै नराख्नुहोस्)। च्यानल होइन, एउटा भिडियोको लिङ्क राख्नुहोस्।',
-   gdrive:'⚠️ Google Drive मा सेयरिङ अनिवार्य रूपमा “Anyone with the link → Viewer” (लिङ्क हुने जोसुकैले हेर्न मिल्ने) बनाउनुहोस्। अनुमति मागेमा ४८ घण्टाभित्र सच्याउन इमेल पठाइनेछ।',
+  extracted:'भिडियो लिङ्क स्वतः निकालियो।',
+  access:'सूचना: भिडियो Public वा Unlisted राख्नुहोस् (Private नराख्नुहोस्), ताकि लगइन बिना हेर्न मिलोस्।',
+  format:'लिङ्क ठीक छ; तल पुष्टि थिच्नुहोस्।',invalid:'एउटा भिडियोको HTTPS लिङ्क टाँस्नुहोस् (च्यानल वा प्रोफाइल होइन)।',
+  help:{youtube:'YouTube मा Public वा Unlisted छान्नुहोस् र एउटा भिडियोको लिङ्क राख्नुहोस्।',
+   gdrive:'Google Drive मा “Anyone with the link → Viewer” बनाउनुहोस्।',
    tiktok:'TikTok भिडियो सार्वजनिक बनाएर एउटा भिडियोको लिङ्क कपी गर्नुहोस्। सार्वजनिक गर्न नचाहेमा YouTube Unlisted लिङ्क प्रयोग गर्नुहोस्।',
    facebook:'Facebook भिडियो सार्वजनिक बनाएर लिङ्क कपी गर्नुहोस्। हेर्न लगइन चाहिन्छ भने YouTube Unlisted लिङ्क प्रयोग गर्नुहोस्।',
    instagram:'एउटा सार्वजनिक गायन Reel वा भिडियो पोस्टको लिङ्क कपी गर्नुहोस्, प्रोफाइलको होइन। लगइन मागेमा YouTube Unlisted लिङ्क प्रयोग गर्नुहोस्।',
@@ -149,6 +149,7 @@ if(typeof document!=='undefined'){
   const confirmed=!!platform&&s.confirmedValue===value;
   hide(s.confirmBox,!platform);
   if(s.confirm.disabled!==confirmed)s.confirm.disabled=confirmed;
+  if(s.confirm.dataset.confirmed!==String(confirmed))s.confirm.dataset.confirmed=String(confirmed);
   text(s.confirm,confirmed?cc.done:cc.action);
   text(s.confirmHint,confirmed?'':cc.hint);
   hide(s.confirmHint,confirmed);

@@ -25,9 +25,12 @@ function summarizeWorks(){
   const direct=work.querySelector('.stream-member-card:not([hidden]) .stream-member-content:not([hidden])');
   const stream=direct?.querySelector('.stream-member-status')?.dataset.state;
   const confirmed=work.querySelector('.video-platform-status[data-confirmed=true]');
+  const isDone=stream==='ready'||Boolean(confirmed);
+  const nextWorkState=isDone?'done':(direct&&stream&&stream!=='idle'?'busy':'todo');
+  if(work.dataset.workState!==nextWorkState)work.dataset.workState=nextWorkState;
   const label=stream==='ready'?t.ready:direct?t.processing:confirmed?t.confirmed:url?.value.trim()?t.pending:t.empty;
   const status=work.querySelector('.demo-work-summary-status');
-  const value=[title,label].filter(Boolean).join(' · ');
+  const value=[title,(isDone?'✅ ':'')+label].filter(Boolean).join(' · ');
   if(status&&status.textContent!==value)status.textContent=value;
  }
 }
@@ -47,10 +50,13 @@ if(works.length){
  form.addEventListener('click',event=>{
   if(event.target.closest('#demo-add')){
    const visible=works.filter(work=>!work.closest('fieldset[hidden]'));
-   openWork(visible.at(-1));visible.at(-1)?.querySelector('summary')?.focus({preventScroll:true});
+   const target=visible.at(-1);
+   openWork(target);target?.querySelector('summary')?.focus({preventScroll:true});target?.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
   if(event.target.closest('[data-demo-remove]')){
-   const visible=works.filter(work=>!work.closest('fieldset[hidden]'));openWork(visible.at(-1));
+   const visible=works.filter(work=>!work.closest('fieldset[hidden]'));
+   const target=visible.at(-1);
+   openWork(target);target?.querySelector('summary')?.focus({preventScroll:true});target?.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
   queueMicrotask(summarizeWorks);
  });
@@ -198,10 +204,10 @@ function syncMobile(){
  form.toggleAttribute('data-split-region',splitRegion());
  const region=splitRegion()&&current===0&&form.dataset.part==='region';
  regionTab.textContent=words[0];
- returnButton.hidden=!editing||!compact.matches;
+ returnButton.hidden=!editing;
  returnButton.textContent=words[3];
  if(editing)panels[current].querySelector('.entry-stage-actions').append(returnButton);
- for(const next of form.querySelectorAll('[data-entry-next]'))next.hidden=editing&&compact.matches&&panels[current].contains(next);
+ for(const next of form.querySelectorAll('[data-entry-next]'))next.hidden=editing&&panels[current].contains(next);
  regionBack.textContent=words[2];
  regionBack.hidden=!region;
  regionTab.hidden=!splitRegion();
@@ -218,7 +224,7 @@ function syncMobile(){
  progress.max=total;progress.value=step;
  counter.replaceChildren(step+' / '+total,progress);
  review.replaceChildren();
- if(compact.matches&&current===2)buildReview();
+ if(current===2)buildReview();
 }
 regionTab.onclick=()=>showEntryStage(0,true,'region');
 regionBack.onclick=()=>showEntryStage(0,true);

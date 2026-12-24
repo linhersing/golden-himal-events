@@ -6,7 +6,7 @@ function fixture(t,{duration=115,deleteFails=false}={}){
  const source='a'.repeat(32),clip='b'.repeat(32);let n=0,clipCalls=0,sourceCalls=0,now=1800000000;const removed=[];
  const provider={async deleteVideo(uid){removed.push(uid);return {ok:!deleteFails}},async signedPlayback(uid,now,opts){return {ok:true,token:uid+'.fixture.token'}},async storageUsage(){return {ok:true,paidSeconds:60000,occupiedSeconds:0}},async provisionTus(v){sourceCalls++;assert.equal(v.originalV2,true);assert.equal(v.plan.uploadLength,250000000);assert.equal(v.plan.reservationSeconds,390);return {ok:true,uid:sourceCalls===1?source:'c'.repeat(32),uploadURL:'https://upload.videodelivery.net/v2'}},async rawVideo(uid){return {ok:true,result:{uid,requireSignedURLs:true,status:{state:'ready'},readyToStream:true,duration:uid===source?duration:90,...(uid===clip?{clippedFrom:source}:{})}}}};
  const clipper={async create(v){clipCalls++;assert.equal(v.expectedUid,source);assert.equal(v.confirmed,true);assert.equal(v.reservationConfirmed,true);return {ok:true,uid:clip}}};
- return {s,removed,service:makeV2Intake({db,provider,clipper,authorizeSlot:async(a,r,p)=>a.id!=='blocked'&&r==='2027-01'&&p===1,clock:()=>now,newId:()=> 'source-'+ ++n}),calls:()=>[sourceCalls,clipCalls],advance:()=>{now+=8}};
+ return {s,removed,service:makeV2Intake({db,provider,clipper,authorizeSlot:async(a,r,p)=>a.id!=='blocked'&&r==='2027-01'&&p>=1&&p<=5,clock:()=>now,newId:()=> 'source-'+ ++n}),calls:()=>[sourceCalls,clipCalls],advance:()=>{now+=8}};
 }
 const actor={id:'member-a',role:'member'},b={round_code:'2027-01',position:1,extension:'mkv',bytes:250000000,request_key:'request-1'};
 test('250MB original >90s becomes ready immediately as flexible source_ready and still supports explicit trim',async t=>{
@@ -37,3 +37,18 @@ test('delete clip and source, never a submitted receipt; list excludes receipt-b
 test('ambiguous provider deletion retains reservation and prevents preview or replacement',async t=>{const f=fixture(t,{duration:75,deleteFails:true});const a=await f.service.start(actor,b);await f.service.check(actor,a.id);assert.equal((await f.service.remove(actor,a.id)).error,'delete_pending');assert.equal((await f.service.preview(actor,a.id)).ok,false);assert.equal((await f.service.check(actor,a.id)).error,'delete_pending');assert.equal((await f.service.start(actor,{...b,request_key:'retry'})).ok,false);assert.equal((await f.service.list(actor,'2027-01')).items[0].state,'delete_pending');});
 
 test('short video duration retained in D1 and accepted as flexible source_ready',async t=>{const f=fixture(t,{duration:24});const a=await f.service.start(actor,b);assert.deepEqual(await f.service.check(actor,a.id),{ok:true,id:a.id,state:'ready',durationSeconds:24,flexibleDuration:true});assert.equal(f.s.prepare('SELECT source_seconds FROM e2e_stream_sources_v2_test WHERE id=?').get(a.id).source_seconds,24)});
+
+test('Demo 2 direct upload self-heals legacy pending index when Demo 1 is flexible source_ready (101s)',async t=>{
+ const f=fixture(t,{duration:101});
+ // Simulate live D1 that still had the old index without source_ready.
+ f.s.exec("DROP INDEX IF EXISTS e2e_stream_v2_pending_test; CREATE UNIQUE INDEX e2e_stream_v2_pending_test ON e2e_stream_sources_v2_test(account_id) WHERE state NOT IN ('ready','deleted');");
+ const d1=await f.service.start(actor,{...b,position:1,request_key:'demo1-req'});
+ assert.equal(d1.ok,true);
+ const c1=await f.service.check(actor,d1.id);
+ assert.equal(c1.state,'ready');
+ assert.equal(f.s.prepare('SELECT state FROM e2e_stream_sources_v2_test WHERE id=?').get(d1.id).state,'source_ready');
+ // Now start Demo 2 — ledger should self-heal the index and succeed!
+ const d2=await f.service.start(actor,{...b,position:2,request_key:'demo2-req'});
+ assert.equal(d2.ok,true,'Demo 2 direct upload must succeed after Demo 1 is source_ready');
+ assert.equal((await f.service.list(actor,'2027-01')).items.length,2);
+});
