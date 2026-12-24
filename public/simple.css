@@ -2904,6 +2904,7 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
 .judge-roster-card{
  display:flex;
  flex-direction:column;
+ align-items:stretch;
  padding:0;
  overflow:hidden;
 }
@@ -2913,7 +2914,7 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  justify-content:space-between;
  gap:12px;
  width:100%;
- padding:14px 16px;
+ padding:10px 14px;
  border:0;
  background:transparent;
  text-align:left;
@@ -2930,37 +2931,44 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
 }
 .judge-roster-works{
  display:flex;
- flex-direction:column;
+ flex-direction:row;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:flex-start;
  gap:6px;
- padding:10px 16px 12px;
+ width:100%;
+ box-sizing:border-box;
+ padding:8px 14px;
  border-top:1px solid #eee1cb;
  background:#faf5ea;
 }
 .judge-roster-work-row{
- display:flex;
- flex-wrap:wrap;
+ display:inline-flex;
  align-items:center;
- justify-content:space-between;
- gap:8px;
- font-size:.92rem;
+ gap:6px;
+ max-width:100%;
+ padding:3px 6px 3px 10px;
+ border-radius:999px;
+ background:#fff;
+ border:1px solid #e0cfa9;
+ font-size:.84rem;
 }
 .judge-roster-work-title{
  font-weight:650;
  color:#4b352a;
-}
-.judge-roster-work-meta{
- display:inline-flex;
- flex-wrap:wrap;
- align-items:center;
- gap:8px;
+ max-width:14ch;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
 }
 .judge-roster-work-score{
- padding:2px 9px;
+ padding:1px 7px;
  border-radius:999px;
  background:#efe6d6;
  color:#6b5241;
- font-size:.84rem;
+ font-size:.8rem;
  font-weight:700;
+ white-space:nowrap;
 }
 .judge-roster-work-score.is-scored{
  background:#e6f6ec;
@@ -2970,14 +2978,15 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
 .judge-roster-work-link{
  display:inline-flex;
  align-items:center;
- padding:3px 10px;
+ padding:2px 8px;
  border-radius:999px;
- background:#fff;
+ background:#fbf6ec;
  border:1px solid #d4b886;
  color:#6c4217;
- font-size:.83rem;
+ font-size:.78rem;
  font-weight:700;
  text-decoration:none;
+ white-space:nowrap;
 }
 .judge-roster-work-link:hover{
  background:#6c4217;
