@@ -796,13 +796,25 @@ async function playStreamTest(request,env,a){
  }
  const embed=new URL(request.url).searchParams.get('embed')==='1';
  const src='https://'+host+'/'+signed.token+'/iframe';
+ let meta=null;
+ if(!embed&&application){
+  try{
+   meta=await env.DB.prepare('SELECT a.stage_name, COALESCE(v.song_title, a.song_title) AS song_title, COALESCE(v.original_artist, a.original_artist) AS original_artist FROM e2e_applications a LEFT JOIN e2e_application_videos v ON v.application_id=a.id AND v.position=? WHERE a.id=?').bind(position,application).first();
+  }catch{
+   try{meta=await env.DB.prepare('SELECT stage_name, song_title, original_artist FROM e2e_applications WHERE id=?').bind(application).first();}catch{}
+  }
+ }
+ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const songLine=[meta?.song_title,meta?.original_artist].filter(Boolean).join(' — ');
+ const mainTitle=esc([meta?.stage_name,songLine].filter(Boolean).join(' · ')||('Demo '+position));
+ const subTitle='Demo '+position+' · Golden Himal Voice 2027';
  const style=embed
   ?'*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:#110d0a;overflow:hidden}iframe{display:block;width:100%;height:100%;border:0}'
-  :'*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at top,#2b1d15 0%,#120d0a 65%);color:#f7ead3;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}header{width:100%;max-width:1120px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(233,203,136,.28)}header strong{letter-spacing:.14em;font-size:.82rem;color:#e7c580;text-transform:uppercase}header span{font-size:.95rem;color:#f5e9d6;font-weight:600}.stage{width:100%;max-width:1120px;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid rgba(233,203,136,.38);box-shadow:0 24px 64px rgba(0,0,0,.62)}iframe{display:block;width:100%;height:100%;border:0}';
+  :'*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100vh;background:radial-gradient(circle at top,#2b1d15 0%,#120d0a 65%);color:#fff7e8;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 24px}header{width:min(1360px,94vw);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(233,203,136,.32)}header strong{font-size:clamp(1.1rem,2vw,1.45rem);color:#ffffff;font-weight:800;letter-spacing:.02em}header span{font-size:.92rem;color:#e8c474;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.stage{width:min(1360px,94vw);height:min(765px,calc(94vw * 9 / 16),82vh);background:#000;border-radius:14px;overflow:hidden;border:1.5px solid rgba(233,203,136,.42);box-shadow:0 24px 64px rgba(0,0,0,.65)}iframe{display:block;width:100%;height:100%;border:0}';
  const body=embed
   ?'<iframe src="'+src+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="origin" title="Audition singing video"></iframe>'
-  :'<header><strong>Golden Himal Voice · 2027</strong><span>Audition Screening · Demo '+position+'</span></header><div class="stage"><iframe src="'+src+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="origin" title="Audition singing video"></iframe></div>';
- return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Himal Voice · Audition Screening</title><style>'+style+'</style><body>'+body+'</body></html>',{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-src https://"+host+"; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"}});
+  :'<header><strong>'+mainTitle+'</strong><span>'+subTitle+'</span></header><div class="stage"><iframe src="'+src+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="origin" title="'+mainTitle+'"></iframe></div>';
+ return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+mainTitle+' · Golden Himal Voice</title><style>'+style+'</style><body>'+body+'</body></html>',{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-src https://"+host+"; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"}});
 }
 
 export async function handleE2E(request,env){
