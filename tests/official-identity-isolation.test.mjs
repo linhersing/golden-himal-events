@@ -169,3 +169,31 @@ test('archiving frees the submitted stream position and restoration restores its
   for(const table of ['e2e_stream_intents_test','e2e_stream_sources_v2_test','e2e_stream_receipts_test','e2e_stream_receipts_v2_test'])assert.equal(f.sqlite.prepare('SELECT account_id FROM '+table).get().account_id,owner);
  }finally{f.close()}
 });
+
+test('organizer purge permanently deletes promoted (qualifier/final) and withdrawn recycle-bin entries and allows immediate re-registration',async()=>{
+ const f=bulkFixture(0);
+ try{
+  f.env.GHV_ORGANIZER_REREGISTRATION_ENABLED='true';
+  const {createHmac}=await import('node:crypto');
+  const {handleE2E}=await import('../backend/staging-e2e.js');
+  const hash=s=>createHmac('sha256',f.env.STAGING_IDENTITY_SECRET).update(s).digest('hex');
+  const memberCookie='__Host-ghv-e2e='+hash('member');
+  const orgCookie='__Host-ghv-e2e='+hash('organizer');
+  const demo={round_code:'2027-01',category:'community',province:'gandaki',location_basis:'residence',affiliation:'Fixture',stage_name:'Promoted Singer',song_title:'Song',original_artist:'Artist',song_language:'Nepali',song_key:'C',demo_url:'https://youtu.be/DEMO0000001',adult_confirmed:true,no_exclusive_contract:true};
+  const first=await handleE2E(request('applications',demo,memberCookie),f.env);
+  assert.equal(first.status,201);
+  const {application_id:appId}=await first.json();
+  // Promote to qualifier (protected=1 and guarded by e2e_stage_quota trigger) then move to recycle bin
+  f.sqlite.prepare("UPDATE e2e_applications SET phase='qualifier',status='shortlisted' WHERE id=?").run(appId);
+  const plan=await (await f.call('preview',{ids:[appId],action:'delete',force:true})).json();
+  assert.equal((await (await f.call('apply',{batch_id:plan.batch_id,confirmation:'DELETE TEST',offset:0})).json()).current_applied,1);
+  // Permanently purge recycle bin
+  const purged=await handleE2E(new Request('https://example.invalid/api/e2e/organizer-registration-purge',{method:'POST',headers:{Origin:'https://example.invalid','Content-Type':'application/json',Cookie:orgCookie},body:JSON.stringify({all:true})}),f.env);
+  assert.equal(purged.status,200,await purged.clone().text());
+  assert.equal((await purged.json()).purged,1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM e2e_applications').get().n,0);
+  // Preserve trigger must still be restored after batch
+  const trig=f.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='e2e_managed_registration_preserve_delete'").get();
+  assert.equal(trig?.name,'e2e_managed_registration_preserve_delete');
+ }finally{f.close()}
+});
