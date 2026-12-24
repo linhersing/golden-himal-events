@@ -1104,7 +1104,7 @@ function drawEntry(a,withdrawalEnabled=false){
  const actions=node('div',undefined,'inline-actions member-entry-buttons');
  if(memberCanEdit(a)){
   const edit=node('button',mt('edit'),'btn btn-primary');edit.type='button';edit.onclick=()=>showEdit(a);actions.append(edit);
- }else if(!['withdrawn','rejected'].includes(a.status)&&a.video_supplement_state!=='pending'){
+ }else if(!['withdrawn','rejected'].includes(a.status)&&a.video_supplement_state!=='pending'&&a.approval_state!=='approved'){
   const correction=memberNode('button','correctionAction','btn btn-soft');correction.type='button';
   correction.onclick=()=>showCorrection(a);actions.append(correction);
  }
@@ -1244,14 +1244,24 @@ async function renderMember(){
  const hasPendingSupplement=rows.some(row=>row.video_supplement_state==='pending');
  const tools=$('member-account-tools');if(tools)tools.hidden=!hasEntries||hasPendingSupplement;
  const manageEdit=$('member-manage-edit'),manageNote=$('member-manage-note');
- const editable=rows.find(memberCanEdit),correctable=rows.find(row=>row.status!=='withdrawn');
+ const editable=rows.find(memberCanEdit),correctable=rows.find(row=>row.status!=='withdrawn'&&row.approval_state!=='approved');
+ const approvedEntry=rows.find(row=>row.approval_state==='approved');
  if(manageEdit){
+  manageEdit.hidden=!editable&&!correctable;
   manageEdit.disabled=!editable&&!correctable;
   manageEdit.dataset.l=editable?'accountEdit':'entryCorrectionAction';
   manageEdit.textContent=mt(manageEdit.dataset.l);
   manageEdit.onclick=editable?()=>showEdit(editable):correctable?()=>showCorrection(correctable):null;
  }
- if(manageNote)manageNote.textContent=editable?mt('accountEditable'):hasEntries?editLockMessage(correctable||first):'';
+ if(manageNote){
+  const l=window.GHVLocale?.lang||'zh';
+  const approvedMsg={
+   zh:'✅ 主辦方已核准您的報名，無需再提交修改申請；如有緊急更正需求，請來信 goldenhimalpalace@gmail.com。',
+   en:'✅ Your entry has been approved by the organizer. No further edits are needed; for urgent corrections, please email goldenhimalpalace@gmail.com.',
+   ne:'✅ आयोजकले तपाईंको आवेदन स्वीकृत गरिसकेको छ। थप संशोधन आवश्यक छैन; अत्यावश्यक परे goldenhimalpalace@gmail.com मा इमेल गर्नुहोस्।'
+  }[l==='ne'?'ne':l.startsWith('en')?'en':'zh'];
+  manageNote.textContent=editable?mt('accountEditable'):approvedEntry?approvedMsg:hasEntries?editLockMessage(correctable||first):'';
+ }
  const close=$('member-manage-close');if(close)close.hidden=true;
  const erase=$('member-manage-delete');if(erase){erase.disabled=true;erase.hidden=true;}
 
