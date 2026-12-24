@@ -657,8 +657,14 @@ function setupFrontlineForm(enabled,birthDateMax){
  const birth=form.elements.birth_date,basis=form.elements.eligibility_basis,affiliation=form.elements.affiliation;
  $('frontline-birth-date').hidden=!age;
  birth.disabled=!age;birth.required=age;birth.max=age?birthDateMax:'';
- birth.oninput=()=>birth.setCustomValidity('');
- birth.oninvalid=()=>birth.setCustomValidity(mt(birth.validity.rangeOverflow?'ageBelow18':'birthDateInvalid'));
+ const clearBirthValidity=()=>birth.setCustomValidity('');
+ birth.oninput=clearBirthValidity;
+ birth.onchange=clearBirthValidity;
+ birth.onblur=clearBirthValidity;
+ birth.oninvalid=()=>{
+  birth.setCustomValidity('');
+  if(!birth.validity.valid)birth.setCustomValidity(mt(birth.validity.rangeOverflow?'ageBelow18':'birthDateInvalid'));
+ };
  $('frontline-education-basis').hidden=age;
  basis.disabled=age;basis.required=!age;
  $('registration-affiliation').hidden=age;
