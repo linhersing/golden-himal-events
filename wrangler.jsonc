@@ -58,7 +58,11 @@
     "GHV_STREAM_BUDGET_SECONDS": "54000",
     "STAGING_STREAM_OPEN_TO_ALL_MEMBERS": "true",
     "STAGING_PASSWORD_SIGNUP_ENABLED": "true",
-    "SITE_TRAFFIC_ENABLED": "true"
+    "SITE_TRAFFIC_ENABLED": "true",
+    "STAGING_ONLINE_JUDGING_MODE": "all_stages_test",
+    "STAGING_JANUARY_TEST_SEATS_A": "50",
+    "STAGING_JANUARY_TEST_SEATS_B": "50",
+    "STAGING_JANUARY_TEST_PANEL_SIZE": "2"
   },
   "triggers": {"crons": ["*/5 * * * *"]},
   "observability": {

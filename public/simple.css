@@ -2840,3 +2840,64 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  background:#3f2d20!important;
  color:#fff8e6!important;
 }
+/* 2026-12-24: V21 Online Audition one-screen judge scoring cards */
+.judge-seq-bar{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin:8px 0 12px;
+ padding:8px 10px;
+ border-radius:12px;
+ background:#f8f2e6;
+ border:1px solid #e3d3b8;
+}
+.judge-best-banner{
+ margin:8px 0 12px;
+ padding:10px 14px;
+ border-radius:10px;
+ background:#eef8f1;
+ border:1.5px solid #2b7a4b;
+ color:#144a2a;
+ font-weight:800;
+}
+.judge-demo-card{
+ margin:14px 0;
+ padding:16px;
+ border-radius:16px;
+ background:#fffdf8;
+ border:1.5px solid #dcc8a4;
+ box-shadow:0 4px 14px rgba(68,46,24,.06);
+}
+.judge-demo-card-head{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin-bottom:10px;
+ padding-bottom:8px;
+ border-bottom:1px solid #eadcc4;
+}
+.judge-demo-card-head h3{
+ margin:0;
+ font-size:1.08rem;
+ color:#4d2d1d;
+}
+.judge-demo-card-head .pill.is-done{
+ background:#1f6f43;
+ color:#fff;
+ border-color:#1f6f43;
+ font-weight:750;
+}
+.judge-live-total{
+ grid-column:1/-1;
+ margin:4px 0;
+ padding:10px 14px;
+ border-radius:10px;
+ background:#fbf4e4;
+ border:1px solid #dec79a;
+ color:#5e3c14;
+ font-size:1.05rem;
+ font-weight:800;
+}

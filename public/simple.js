@@ -691,7 +691,7 @@ function setupFrontlineForm(enabled,birthDateMax){
 function applyStaffJudgingPolicy(value){
  if(value?.judging_policy)staffJudgingPolicy=value.judging_policy.mode==='all_stages_test'?{mode:'all_stages_test'}:{mode:'final_only'};
  const legacy=staffJudgingPolicy.mode==='all_stages_test',notice=$('staff-judging-notice');
- if(notice){notice.dataset.staffText=legacy?'全關卡評審復原模式，僅供隔離測試。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';notice.textContent=sw(notice.dataset.staffText)}
+ if(notice){notice.dataset.staffText=legacy?'線上海選評分已啟用（V21 規則：歌唱技巧 0–60 分＋情感表達 0–40 分，多支作品逐支評分、系統自動取最高分，A／B 區各取前 50 名）。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';notice.textContent=sw(notice.dataset.staffText)}
  const stat=$('scores-count')?.closest('.dash-stat');if(stat)stat.hidden=!legacy;
  for(const option of $('organizer-status')?.options||[])if(['scored','unscored'].includes(option.value)){option.hidden=!legacy;option.disabled=!legacy;if(!legacy&&option.selected)$('organizer-status').value=''}
  const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
@@ -2888,144 +2888,182 @@ async function renderJudge(){
   const entry=queue.find(item=>item.id===route.id);
   if(!entry){content.append(node('p',sw('沒有符合條件的資料。')));return}
   const phase=entry.phase||'demo',works=songs(entry),demo=phase==='demo';
+  const l=window.GHVLocale?.lang||'zh';
   const heading=node('h2',entry.stage_name||sw('選手'));
-  content.append(heading,node('p',[staffShortId(entry),entry.round_code,staffGroup(entry),sw(demo?'線上海選':phase==='qualifier'?'現場初賽':'決賽'),progress(entry)].join(' · '),'minor judge-demo-progress'));
-  if(route.view==='overview'){
-   const menu=node('div',undefined,'organizer-record-menu');
-   works.forEach((work,index)=>{
-    const position=work.position||index+1;
-    const stored=entry.per_video_scoring?work.my_score:scoredByJudge(entry);
-    const label=(index+1)+' / '+works.length+' · '+(work.song_title||sw('現場評分'));
-    const state=sw(stored?'已評分':drafts.has(keyOf(entry,position))?'有尚未儲存的分數':'待評分');
-    const button=staffStep(label,state,()=>navigation.go('song',position));
-    button.dataset.songPosition=String(position);menu.append(button);
-   });
-   content.append(menu);return;
-  }
-  const position=route.detail,index=works.findIndex((work,i)=>(work.position||i+1)===position);
-  if(index<0)return;
-  const work=works[index];
-  staffSong(content,work,index+1,works.length);
-  if(demo&&works.length>1&&!entry.per_video_scoring){
-   content.append(node('p',sw('目前僅能觀看作品。'),'notice'));return;
-  }
-  const single=entry.per_video_scoring&&demo;
-  const criteria=demo?[['technique','技巧',60],['interpretation','表現',40]]:
-   [['technique','技巧',40],['interpretation','表現',30],['stage_presence','台風',20],['appearance','儀容',10]];
-  const key=keyOf(entry,position);
-  function readStored(record){
-   if(single)return record.demo_entries?.find((item,index)=>(item.position||index+1)===position)?.my_score||null;
-   const prefix=demo?'demo_':'live_';
-   if(record[prefix+'technique']==null)return null;
-   return {technique:record[prefix+'technique'],interpretation:record[prefix+'interpretation'],stage_presence:record.stage_presence,appearance:record.appearance};
-  }
-  const prior=readStored(entry);
-  if(prior){
-   const sum=criteria.reduce((total,[name])=>total+Number(prior[name]||0),0);
-   const saved=node('p',sw('已儲存')+' · '+sum+' '+sw('分'),'judge-saved-confirmation');
-   saved.setAttribute('role','status');content.append(saved);return;
-  }
-  const draft=drafts.get(key);
-  const form=node('form',undefined,'form-grid judge-score-form');
-  if(single)form.dataset.demoPosition=String(position);
-  form.setAttribute('aria-label',sw('評分')+' '+position);
-  for(const [name,label,max] of criteria){
-   const field=node('label',undefined,'field'),input=node('input');
-   input.name=name;input.type='number';input.inputMode='numeric';input.min='0';input.max=String(max);input.step='1';input.required=true;
-   input.value=draft?.values[name]??'';
-   field.append(node('span',sw(label)+'（0–'+max+'）'),input);form.append(field);
-  }
-  const declaration=node('label',undefined,'check'),check=node('input');
-  check.type='checkbox';check.name='conflict';check.required=true;check.checked=draft?.checked===true;
-  declaration.append(check,node('span',sw('我確認此次評分沒有利益衝突。')));form.append(declaration);
-  const feedback=node('p',undefined,'judge-save-feedback');feedback.setAttribute('role','status');
-  const save=node('button',sw('儲存評分'),'btn btn-primary judge-score-submit');save.type='submit';
-  const lookup=staffButton(sw('查詢是否已儲存'),'btn btn-soft judge-score-check',checkServer);lookup.id='judge-save-check';
-  const actions=node('div',undefined,'staff-score-actions');
-  actions.append(save,lookup);form.append(feedback,actions);content.append(form);
-  function capture(){
-   const current={values:formValues(form),checked:check.checked,uncertain:drafts.get(key)?.uncertain===true};
-   drafts.set(key,current);return current;
-  }
-  function indicator(message,state){
-   feedback.textContent=message?sw(message):'';feedback.dataset.state=state||'';
-   const running=requests.has(key),uncertain=Boolean(drafts.get(key)?.uncertain);
-   form.querySelectorAll('input').forEach(input=>{input.disabled=running});
-   save.disabled=running||uncertain;save.textContent=sw(running?'正在儲存…':'儲存評分');
-   lookup.hidden=!uncertain;lookup.disabled=running;
-  }
-  if(requests.has(key))indicator('正在儲存…','pending');
-  else if(draft?.uncertain)indicator('伺服器未確認分數。輸入內容已保留，請先查詢再重試。','error');
-  else indicator();
-  form.oninput=capture;
-  function scoresEqual(score,values){
-   return criteria.every(([name])=>score?.[name]!=null&&Number(score[name])===Number(values[name]));
-  }
-  async function readback(){
-   const response=await api('reviewer-queue?'+new URLSearchParams({view:'workbench',id:entry.id}));
-   const row=response.queue?.find(item=>item.id===entry.id&&(item.phase||'demo')===phase);
-   if(!row||(single&&!row.demo_entries?.some((item,index)=>(item.position||index+1)===position)))throw Error('score_readback_unavailable');
-   return row;
-  }
-  function confirmed(row,message){
-   if(staffRoute!==navigation||!account||role!=='reviewer')return;
-   if(single)work.my_score=readStored(row);
-   else Object.assign(entry,row);
-   drafts.delete(key);requests.delete(key);paint();
-   const current=navigation.state();
-   if(current?.id===entry.id&&current.detail===position){
-    navigation.display({focus:false});
-    const receipt=content.querySelector('.judge-saved-confirmation');
-    if(receipt&&message)receipt.textContent=sw(message)+' · '+receipt.textContent;
-   }
-  }
-  function notify(message){
-   if(form.isConnected)indicator(message,'error');
-   else if(staffRoute===navigation&&navigation.state()?.id===entry.id&&navigation.state()?.detail===position){
-    navigation.display({focus:false});
-    const current=content.querySelector('.judge-save-feedback');
-    if(current)current.textContent=sw(message);
-   }
-  }
-  async function checkServer(){
-   if(requests.has(key))return;
-   requests.add(key);indicator('正在讀取…','pending');
-   try{
-    const row=await readback();
-    if(readStored(row)){
-     const exact=scoresEqual(readStored(row),drafts.get(key)?.values||{});
-     confirmed(row,exact?'':'原有分數與本次輸入不同，本次分數未覆寫。');return;
-    }
-    const pending=drafts.get(key);if(pending)pending.uncertain=false;
-    requests.delete(key);
-    notify('未查到已儲存的分數，可以重新送出。');
-   }catch{
-    requests.delete(key);notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
-   }
-  }
-  form.onsubmit=async event=>{
-   event.preventDefault();
-   if(requests.has(key)||drafts.get(key)?.uncertain)return;
-   if(navigator.onLine===false){indicator('目前離線，分數尚未送出。','error');return}
-   const pending=capture(),payload={application_id:entry.id,no_conflict:pending.checked,...(single?{position}:{phase})};
-   for(const [name] of criteria)payload[name]=Number(pending.values[name]);
-   requests.add(key);indicator('正在儲存…','pending');
-   try {
-    const saved=await api(single?'january-video-score':'score',payload);
-    const sum=criteria.reduce((total,[name])=>total+payload[name],0);
-    if(saved.score!==sum||(single?saved.position!==position:saved.phase!==phase))throw Error('score_readback_unavailable');
-    const row=await readback();
-    if(!scoresEqual(readStored(row),payload))throw Error('score_readback_unavailable');
-    confirmed(row);return;
-   }catch{
-    if(staffRoute===navigation){
-     pending.uncertain=true;drafts.set(key,pending);
-    }
-   }finally{
-    requests.delete(key);
-    if(drafts.get(key)?.uncertain)notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
-   }
+  const idxInQueue=queue.findIndex(item=>item.id===entry.id);
+  const makeSeqNav=()=>{
+   if(queue.length<=1||idxInQueue<0)return null;
+   const bar=node('div',undefined,'judge-seq-bar');
+   const prev=staffButton(l==='ne'?'← अघिल्लो सहभागी':l.startsWith('en')?'← Previous':'← 上一位選手','btn btn-soft',()=>{if(idxInQueue>0)navigation.open(queue[idxInQueue-1]);});
+   prev.disabled=idxInQueue<=0;
+   const pos=node('span',(idxInQueue+1)+' / '+queue.length,'minor');
+   const next=staffButton(l==='ne'?'अर्को सहभागी →':l.startsWith('en')?'Next →':'下一位選手 →','btn btn-primary',()=>{if(idxInQueue<queue.length-1)navigation.open(queue[idxInQueue+1]);});
+   next.disabled=idxInQueue>=queue.length-1;
+   bar.append(prev,pos,next);
+   return bar;
   };
+  const topSeq=makeSeqNav();
+  if(topSeq)content.append(topSeq);
+  content.append(heading,node('p',[staffShortId(entry),entry.round_code,staffGroup(entry),sw(demo?'線上海選':phase==='qualifier'?'現場初賽':'決賽'),progress(entry)].join(' · '),'minor judge-demo-progress'));
+  const scoredTotals=works.map(w=>w.my_score?(Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0)):null).filter(v=>v!==null);
+  if(demo&&scoredTotals.length){
+   const bestScore=Math.max(...scoredTotals);
+   const bestCopy=l==='ne'?`⭐ यस सहभागीको उच्चतम अंक: ${bestScore} / 100`:l.startsWith('en')?`⭐ Contestant highest Demo score: ${bestScore} / 100`:`⭐ 此選手目前最高分作品：${bestScore} / 100 分（系統自動採計最高分）`;
+   content.append(node('p',bestCopy,'judge-best-banner'));
+  }
+  function renderSingleWork(target,work,index){
+   const position=work.position||index+1;
+   const card=node('section',undefined,'judge-demo-card');
+   card.dataset.demoPosition=String(position);
+   const single=entry.per_video_scoring&&demo;
+   const criteria=demo?[['technique','歌唱技巧與音準',60],['interpretation','情感表達與歌曲詮釋',40]]:
+    [['technique','歌唱技巧與音準',40],['interpretation','情感表達與歌曲詮釋',30],['stage_presence','舞台表現與台風',20],['appearance','儀態與整體呈現',10]];
+   const key=keyOf(entry,position);
+   function readStored(record){
+    if(single)return record.demo_entries?.find((item,i)=>(item.position||i+1)===position)?.my_score||null;
+    const prefix=demo?'demo_':'live_';
+    if(record[prefix+'technique']==null)return null;
+    return {technique:record[prefix+'technique'],interpretation:record[prefix+'interpretation'],stage_presence:record.stage_presence,appearance:record.appearance};
+   }
+   const prior=readStored(entry);
+   const cardHead=node('div',undefined,'judge-demo-card-head');
+   cardHead.append(node('h3',`Demo ${position} / ${works.length} · ${work.song_title||sw('現場評分')}`));
+   cardHead.append(node('span',prior?(`✅ ${criteria.reduce((t,[n])=>t+Number(prior[n]||0),0)} / 100`):sw('待評分'),prior?'pill is-done':'pill'));
+   card.append(cardHead);
+   staffSong(card,work,index+1,works.length);
+   if(demo&&works.length>1&&!entry.per_video_scoring){
+    card.append(node('p',sw('目前僅能觀看作品。'),'notice'));
+    target.append(card);return;
+   }
+   if(prior){
+    const sum=criteria.reduce((total,[name])=>total+Number(prior[name]||0),0);
+    const detail=criteria.map(([name,label])=>`${sw(label)} ${prior[name]}`).join(' ＋ ');
+    const saved=node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}（${detail}）`,'judge-saved-confirmation');
+    saved.setAttribute('role','status');card.append(saved);
+    target.append(card);return;
+   }
+   const draft=drafts.get(key);
+   const form=node('form',undefined,'form-grid judge-score-form');
+   if(single)form.dataset.demoPosition=String(position);
+   form.setAttribute('aria-label',sw('評分')+' '+position);
+   const inputs=[];
+   for(const [name,label,max] of criteria){
+    const field=node('label',undefined,'field'),input=node('input');
+    input.name=name;input.type='number';input.inputMode='numeric';input.min='0';input.max=String(max);input.step='1';input.required=true;
+    input.placeholder='0–'+max;
+    input.value=draft?.values[name]??'';
+    inputs.push(input);
+    field.append(node('span',sw(label)+'（0–'+max+'）'),input);form.append(field);
+   }
+   const liveTotal=node('p',undefined,'judge-live-total');
+   const updateLiveTotal=()=>{
+    const hasAny=inputs.some(i=>i.value!=='');
+    const sum=inputs.reduce((t,i)=>t+(Number.isFinite(Number(i.value))?Number(i.value):0),0);
+    liveTotal.textContent=l==='ne'?`कुल अंक: ${hasAny?sum:'—'} / 100`:l.startsWith('en')?`Total score: ${hasAny?sum:'—'} / 100`:`目前總分：${hasAny?sum:'—'} / 100 分`;
+   };
+   updateLiveTotal();
+   form.append(liveTotal);
+   const declaration=node('label',undefined,'check'),check=node('input');
+   check.type='checkbox';check.name='conflict';check.required=true;check.checked=draft?.checked===true;
+   declaration.append(check,node('span',sw('我確認此次評分沒有利益衝突。')));form.append(declaration);
+   const feedback=node('p',undefined,'judge-save-feedback');feedback.setAttribute('role','status');
+   const save=node('button',sw('儲存評分'),'btn btn-primary judge-score-submit');save.type='submit';
+   const lookup=staffButton(sw('查詢是否已儲存'),'btn btn-soft judge-score-check',checkServer);
+   const actions=node('div',undefined,'staff-score-actions');
+   actions.append(save,lookup);form.append(feedback,actions);card.append(form);target.append(card);
+   function capture(){
+    updateLiveTotal();
+    const current={values:formValues(form),checked:check.checked,uncertain:drafts.get(key)?.uncertain===true};
+    drafts.set(key,current);return current;
+   }
+   function indicator(message,state){
+    feedback.textContent=message?sw(message):'';feedback.dataset.state=state||'';
+    const running=requests.has(key),uncertain=Boolean(drafts.get(key)?.uncertain);
+    form.querySelectorAll('input').forEach(input=>{input.disabled=running});
+    save.disabled=running||uncertain;save.textContent=sw(running?'正在儲存…':'儲存評分');
+    lookup.hidden=!uncertain;lookup.disabled=running;
+   }
+   if(requests.has(key))indicator('正在儲存…','pending');
+   else if(draft?.uncertain)indicator('伺服器未確認分數。輸入內容已保留，請先查詢再重試。','error');
+   else indicator();
+   form.oninput=capture;
+   function scoresEqual(score,values){
+    return criteria.every(([name])=>score?.[name]!=null&&Number(score[name])===Number(values[name]));
+   }
+   async function readback(){
+    const response=await api('reviewer-queue?'+new URLSearchParams({view:'workbench',id:entry.id}));
+    const row=response.queue?.find(item=>item.id===entry.id&&(item.phase||'demo')===phase);
+    if(!row||(single&&!row.demo_entries?.some((item,i)=>(item.position||i+1)===position)))throw Error('score_readback_unavailable');
+    return row;
+   }
+   function confirmed(row,message){
+    if(staffRoute!==navigation||!account||role!=='reviewer')return;
+    if(single)work.my_score=readStored(row);
+    else Object.assign(entry,row);
+    drafts.delete(key);requests.delete(key);paint();
+    const current=navigation.state();
+    if(current?.id===entry.id){
+     navigation.display({focus:false});
+     const receipt=content.querySelector(`[data-demo-position="${position}"] .judge-saved-confirmation`)||content.querySelector('.judge-saved-confirmation');
+     if(receipt&&message)receipt.textContent=sw(message)+' · '+receipt.textContent;
+    }
+   }
+   function notify(message){
+    if(form.isConnected)indicator(message,'error');
+    else if(staffRoute===navigation&&navigation.state()?.id===entry.id){
+     navigation.display({focus:false});
+     const current=content.querySelector(`[data-demo-position="${position}"] .judge-save-feedback`)||content.querySelector('.judge-save-feedback');
+     if(current)current.textContent=sw(message);
+    }
+   }
+   async function checkServer(){
+    if(requests.has(key))return;
+    requests.add(key);indicator('正在讀取…','pending');
+    try{
+     const row=await readback();
+     if(readStored(row)){
+      const exact=scoresEqual(readStored(row),drafts.get(key)?.values||{});
+      confirmed(row,exact?'':'原有分數與本次輸入不同，本次分數未覆寫。');return;
+     }
+     const pending=drafts.get(key);if(pending)pending.uncertain=false;
+     requests.delete(key);
+     notify('未查到已儲存的分數，可以重新送出。');
+    }catch{
+     requests.delete(key);notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
+    }
+   }
+   form.onsubmit=async event=>{
+    event.preventDefault();
+    if(requests.has(key)||drafts.get(key)?.uncertain)return;
+    if(navigator.onLine===false){indicator('目前離線，分數尚未送出。','error');return}
+    const pending=capture(),payload={application_id:entry.id,no_conflict:pending.checked,...(single?{position}:{phase})};
+    for(const [name] of criteria)payload[name]=Number(pending.values[name]);
+    requests.add(key);indicator('正在儲存…','pending');
+    try {
+     const saved=await api(single?'january-video-score':'score',payload);
+     const sum=criteria.reduce((total,[name])=>total+payload[name],0);
+     if(saved.score!==sum||(single?saved.position!==position:saved.phase!==phase))throw Error('score_readback_unavailable');
+     const row=await readback();
+     if(!scoresEqual(readStored(row),payload))throw Error('score_readback_unavailable');
+     confirmed(row);return;
+    }catch{
+     if(staffRoute===navigation){
+      pending.uncertain=true;drafts.set(key,pending);
+     }
+    }finally{
+     requests.delete(key);
+     if(drafts.get(key)?.uncertain)notify('伺服器未確認分數。輸入內容已保留，請先查詢再重試。');
+    }
+   };
+  }
+  if(route.view==='song'){
+   const idx=works.findIndex((work,i)=>(work.position||i+1)===route.detail);
+   if(idx>=0)renderSingleWork(content,works[idx],idx);
+  }else{
+   works.forEach((work,index)=>renderSingleWork(content,work,index));
+  }
+  const bottomSeq=makeSeqNav();
+  if(bottomSeq)content.append(bottomSeq);
  }
  search.oninput=()=>{pageNo=1;paint()};filter.onchange=search.oninput;
  paint();window.staffRelocalize=()=>{paint();navigation.display({focus:false})};
