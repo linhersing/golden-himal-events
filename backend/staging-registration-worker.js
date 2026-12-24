@@ -292,9 +292,10 @@ export default {
     const memberPage=['/member','/member.html'].includes(pathname);
     const memberChallenge=memberPage&&
       (env.STAGING_PUBLIC_SIGNUP_ENABLED==='true'||env.STAGING_PASSWORD_SIGNUP_ENABLED==='true');
-    const staffChallenge=['/backoffice','/backoffice.html'].includes(pathname)&&env.STAGING_STAFF_TURNSTILE_REQUIRED==='true';
+    const staffPage=['/backoffice','/backoffice.html'].includes(pathname);
+    const staffChallenge=staffPage&&env.STAGING_STAFF_TURNSTILE_REQUIRED==='true';
     const streamChallenge=['/member','/member.html'].includes(pathname)&&env.STAGING_STREAM_INTAKE_TEST_ENABLED==='true'&&env.STAGING_STREAM_REGISTRATION_TEST_ENABLED==='true';
-    if(!memberPage&&!staffChallenge&&!streamChallenge)
+    if(!memberPage&&!staffPage&&!streamChallenge)
       return env.ASSETS.fetch(request);
     // The asset ETag identifies the HTML, not the flag-dependent CSP.
     const headers=new Headers(request.headers);
@@ -315,10 +316,10 @@ export default {
       if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+origin+';');
       else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src "+origin+";");
     }
-    // External media frames only on the member page, with fixed provider origins. Never widen script/connect sources.
-    if(memberPage){const videoOrigins='https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com https://drive.google.com';
+    // External media frames only on member and staff review pages, with fixed provider origins. Never widen script/connect sources.
+    if(memberPage||staffPage){const videoOrigins=(staffPage?"'self' ":"")+'https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com https://drive.google.com';
       if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+videoOrigins+';');
-      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src 'self' "+videoOrigins+";");
+      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src 'self' "+videoOrigins.replace(/^'self' /,'')+";");
     }
     response.headers.set('Content-Security-Policy',nextPolicy);
     return response;
