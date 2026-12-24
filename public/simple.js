@@ -2899,23 +2899,27 @@ async function renderJudge(){
     const worksStrip=node('div',undefined,'judge-roster-works');
     for(let i=0;i<items.length;i++){
      const w=items[i],pos=w.position||i+1;
-     const itemRow=node('div',undefined,'judge-roster-work-row');
-     const title=node('span',`Demo ${pos} · ${w.song_title||sw('現場評分')}`,'judge-roster-work-title');
-     const right=node('span',undefined,'judge-roster-work-meta');
+     const itemRow=node('span',undefined,'judge-roster-work-row');
+     const titleText=w.song_title?`D${pos} · ${w.song_title}`:`Demo ${pos}`;
+     const title=node('span',titleText,'judge-roster-work-title');
+     title.title=`Demo ${pos} · ${w.song_title||sw('現場評分')}`;
+     itemRow.append(title);
      if(w.my_score){
       const tot=Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0);
-      const scText=lang==='ne'?`${tot} अंक`:lang.startsWith('en')?`${tot} pts (${w.my_score.technique}+${w.my_score.interpretation})`:`${tot} 分（技巧 ${w.my_score.technique} / 情感 ${w.my_score.interpretation}）`;
-      right.append(node('span',scText,'judge-roster-work-score is-scored'));
+      const scText=lang==='ne'?`${tot} अंक`:lang.startsWith('en')?`${tot} pts`:`${tot} 分`;
+      const sc=node('span',scText,'judge-roster-work-score is-scored');
+      sc.title=lang==='ne'?`तकनीक ${w.my_score.technique} / भाव ${w.my_score.interpretation}`:lang.startsWith('en')?`Technique ${w.my_score.technique} / Expression ${w.my_score.interpretation}`:`技巧 ${w.my_score.technique} / 情感 ${w.my_score.interpretation}`;
+      itemRow.append(sc);
      }else{
-      right.append(node('span',sw('待評分'),'judge-roster-work-score'));
+      itemRow.append(node('span',sw('待評分'),'judge-roster-work-score'));
      }
      const extUrl=safeLink(w.demo_url);
      if(extUrl){
-      const extLink=node('a',lang==='ne'?'▶ भिडियो ↗':lang.startsWith('en')?'▶ Video ↗':'▶ 影片連結 ↗','judge-roster-work-link');
+      const extLink=node('a',lang==='ne'?'▶ ↗':lang.startsWith('en')?'▶ ↗':'▶ 影片 ↗','judge-roster-work-link');
       extLink.href=extUrl;extLink.target='_blank';extLink.rel='noopener noreferrer';
-      right.append(extLink);
+      extLink.title=w.song_title||('Demo '+pos);
+      itemRow.append(extLink);
      }
-     itemRow.append(title,right);
      worksStrip.append(itemRow);
     }
     card.append(worksStrip);
