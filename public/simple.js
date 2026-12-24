@@ -1111,31 +1111,7 @@ function drawEntry(a,withdrawalEnabled=false){
    link.href=url;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);
   }
  }
- if(memberCanDelete(a)){
-  const del=node('button',mt('delete'),'btn btn-soft');del.type='button';
-  del.onclick=()=>{
-   if(!confirm(mt('delTitle')+'\n\n'+mt('delBody')+' '+a.id))return;
-   run(async()=>{
-    const result=await api('delete-application',{application_id:a.id});
-    if(result.deleted_application_id!==a.id||result.testOnly!==true)throw Error('readback_mismatch');
-    const remaining=await renderMember();
-    if(remaining.some(row=>row.id===a.id))throw Error('readback_mismatch');
-    status(mt('deleted'));
-   });
-  };
-  // Public checkout is disabled under the 2026-11-18 Muse/Alan policy.
-  if(a.round_code==='2027-01')box.append(memberNode('p','januaryTestNotice','minor'));
-  actions.append(del);
- }
- if(withdrawalEnabled&&!a.member_withdrawn){
-  const withdraw=node('button',mt('withdrawEntry'),'btn btn-danger-outline');withdraw.type='button';
-  withdraw.onclick=()=>{if(!confirm(mt('withdrawConfirm')))return;run(async()=>{
-   const result=await api('withdraw-entry',{application_id:a.id});
-   if(result.application_id!==a.id||result.withdrawn!==true||result.testOnly!==true)throw Error('readback_mismatch');
-   const rows=await renderMember();if(!rows.some(row=>row.id===a.id&&row.member_withdrawn&&row.status==='withdrawn'))throw Error('readback_mismatch');
-   status(mt('withdrawSuccess'));
-  });};actions.append(withdraw);
- }
+ if(a.round_code==='2027-01')box.append(memberNode('p','januaryTestNotice','minor'));
  box.append(actions);
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
  box.append(renderSubmittedDetails(a));
@@ -1259,6 +1235,7 @@ async function renderMember(){
   if(proofBtn)proofBtn.dataset.applicationId=target?.id||'';
  }
 
+ const tools=$('member-account-tools');if(tools)tools.hidden=!hasEntries;
  const manageEdit=$('member-manage-edit'),manageNote=$('member-manage-note');
  const editable=rows.find(memberCanEdit),correctable=rows.find(row=>row.status!=='withdrawn');
  if(manageEdit){
@@ -1267,10 +1244,9 @@ async function renderMember(){
   manageEdit.textContent=mt(manageEdit.dataset.l);
   manageEdit.onclick=editable?()=>showEdit(editable):correctable?()=>showCorrection(correctable):null;
  }
- if(manageNote)manageNote.textContent=editable?mt('accountEditable'):hasEntries?editLockMessage(correctable||first):mt('accountNoEntry');
- const close=$('member-manage-close');if(close)close.hidden=v.member_withdrawal_enabled!==true;
- const erase=$('member-manage-delete');if(erase){erase.disabled=v.account_erase_allowed===false;erase.hidden=v.account_erase_allowed===false&&v.member_withdrawal_enabled===true;erase.title=erase.disabled?mt('accountProtectedHelp'):'';}
- if(manageNote&&v.account_erase_allowed===false)manageNote.textContent+=' '+mt('accountProtectedHelp');
+ if(manageNote)manageNote.textContent=editable?mt('accountEditable'):hasEntries?editLockMessage(correctable||first):'';
+ const close=$('member-manage-close');if(close)close.hidden=true;
+ const erase=$('member-manage-delete');if(erase){erase.disabled=true;erase.hidden=true;}
 
  // The API must explicitly open the later TEST round; a January entry alone is not permission.
  const secondAudition=hasEntries&&v.next_audition_round==='2027-04';

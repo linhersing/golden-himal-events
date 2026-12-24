@@ -608,7 +608,10 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #application-details > .helper-banner,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-fields-notice,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-test-fields > .field-hint,
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #demo-storage-notice{
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #demo-storage-notice,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #member-account-tools,
+body[data-page="member"] #member-manage-delete,
+body[data-page="member"] #member-manage-close{
  display:none!important;
 }
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell{
