@@ -8,7 +8,7 @@ const limitFor = (env,region) => {
 };
 export const januaryDemoPanel = env => {
  const size=Number(env.STAGING_JANUARY_TEST_PANEL_SIZE??3);
- return Number.isInteger(size)&&size>=3&&size<=5?size:null;
+ return Number.isInteger(size)&&size>=2&&size<=5?size:null;
 };
 export async function januaryDemoReady(env){
  try{
@@ -67,18 +67,19 @@ export async function submitJanuaryScore(request,env,reviewer,context){
 }
 
 const applicantScores=(source)=>`SELECT p.id,p.account_id,p.stage_name,f.competition_region AS region,v.position,
- COUNT(s.reviewer_id) AS judges,COALESCE(SUM(s.technique+s.interpretation),0) AS points
+ COUNT(s.reviewer_id) AS judges,COALESCE(SUM(s.technique+s.interpretation),0) AS points,
+ COALESCE(SUM(s.technique),0) AS technique_points,COALESCE(SUM(s.interpretation),0) AS interpretation_points
  FROM e2e_applications p JOIN ${source} f ON f.application_id=p.id
  JOIN e2e_demo_2027_videos v ON v.application_id=p.id
  LEFT JOIN e2e_demo_2027_scores s ON s.application_id=p.id AND s.position=v.position
  WHERE ${januaryDemoEligible('p')} AND f.competition_region=?
  GROUP BY p.id,v.position ORDER BY p.id,v.position`;
-const compare=(a,b)=>b.points*a.judges-a.points*b.judges;
+const compare=(a,b)=>(b.points*a.judges-a.points*b.judges)||((b.technique_points||0)*a.judges-(a.technique_points||0)*b.judges)||((b.interpretation_points||0)*a.judges-(a.interpretation_points||0)*b.judges);
 function rank(rows,panel){
  const entries=new Map();
  for(const row of rows){
   if(!entries.has(row.id))entries.set(row.id,{application_id:row.id,stage_name:row.stage_name,account_id:row.account_id,videos:[]});
-  entries.get(row.id).videos.push({position:row.position,judges:Number(row.judges),points:Number(row.points)});
+  entries.get(row.id).videos.push({position:row.position,judges:Number(row.judges),points:Number(row.points),technique_points:Number(row.technique_points||0),interpretation_points:Number(row.interpretation_points||0)});
  }
  const incomplete=[],bestByAccount=new Map();
  for(const entry of entries.values()){
