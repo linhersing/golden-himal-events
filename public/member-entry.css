@@ -552,3 +552,35 @@ body[data-page="member"] #application-form .mobile-review dd{
 @media(max-width:650px){
  #application-form .entry-stage{padding:12px 10px;border-radius:10px}
 }
+
+/* 2026-12-24: Focused distraction-free registration mode while actively filling out the form */
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .top-utilities,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell > .section-eyebrow,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell > .page-heading,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #member-auth-intro,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-prize-hero,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #register,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-rules-prep,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #ghv-entry-window,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .steps,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #new-application-callout,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #application-details > .helper-banner,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-fields-notice,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-test-fields > .field-hint,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #demo-storage-notice{
+ display:none!important;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell{
+ padding-top:8px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #application-details{
+ margin-top:4px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #entry-schedule-details{
+ margin:6px 0 8px;
+}
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #entry-schedule-details > summary{
+ padding:6px 10px;
+ min-height:38px;
+ font-size:.88rem;
+}
