@@ -408,9 +408,9 @@ test('V2 local duration pre-check allows <60s & 90-600s with advisories, blocks 
  await expect(card.getByRole('button',{name:'2. 開始上傳'})).toBeEnabled();
  expect(starts).toBe(0);
 
- // 3) Too long (>600s) rejected at 0 bytes + reveals 1-tap external link fallback
+ // 3) Too long (>120s) rejected at 0 bytes + reveals 1-tap external link fallback
  await input.setInputFiles({name:'long660.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
- await expect(card.getByRole('status')).toContainText('超過 10 分鐘上限');
+ await expect(card.getByRole('status')).toContainText('超過 2 分鐘上限');
  await expect(card.locator('.stream-link-fallback')).toBeVisible();
  expect(starts).toBe(0);
 
