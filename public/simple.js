@@ -729,8 +729,9 @@ function setupFrontlineForm(enabled,birthDateMax){
   const ySel=node('select',undefined,'ghv-birth-year'),mSel=node('select',undefined,'ghv-birth-month'),dSel=node('select',undefined,'ghv-birth-day');
   const badge=node('p',undefined,'ghv-birth-badge');badge.hidden=true;badge.setAttribute('aria-live','polite');
   const addOpt=(sel,v,label)=>{const o=node('option',label);o.value=v;sel.append(o)};
+  const currentLang=()=>{const c=String(window.GHVLocale?.lang||document.documentElement.lang||'zh').toLowerCase();return c==='ne'?'ne':c.startsWith('zh')?'zh':'en'};
   const fillLabels=()=>{
-   const l=lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en';
+   const l=currentLang();
    const ph={zh:['選擇西元年','月','日'],en:['Year','Month','Day'],ne:['वर्ष','महिना','दिन']}[l];
    if(ySel.options[0])ySel.options[0].textContent=ph[0];
    if(mSel.options[0])mSel.options[0].textContent=ph[1];
@@ -768,7 +769,8 @@ function setupFrontlineForm(enabled,birthDateMax){
   birth.setCustomValidity('');
   if(!raw){ui.badge.hidden=true;return;}
   const parsed=normalizeBirth(raw);
-  const l=lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en';
+  const lc=String(window.GHVLocale?.lang||document.documentElement.lang||'zh').toLowerCase();
+  const l=lc==='ne'?'ne':lc.startsWith('zh')?'zh':'en';
   if(!parsed){
    if(formatText||raw.length>=8){
     ui.badge.hidden=false;ui.badge.dataset.state='warn';
