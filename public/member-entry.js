@@ -3,6 +3,15 @@ const panels=[...form.querySelectorAll('[data-entry-stage]')];
 const nav=form.querySelector('.entry-steps');
 const tabs=[...nav.querySelectorAll('[data-entry-go]')];
 let current=0;
+function keepBrandTopOnLanding(){
+ if(location.hash!=='#register'&&location.hash!=='#login')return;
+ const memberPanel=document.getElementById('member-panel');
+ if(memberPanel&&!memberPanel.hidden)return;
+ window.scrollTo(0,0);
+}
+keepBrandTopOnLanding();
+requestAnimationFrame(keepBrandTopOnLanding);
+window.addEventListener('pageshow',keepBrandTopOnLanding);
 
 const works=[...form.querySelectorAll('.demo-work-card')];
 const workLang=()=>document.documentElement.lang.startsWith('zh')?'zh':document.documentElement.lang.startsWith('ne')?'ne':'en';

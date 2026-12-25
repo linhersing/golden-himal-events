@@ -91,11 +91,13 @@ test('contestants can read and reopen the phone submission guide before signing 
  const summary=guide.locator('summary');
  await page.locator('.ghp-shared-locale [data-lang=en]').click();
  await expect(summary).toHaveText('Upload your singing video');
+ await expect(steps.first()).toBeHidden();
+ await summary.press('Enter');
+ await expect(steps).toHaveCount(4);
  await expect(steps.first()).toBeVisible();
  await summary.press('Enter');
  await expect(steps.first()).toBeHidden();
  await summary.press('Enter');
- await expect(steps).toHaveCount(4);
  await expect(steps.first()).toBeVisible();
  await expect(steps.nth(1)).toContainText('invited test accounts');
  await expect(steps.nth(2)).toContainText('MP4 or MOV');
