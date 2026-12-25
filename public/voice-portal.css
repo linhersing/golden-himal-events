@@ -1,0 +1,333 @@
+/* Golden Himal Voice 2027 — Airy Champagne-Gold Competition Homepage Polish (2026-12-25) */
+
+/* 1. Airy, lighter champagne-ivory Palace Grand Hall backdrop */
+body[data-page="home"]{
+ position:relative;
+ isolation:isolate;
+ background:#fcf9f3;
+}
+body[data-page="home"]::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,rgba(255,232,178,.26) 0%,rgba(255,232,178,0) 62%),
+  linear-gradient(180deg,
+   rgba(253,251,247,.84) 0%,
+   rgba(252,248,240,.88) 48%,
+   rgba(249,243,233,.92) 100%),
+  url("./images/member-palace-golden-backdrop-20261225.webp");
+ background-position:center top,center top,center 30%;
+ background-size:100% 100%,cover,cover;
+ background-repeat:no-repeat;
+ filter:saturate(.92) brightness(1.04);
+}
+/* Keep mobile bottom dock pinned to viewport bottom (never trap under isolation context) */
+body[data-page="home"] > :not(.contest-dock):not(.ghv-mobile-dock){
+ position:relative;
+ z-index:1;
+}
+body[data-page="home"] .ghp-shared-atmosphere{
+ background:transparent;
+}
+body[data-page="home"] .ghp-shared-atmosphere::before,
+body[data-page="home"] .ghp-shared-atmosphere::after{
+ display:none;
+}
+
+/* 2. Refined header & event credits integration */
+body[data-page="home"] .event-credits{
+ border-bottom:1px solid rgba(206,178,128,.28);
+ background:rgba(255,253,248,.62);
+}
+
+/* 3. Hero composition & pixel-aligned width grid */
+body[data-page="home"] .front-hero{
+ align-items:center;
+ padding-top:clamp(18px,3vw,34px);
+ padding-bottom:clamp(22px,3.2vw,38px);
+}
+body[data-page="home"] .front-copy{
+ min-width:0;
+}
+body[data-page="home"] .front-copy .overline{
+ color:#98723d;
+ letter-spacing:.18em;
+ font-weight:760;
+}
+body[data-page="home"] .front-copy h1{
+ color:#46281c;
+ letter-spacing:.01em;
+}
+
+/* Softer warm-bronze prize banner (less dense, more luminous) */
+body[data-page="home"] .voice-hero-prizes{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+ background:linear-gradient(128deg,#694331 0%,#865a3c 55%,#9e7147 100%);
+ border:1px solid rgba(224,193,134,.55);
+ border-radius:16px;
+ box-shadow:0 12px 28px rgba(74,45,22,.16),inset 0 1px 0 rgba(255,244,218,.22);
+}
+body[data-page="home"] .voice-hero-prizes:hover{
+ border-color:rgba(235,205,148,.85);
+ box-shadow:0 16px 32px rgba(74,45,22,.22),inset 0 1px 0 rgba(255,244,218,.3);
+}
+body[data-page="home"] .voice-hero-prizes strong{
+ color:#fff1cd;
+}
+body[data-page="home"] .voice-hero-prizes .voice-hero-prize-max{
+ border-left:1px solid rgba(255,235,196,.38);
+}
+body[data-page="home"] .voice-hero-prizes .voice-hero-prize-max strong{
+ color:#fffaf0;
+}
+body[data-page="home"] .voice-hero-eligibility{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+ color:#6c5139;
+}
+
+/* 4. Editorial typography: voice-talent-lead & 活動宗旨 plaque echoing the emblem below */
+body[data-page="home"] .voice-talent-lead{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+ margin:6px 0 14px;
+ color:#584031;
+ font-size:clamp(1.01rem,1.25vw,1.1rem);
+ line-height:1.72;
+ font-weight:500;
+}
+body[data-page="home"] .mission-intro{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+ margin:0 0 18px;
+ padding:16px 20px 18px;
+ display:grid;
+ gap:7px;
+ border-radius:16px;
+ border:1px solid rgba(208,180,128,.34);
+ border-top:2px solid rgba(201,164,98,.62);
+ background:linear-gradient(180deg,rgba(255,254,251,.90) 0%,rgba(253,249,240,.84) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ box-shadow:0 8px 22px rgba(72,46,24,.06);
+ color:#5b483a;
+ font-size:1.01rem;
+ line-height:1.78;
+}
+body[data-page="home"] .mission-intro strong{
+ font-family:Georgia,"Noto Serif TC","Noto Serif Devanagari",serif;
+ font-size:.98rem;
+ font-weight:700;
+ letter-spacing:.22em;
+ color:#8f6832;
+ line-height:1.4;
+}
+body[data-page="home"] .ghv-early-note{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+}
+
+/* 5. Action buttons: exact width alignment with prize banner & refined finish */
+body[data-page="home"] .front-actions{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:11px;
+ width:100%;
+ max-width:580px;
+ margin:14px 0 0;
+ box-sizing:border-box;
+}
+body[data-page="home"] .front-actions .choice{
+ width:100%;
+ max-width:100%;
+ box-sizing:border-box;
+ margin:0;
+ min-height:84px;
+ padding:15px 18px;
+ border-radius:15px;
+ border:1px solid rgba(210,184,138,.52);
+ background:linear-gradient(180deg,rgba(255,254,251,.94) 0%,rgba(252,247,238,.92) 100%);
+ box-shadow:0 8px 20px rgba(72,45,22,.07);
+ transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+body[data-page="home"] .front-actions .choice:hover{
+ transform:translateY(-2px);
+ border-color:rgba(196,158,94,.78);
+ box-shadow:0 12px 26px rgba(72,45,22,.12);
+}
+body[data-page="home"] .front-actions .choice-main{
+ background:linear-gradient(125deg,#6e3e26 0%,#8f5835 60%,#a1693c 100%);
+ border-color:rgba(166,118,70,.72);
+ color:#fffaf2;
+ box-shadow:0 12px 26px rgba(78,44,22,.18);
+}
+body[data-page="home"] .front-actions .choice-main:hover{
+ box-shadow:0 16px 32px rgba(78,44,22,.24);
+ border-color:rgba(214,174,108,.85);
+}
+body[data-page="home"] .front-actions .choice-icon{
+ background:rgba(169,124,62,.11);
+ color:#855b29;
+}
+body[data-page="home"] .front-actions .choice-main .choice-icon{
+ background:rgba(255,246,226,.16);
+ color:#ffe7b5;
+}
+body[data-page="home"] .choice small{
+ font-size:.95rem;
+}
+body[data-page="home"] .choice-main small{
+ color:#fff5e6;
+}
+body[data-page="home"] .ghv-secondary-shortcuts{
+ width:100%;
+ max-width:580px;
+ box-sizing:border-box;
+}
+
+/* Keep approved wedding emblem completely borderless/shadowless per test contract */
+body[data-page="home"] .front-hero .front-visual.front-visual-wedding-image{
+ border:0;
+ box-shadow:none;
+ background:transparent;
+}
+
+/* 6. Frosted ivory polish for countdown, prizes, timeline & contact */
+body[data-page="home"] #ghv-entry-window{
+ border-radius:16px;
+ border:1px solid rgba(208,180,128,.36);
+ border-top:2px solid rgba(201,164,98,.55);
+ background:linear-gradient(180deg,rgba(255,254,251,.93) 0%,rgba(252,247,238,.90) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ box-shadow:0 10px 26px rgba(72,45,22,.07);
+}
+body[data-page="home"] .voice-prize-teaser{
+ border-radius:18px;
+ border:1px solid rgba(208,180,128,.36);
+ border-top:2px solid rgba(201,164,98,.52);
+ background:linear-gradient(180deg,rgba(255,254,251,.93) 0%,rgba(252,247,238,.90) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ box-shadow:0 12px 30px rgba(72,45,22,.07);
+}
+body[data-page="home"] .voice-prize-tier{
+ background:rgba(255,253,249,.92);
+ border-color:rgba(212,186,142,.48);
+}
+body[data-page="home"] .voice-prize-tier:first-child{
+ background:linear-gradient(180deg,#fcf1d8 0%,#f7e5be 100%);
+ border-color:rgba(201,158,86,.62);
+}
+body[data-page="home"] .ghv-journey{
+ border-radius:18px;
+ border:1px solid rgba(208,180,128,.34);
+ background:linear-gradient(180deg,rgba(255,254,251,.92) 0%,rgba(252,247,239,.88) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ box-shadow:0 12px 30px rgba(72,45,22,.06);
+ padding:clamp(20px,3vw,36px);
+ box-sizing:border-box;
+}
+body[data-page="home"] .ghv-contact-brand{
+ border-radius:18px;
+ border:1px solid rgba(208,180,128,.36);
+ background:linear-gradient(180deg,rgba(255,254,251,.92) 0%,rgba(252,247,239,.90) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ box-shadow:0 10px 26px rgba(72,45,22,.06);
+}
+body[data-page="home"] .site-shell-footer{
+ background:rgba(252,248,240,.72);
+ border-top:1px solid rgba(208,180,128,.30);
+}
+
+/* 7. Mobile edge-to-edge alignment: buttons match prize banner 100% */
+@media(max-width:830px){
+ body[data-page="home"] .front-hero{
+  gap:18px;
+  padding-top:14px;
+  padding-bottom:22px;
+ }
+ body[data-page="home"] .front-copy{
+  width:100%;
+  max-width:520px;
+  margin-inline:auto;
+ }
+ body[data-page="home"] .voice-hero-prizes,
+ body[data-page="home"] .voice-hero-eligibility,
+ body[data-page="home"] .voice-talent-lead,
+ body[data-page="home"] .mission-intro,
+ body[data-page="home"] .ghv-early-note,
+ body[data-page="home"] .front-actions,
+ body[data-page="home"] .ghv-secondary-shortcuts{
+  width:100%;
+  max-width:100%;
+  margin-inline:0;
+  box-sizing:border-box;
+ }
+ body[data-page="home"] .voice-hero-prizes{
+  margin-top:14px;
+  margin-bottom:8px;
+ }
+ body[data-page="home"] .voice-talent-lead{
+  text-align:center;
+  margin:8px 0 12px;
+  padding-inline:4px;
+ }
+ body[data-page="home"] .mission-intro{
+  text-align:center;
+  padding:15px 16px 16px;
+  margin:0 0 14px;
+ }
+ body[data-page="home"] .mission-intro strong{
+  letter-spacing:.26em;
+  padding-left:.26em;
+ }
+ body[data-page="home"] .front-actions{
+  gap:10px;
+  margin-top:12px;
+ }
+ body[data-page="home"] .front-actions .choice{
+  width:100%;
+  min-height:82px;
+  padding:14px 16px;
+ }
+ body[data-page="home"] .ghv-secondary-shortcuts{
+  justify-content:center;
+  text-align:center;
+ }
+}
+@media(max-width:520px){
+ body[data-page="home"] .mission-intro{
+  font-size:.96rem;
+  line-height:1.72;
+  padding:14px 14px 15px;
+  border-radius:14px;
+ }
+ body[data-page="home"] .mission-intro strong{
+  font-size:.92rem;
+ }
+ body[data-page="home"] .voice-talent-lead{
+  font-size:.96rem;
+  line-height:1.68;
+ }
+ body[data-page="home"] .front-actions .choice{
+  padding:13px 15px;
+ }
+ body[data-page="home"] .choice strong{
+  font-size:1.18rem;
+ }
+ body[data-page="home"] .choice small{
+  font-size:.95rem;
+ }
+}
