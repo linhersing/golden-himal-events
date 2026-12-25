@@ -45,3 +45,18 @@ test('five-stage schedule has independent Chinese, English, Nepali display strin
  assert.match(css,/@media\(max-width:690px\)/);
  assert.match(css,/@media\(max-width:360px\)/);
 });
+
+test('advancement overview and non-elimination milestones are visible in the five-stage journey',()=>{
+ const summary=voice.match(/<ol class="ghv-advancement-grid">([\s\S]*?)<\/ol>/)?.[1];
+ assert.ok(summary);
+ assert.deepEqual([...summary.matchAll(/<strong>(\d+)<\/strong>/g)].map(m=>Number(m[1])),[100,40,20,10]);
+ const milestones=[...voice.matchAll(/<aside class="ghv-journey-milestone">([\s\S]*?)<\/aside>/g)];
+ assert.equal(milestones.length,2);
+ assert.match(milestones[0][1],/2 月上旬（預定）.*海選結果公告/);
+ assert.match(milestones[1][1],/3 月中旬至 4 月中旬（預定）.*自願參加.*不影響總決賽資格/);
+ assert.ok(milestones[0].index<voice.indexOf('datetime="2027-02-12"'));
+ assert.ok(milestones[1].index<voice.indexOf('datetime="2027-04-14"'));
+ for(const key of ['advancementHeading','advancementAudition','advancementPreliminary','advancementSemi','advancementFinal','advancementArea50','advancementArea20','advancementArea10','advancementArea5','journeyResultDate','journeyResultNote','journeyTrainingDate']){
+  assert.equal((voiceLocale.match(new RegExp('"'+key+'"\\s*:','g'))||[]).length,3,key+' should be translated in three languages');
+ }
+});

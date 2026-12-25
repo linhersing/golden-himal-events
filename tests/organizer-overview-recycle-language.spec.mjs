@@ -230,3 +230,24 @@ test('public stage details translate, open one at a time and locate the shirt on
  await expect(page.locator('.ghv-journey-poster img')).toBeVisible();
  expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('public advancement milestones are prominent and localized at mobile and desktop sizes',async({page})=>{
+ for(const width of [320,390,1280]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/voice.html');
+  const advancement=page.locator('.ghv-advancement');
+  const milestones=page.locator('.ghv-journey-milestone');
+  await expect(advancement.locator('strong')).toHaveText(['100','40','20','10']);
+  await expect(milestones).toHaveCount(2);
+  await expect(page.locator('details[name=ghv-stage][open]')).toHaveCount(0);
+  for(const [lang,result,training] of [['zh','2 月上旬','自願參加'],['en','Early February','Optional pre-final'],['ne','फेब्रुअरी','ऐच्छिक']]){
+   await page.locator('[data-lang='+lang+']').first().click();
+   await expect(advancement).toBeVisible();
+   await expect(milestones.nth(0)).toBeVisible();
+   await expect(milestones.nth(0)).toContainText(result);
+   await expect(milestones.nth(1)).toBeVisible();
+   await expect(milestones.nth(1)).toContainText(training);
+   expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+ }
+});
