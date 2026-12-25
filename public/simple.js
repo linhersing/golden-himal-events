@@ -660,16 +660,71 @@ function setupFrontlineForm(enabled,birthDateMax){
  birthWrap.hidden=!age;
  birth.disabled=!age;birth.required=age;birth.dataset.birthMax=age?birthDateMax:'';
  const normalizeBirth=raw=>{
-  const s=String(raw||'').trim().replace(/[./\s]+/g,'-');
-  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)||/^(\d{4})(\d{2})(\d{2})$/.exec(s);
-  if(!m)return null;
-  const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
-  if(y<1920||y>2025||mo<1||mo>12||d<1||d>31)return null;
-  const dt=new Date(Date.UTC(y,mo-1,d));
-  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
-  return `${String(y).padStart(4,'0')}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const s0=String(raw||'').trim();
+  if(!s0||s0.length>64)return null;
+  let s=s0.replace(/[\u0966-\u096F]/g,ch=>String(ch.charCodeAt(0)-0x0966))
+   .replace(/[\uFF10-\uFF19]/g,ch=>String(ch.charCodeAt(0)-0xFF10))
+   .replace(/[年／\.。．、]/g,'-')
+   .replace(/月/g,'-')
+   .replace(/[日号號]/g,'');
+  const months={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+  s=s.replace(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/gi,m=>String(months[m.toLowerCase()]));
+  const toIso=(y,mo,d,bs=false)=>{
+   if(!Number.isInteger(y)||!Number.isInteger(mo)||!Number.isInteger(d))return null;
+   if(y>=2027&&y<=2085){
+    if(mo<1||mo>12||d<1||d>32)return null;
+    const approx=new Date(Date.UTC(y-57,3+(mo-1),d+13));
+    if(!Number.isFinite(approx.getTime()))return null;
+    return {iso:approx.toISOString().slice(0,10),bs:true};
+   }
+   if(y<1900||y>2026||mo<1||mo>12||d<1||d>31)return null;
+   const dt=new Date(Date.UTC(y,mo-1,d));
+   if(!Number.isFinite(dt.getTime())||dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+   return {iso:`${String(y).padStart(4,'0')}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`,bs};
+  };
+  const compact=s.replace(/\s+/g,'');
+  if(/^\d{8}$/.test(compact)){
+   const yFirst=Number(compact.slice(0,4)),mFirst=Number(compact.slice(4,6)),dFirst=Number(compact.slice(6,8));
+   if(yFirst>=1900&&yFirst<=2085){const res=toIso(yFirst,mFirst,dFirst);if(res)return res;}
+   const yLast=Number(compact.slice(4,8)),p1=Number(compact.slice(0,2)),p2=Number(compact.slice(2,4));
+   if(yLast>=1900&&yLast<=2085)return toIso(yLast,p2,p1)||toIso(yLast,p1,p2);
+   return null;
+  }
+  const parts=s.split(/[^0-9]+/).filter(Boolean);
+  if(parts.length!==3)return null;
+  const [a,b,c]=parts.map(Number);
+  if(parts[0].length===4)return toIso(a,b,c);
+  if(parts[2].length===4){
+   if(b>12&&a<=12)return toIso(c,a,b);
+   return toIso(c,b,a)||toIso(c,a,b);
+  }
+  if(parts[0].length===2&&a>31&&parts[2].length===2)return toIso((a<=26?2000:1900)+a,b,c);
+  if(parts[2].length===2&&parts[0].length<=2&&parts[1].length<=2){
+   const y=(c<=26?2000:1900)+c;
+   if(b>12&&a<=12)return toIso(y,a,b);
+   return toIso(y,b,a)||toIso(y,a,b);
+  }
+  return null;
  };
+ const calcNepalAge=iso=>{
+  const [by,bm,bd]=iso.split('-').map(Number);
+  const nepal=new Date(Date.now()+(5*60+45)*60_000);
+  let realAge=nepal.getUTCFullYear()-by;
+  const nm=nepal.getUTCMonth()+1,nd=nepal.getUTCDate();
+  if(nm<bm||(nm===bm&&nd<bd))realAge--;
+  return realAge;
+ };
+ birth._normalizeBirth=normalizeBirth;
+ birth._calcNepalAge=calcNepalAge;
  if(!birthWrap.querySelector('.ghv-birth-selects')){
+  const inputWrap=birth.closest('.ghv-birth-input-wrap')||birth.parentElement;
+  const calWrap=node('span',undefined,'ghv-birth-cal-btn');
+  calWrap.setAttribute('aria-hidden','true');
+  const calIcon=node('span','📅');
+  const calInput=node('input',undefined,'ghv-birth-cal-input');
+  calInput.type='date';calInput.tabIndex=-1;calInput.setAttribute('aria-label','Calendar date picker');
+  calWrap.append(calIcon,calInput);
+  if(inputWrap.classList.contains('ghv-birth-input-wrap'))inputWrap.append(calWrap);
   const row=node('div',undefined,'ghv-birth-selects');
   const ySel=node('select',undefined,'ghv-birth-year'),mSel=node('select',undefined,'ghv-birth-month'),dSel=node('select',undefined,'ghv-birth-day');
   const badge=node('p',undefined,'ghv-birth-badge');badge.hidden=true;badge.setAttribute('aria-live','polite');
@@ -689,51 +744,60 @@ function setupFrontlineForm(enabled,birthDateMax){
   for(let d=1;d<=31;d++)addOpt(dSel,String(d).padStart(2,'0'),String(d).padStart(2,'0'));
   fillLabels();
   row.append(ySel,mSel,dSel);
-  birth.after(row,badge);
+  (inputWrap.classList.contains('ghv-birth-input-wrap')?inputWrap:birth).after(row,badge);
   const syncFromSelects=()=>{
    if(ySel.value&&mSel.value&&dSel.value){
-    const iso=normalizeBirth(`${ySel.value}-${mSel.value}-${dSel.value}`);
-    if(iso){birth.value=iso;birth.dispatchEvent(new Event('input',{bubbles:true}));birth.dispatchEvent(new Event('change',{bubbles:true}));}
+    const res=normalizeBirth(`${ySel.value}-${mSel.value}-${dSel.value}`);
+    if(res){birth.value=res.iso;birth.dispatchEvent(new Event('input',{bubbles:true}));birth.dispatchEvent(new Event('change',{bubbles:true}));}
    }
   };
   for(const sel of [ySel,mSel,dSel])sel.addEventListener('change',syncFromSelects);
+  calInput.addEventListener('change',()=>{
+   if(calInput.value){birth.value=calInput.value;birth.dispatchEvent(new Event('input',{bubbles:true}));birth.dispatchEvent(new Event('change',{bubbles:true}));}
+  });
+  calWrap.addEventListener('click',()=>{if(!calInput.disabled)try{calInput.showPicker?.()}catch{}});
   window.addEventListener('ghv:languagechange',fillLabels);
-  birthWrap._birthUi={ySel,mSel,dSel,badge,fillLabels};
+  birthWrap._birthUi={ySel,mSel,dSel,calInput,badge,fillLabels};
  }
  const ui=birthWrap._birthUi;
  const validateBirth=(formatText=false)=>{
   if(!ui)return;
   const maxIso=birth.dataset.birthMax||'';
+  if(maxIso)ui.calInput.max=maxIso;
   const raw=birth.value.trim();
   birth.setCustomValidity('');
   if(!raw){ui.badge.hidden=true;return;}
-  const iso=normalizeBirth(raw);
+  const parsed=normalizeBirth(raw);
   const l=lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en';
-  if(!iso){
+  if(!parsed){
    if(formatText||raw.length>=8){
     ui.badge.hidden=false;ui.badge.dataset.state='warn';
-    ui.badge.textContent={zh:'請輸入 4 位西元年（例如 1998-05-12）或用下方選單選擇。',en:'Enter a 4-digit year (e.g. 1998-05-12) or pick below.',ne:'४ अङ्कको वर्ष (जस्तै 1998-05-12) लेख्नुहोस् वा तल छान्नुहोस्।'}[l];
+    ui.badge.textContent={zh:'請輸入完整年月日（例如 19980512 或 1998-05-12），或點右側日曆 📅／下方選單。',en:'Enter full date (e.g. 19980512 or 1998-05-12), tap 📅, or pick below.',ne:'पूरा मिति लेख्नुहोस् (19980512 वा 1998-05-12), 📅 थिच्नुहोस् वा तल छान्नुहोस्।'}[l];
    }
    birth.setCustomValidity(mt('birthDateInvalid'));
    return;
   }
+  const iso=parsed.iso;
   if(formatText&&birth.value!==iso)birth.value=iso;
   const [yy,mm,dd]=iso.split('-');
   if(ui.ySel.value!==yy)ui.ySel.value=yy;
   if(ui.mSel.value!==mm)ui.mSel.value=mm;
   if(ui.dSel.value!==dd)ui.dSel.value=dd;
+  if(ui.calInput.value!==iso)ui.calInput.value=iso;
+  const realAge=calcNepalAge(iso);
+  const bsNote=parsed.bs?{zh:'・尼泊爾曆自動換算',en:' · B.S. converted',ne:' · वि.सं. बाट रूपान्तरित'}[l]:'';
   if(maxIso&&iso>maxIso){
    ui.badge.hidden=false;ui.badge.dataset.state='error';
-   ui.badge.textContent={zh:'⚠️ 未滿 18 歲（送出當日以尼泊爾時間計算須年滿 18 歲，無法報名）。',en:'⚠️ Under 18 (must be 18+ on submission day in Nepal time).',ne:'⚠️ १८ वर्ष नपुगेको (दर्ता मितिमा कम्तीमा १८ वर्ष पुगेको हुनुपर्छ)।'}[l];
+   ui.badge.textContent={zh:`⚠️ 實歲 ${realAge} 歲（西元 ${iso}${bsNote}）— 送出當日須年滿 18 歲，無法報名。`,en:`⚠️ Age ${realAge} (${iso}${bsNote}) — must be 18+ on submission day.`,ne:`⚠️ उमेर ${realAge} वर्ष (${iso}${bsNote}) — १८ वर्ष नपुगेकाले दर्ता गर्न मिल्दैन।`}[l];
    birth.setCustomValidity(mt('ageBelow18'));
   }else{
    ui.badge.hidden=false;ui.badge.dataset.state='ok';
-   ui.badge.textContent={zh:'✅ 已滿 18 歲（符合年齡資格）',en:'✅ 18+ verified (eligible age)',ne:'✅ १८ वर्ष पूरा भयो (योग्य उमेर)'}[l];
+   ui.badge.textContent={zh:`✅ 實歲 ${realAge} 歲（西元 ${iso}${bsNote}・已滿 18 歲，符合資格）`,en:`✅ Age ${realAge} (${iso}${bsNote} · 18+ verified)`,ne:`✅ उमेर ${realAge} वर्ष (${iso}${bsNote} · १८ वर्ष पूरा भयो)`}[l];
    birth.setCustomValidity('');
   }
  };
  if(ui){
-  for(const sel of [ui.ySel,ui.mSel,ui.dSel])sel.disabled=!age;
+  for(const sel of [ui.ySel,ui.mSel,ui.dSel,ui.calInput])sel.disabled=!age;
   ui.fillLabels();
  }
  birth.oninput=()=>validateBirth(false);
@@ -3306,6 +3370,10 @@ const application=$('application-form'),details=$('application-details'),start=$
  const submittingAccount=account?.id;
  try{
   const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
+  if(typeof v.birth_date==='string'&&application.elements.birth_date?._normalizeBirth){
+   const norm=application.elements.birth_date._normalizeBirth(v.birth_date);
+   if(norm?.iso)v.birth_date=norm.iso;
+  }
   const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
   for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
   if(multiAllowed)data.demo_entries=selectedDemos;
