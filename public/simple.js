@@ -656,16 +656,94 @@ function setupFrontlineForm(enabled,birthDateMax){
  next.hidden=!frontlineFormEnabled;next.disabled=!frontlineFormEnabled;
  legacy.hidden=frontlineFormEnabled;
  const birth=form.elements.birth_date,basis=form.elements.eligibility_basis,affiliation=form.elements.affiliation;
- $('frontline-birth-date').hidden=!age;
- birth.disabled=!age;birth.required=age;birth.max=age?birthDateMax:'';
- const clearBirthValidity=()=>birth.setCustomValidity('');
- birth.oninput=clearBirthValidity;
- birth.onchange=clearBirthValidity;
- birth.onblur=clearBirthValidity;
- birth.oninvalid=()=>{
-  birth.setCustomValidity('');
-  if(!birth.validity.valid)birth.setCustomValidity(mt(birth.validity.rangeOverflow?'ageBelow18':'birthDateInvalid'));
+ const birthWrap=$('frontline-birth-date');
+ birthWrap.hidden=!age;
+ birth.disabled=!age;birth.required=age;birth.dataset.birthMax=age?birthDateMax:'';
+ const normalizeBirth=raw=>{
+  const s=String(raw||'').trim().replace(/[./\s]+/g,'-');
+  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)||/^(\d{4})(\d{2})(\d{2})$/.exec(s);
+  if(!m)return null;
+  const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+  if(y<1920||y>2025||mo<1||mo>12||d<1||d>31)return null;
+  const dt=new Date(Date.UTC(y,mo-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+  return `${String(y).padStart(4,'0')}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
  };
+ if(!birthWrap.querySelector('.ghv-birth-selects')){
+  const row=node('div',undefined,'ghv-birth-selects');
+  const ySel=node('select',undefined,'ghv-birth-year'),mSel=node('select',undefined,'ghv-birth-month'),dSel=node('select',undefined,'ghv-birth-day');
+  const badge=node('p',undefined,'ghv-birth-badge');badge.hidden=true;badge.setAttribute('aria-live','polite');
+  const addOpt=(sel,v,label)=>{const o=node('option',label);o.value=v;sel.append(o)};
+  const fillLabels=()=>{
+   const l=lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en';
+   const ph={zh:['選擇西元年','月','日'],en:['Year','Month','Day'],ne:['वर्ष','महिना','दिन']}[l];
+   if(ySel.options[0])ySel.options[0].textContent=ph[0];
+   if(mSel.options[0])mSel.options[0].textContent=ph[1];
+   if(dSel.options[0])dSel.options[0].textContent=ph[2];
+  };
+  addOpt(ySel,'','選擇西元年');
+  for(let y=2010;y>=1925;y--)addOpt(ySel,String(y),String(y));
+  addOpt(mSel,'','月');
+  for(let mo=1;mo<=12;mo++)addOpt(mSel,String(mo).padStart(2,'0'),String(mo).padStart(2,'0'));
+  addOpt(dSel,'','日');
+  for(let d=1;d<=31;d++)addOpt(dSel,String(d).padStart(2,'0'),String(d).padStart(2,'0'));
+  fillLabels();
+  row.append(ySel,mSel,dSel);
+  birth.after(row,badge);
+  const syncFromSelects=()=>{
+   if(ySel.value&&mSel.value&&dSel.value){
+    const iso=normalizeBirth(`${ySel.value}-${mSel.value}-${dSel.value}`);
+    if(iso){birth.value=iso;birth.dispatchEvent(new Event('input',{bubbles:true}));birth.dispatchEvent(new Event('change',{bubbles:true}));}
+   }
+  };
+  for(const sel of [ySel,mSel,dSel])sel.addEventListener('change',syncFromSelects);
+  window.addEventListener('ghv:languagechange',fillLabels);
+  birthWrap._birthUi={ySel,mSel,dSel,badge,fillLabels};
+ }
+ const ui=birthWrap._birthUi;
+ const validateBirth=(formatText=false)=>{
+  if(!ui)return;
+  const maxIso=birth.dataset.birthMax||'';
+  const raw=birth.value.trim();
+  birth.setCustomValidity('');
+  if(!raw){ui.badge.hidden=true;return;}
+  const iso=normalizeBirth(raw);
+  const l=lang==='ne'?'ne':lang.startsWith('zh')?'zh':'en';
+  if(!iso){
+   if(formatText||raw.length>=8){
+    ui.badge.hidden=false;ui.badge.dataset.state='warn';
+    ui.badge.textContent={zh:'請輸入 4 位西元年（例如 1998-05-12）或用下方選單選擇。',en:'Enter a 4-digit year (e.g. 1998-05-12) or pick below.',ne:'४ अङ्कको वर्ष (जस्तै 1998-05-12) लेख्नुहोस् वा तल छान्नुहोस्।'}[l];
+   }
+   birth.setCustomValidity(mt('birthDateInvalid'));
+   return;
+  }
+  if(formatText&&birth.value!==iso)birth.value=iso;
+  const [yy,mm,dd]=iso.split('-');
+  if(ui.ySel.value!==yy)ui.ySel.value=yy;
+  if(ui.mSel.value!==mm)ui.mSel.value=mm;
+  if(ui.dSel.value!==dd)ui.dSel.value=dd;
+  if(maxIso&&iso>maxIso){
+   ui.badge.hidden=false;ui.badge.dataset.state='error';
+   ui.badge.textContent={zh:'⚠️ 未滿 18 歲（送出當日以尼泊爾時間計算須年滿 18 歲，無法報名）。',en:'⚠️ Under 18 (must be 18+ on submission day in Nepal time).',ne:'⚠️ १८ वर्ष नपुगेको (दर्ता मितिमा कम्तीमा १८ वर्ष पुगेको हुनुपर्छ)।'}[l];
+   birth.setCustomValidity(mt('ageBelow18'));
+  }else{
+   ui.badge.hidden=false;ui.badge.dataset.state='ok';
+   ui.badge.textContent={zh:'✅ 已滿 18 歲（符合年齡資格）',en:'✅ 18+ verified (eligible age)',ne:'✅ १८ वर्ष पूरा भयो (योग्य उमेर)'}[l];
+   birth.setCustomValidity('');
+  }
+ };
+ if(ui){
+  for(const sel of [ui.ySel,ui.mSel,ui.dSel])sel.disabled=!age;
+  ui.fillLabels();
+ }
+ birth.oninput=()=>validateBirth(false);
+ birth.onchange=()=>validateBirth(true);
+ birth.onblur=()=>validateBirth(true);
+ birth.oninvalid=()=>{
+  validateBirth(true);
+  if(!birth.validity.valid&&!birth.validationMessage)birth.setCustomValidity(mt('birthDateInvalid'));
+ };
+ validateBirth(false);
  $('frontline-education-basis').hidden=age;
  basis.disabled=age;basis.required=!age;
  $('registration-affiliation').hidden=age;

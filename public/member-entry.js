@@ -377,7 +377,6 @@ function advanceEntryStage(){
   }
  }
  const profile=splitRegion()&&current===0&&form.dataset.part==='profile';
- form.elements.birth_date?.setCustomValidity('');
  const fields=[...panels[current].querySelectorAll('input,select,textarea')];
  const invalid=firstInvalid(profile?fields.filter(f=>!f.closest('[data-region-field]')):fields);
  if(invalid)reportEntryField(invalid);
