@@ -314,27 +314,28 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 
 /* Official QR-landing Prize Hero Card on /member#register (CSP-safe & locale-aware) */
 .member-prize-hero{
- margin:12px 0 18px;
- border-radius:14px;
+ margin:8px 0 0;
+ border-radius:18px 18px 0 0;
  background:
-  radial-gradient(circle at 88% 12%,rgba(232,192,108,.24) 0%,rgba(232,192,108,0) 52%),
-  linear-gradient(155deg,#2a1915 0%,#44281f 58%,#361f19 100%);
+  radial-gradient(circle at 86% 14%,rgba(255,218,132,.34) 0%,rgba(255,218,132,0) 54%),
+  linear-gradient(145deg,#5b2d1b 0%,#844726 52%,#522717 100%);
  color:#fffaf0;
- padding:22px 24px 18px;
- border:1px solid rgba(226,188,112,.55);
+ padding:18px 20px 14px;
+ border:1px solid rgba(235,196,118,.68);
  box-shadow:
-  0 16px 34px -12px rgba(42,25,21,.42),
-  inset 0 0 0 1px rgba(255,233,184,.12),
-  inset 0 1px 0 rgba(255,241,206,.28);
+  0 14px 32px -12px rgba(72,36,16,.32),
+  inset 0 0 0 1px rgba(255,236,192,.14),
+  inset 0 1px 0 rgba(255,244,214,.32);
  position:relative;
  overflow:hidden;
+ box-sizing:border-box;
 }
 .member-prize-hero::before{
  content:'';
  position:absolute;
  inset:0 0 auto 0;
  height:2px;
- background:linear-gradient(90deg,rgba(197,149,66,0) 0%,#f0d186 50%,rgba(197,149,66,0) 100%);
+ background:linear-gradient(90deg,rgba(235,196,118,0) 0%,#f7dc92 50%,rgba(235,196,118,0) 100%);
 }
 .member-prize-hero-inner{display:none}
 html[lang="en"] .member-prize-hero-inner[data-hero-lang="en"],
@@ -342,12 +343,12 @@ html[lang="ne"] .member-prize-hero-inner[data-hero-lang="ne"],
 html[lang^="zh"] .member-prize-hero-inner[data-hero-lang="zh"]{display:block}
 html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang="en"]{display:block}
 .member-prize-kicker{
- margin:0 0 14px;
+ margin:0 0 12px;
  font-size:.72rem;
  letter-spacing:.2em;
  text-transform:uppercase;
- color:#e9cb88;
- font-weight:700;
+ color:#f4d58d;
+ font-weight:750;
  display:flex;
  align-items:center;
  gap:10px;
@@ -356,56 +357,57 @@ html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang=
  content:'';
  flex:1 1 auto;
  height:1px;
- background:linear-gradient(90deg,rgba(233,203,136,.45),rgba(233,203,136,0));
+ background:linear-gradient(90deg,rgba(244,213,141,.5),rgba(244,213,141,0));
 }
 .member-prize-stats{
  display:grid;
- grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
- gap:14px 22px;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px 18px;
  align-items:end;
 }
 .member-prize-stat{
  display:flex;
  flex-direction:column;
- gap:4px;
+ gap:3px;
  min-width:0;
 }
 .member-prize-stat+.member-prize-stat{
- padding-left:22px;
- border-left:1px solid rgba(233,203,136,.28);
+ padding-left:18px;
+ border-left:1px solid rgba(244,213,141,.32);
 }
 .member-prize-label{
- font-size:.82rem;
+ font-size:.8rem;
  font-weight:600;
- letter-spacing:.04em;
- color:#ecdcb8;
+ letter-spacing:.03em;
+ color:#f5e4c2;
 }
 .member-prize-amount{
  font-family:Georgia,'Noto Serif TC','Times New Roman',serif;
- font-size:clamp(1.7rem,5.4vw,2.35rem);
+ font-size:clamp(1.25rem,4.8vw,2.25rem);
  font-weight:700;
- color:#ffe49d;
- letter-spacing:.02em;
- line-height:1.12;
- text-shadow:0 2px 12px rgba(0,0,0,.32);
+ color:#ffe6a1;
+ letter-spacing:.01em;
+ line-height:1.15;
+ text-shadow:0 2px 10px rgba(42,18,6,.28);
+ overflow-wrap:anywhere;
 }
 .member-prize-amount.is-sub{
- font-size:clamp(1.18rem,3.6vw,1.5rem);
- color:#f8e8c0;
- font-weight:600;
+ font-size:clamp(1.05rem,3.6vw,1.5rem);
+ color:#faebc4;
+ font-weight:650;
 }
 .member-prize-meta{
- margin-top:16px;
- padding-top:12px;
- border-top:1px solid rgba(233,203,136,.2);
+ margin-top:13px;
+ padding-top:10px;
+ border-top:1px solid rgba(244,213,141,.24);
  display:flex;
  flex-wrap:wrap;
  align-items:center;
- gap:6px 0;
- font-size:.8rem;
- font-weight:500;
- letter-spacing:.03em;
- color:#f4e6ca;
+ gap:4px 0;
+ font-size:.78rem;
+ font-weight:550;
+ letter-spacing:.02em;
+ color:#f9ecd2;
 }
 .member-prize-meta span{
  display:inline-flex;
@@ -413,20 +415,24 @@ html:not([lang="ne"]):not([lang^="zh"]) .member-prize-hero-inner[data-hero-lang=
 }
 .member-prize-meta span:not(:last-child)::after{
  content:'·';
- margin:0 9px;
- color:#d7b36a;
+ margin:0 8px;
+ color:#e7c375;
  font-weight:700;
 }
 @media(max-width:600px){
- .member-prize-hero{padding:18px 16px 14px;border-radius:12px}
- .member-prize-stats{grid-template-columns:1fr;gap:12px}
+ .member-prize-hero{padding:16px 14px 12px;border-radius:16px 16px 0 0}
+ .member-prize-stats{gap:10px 12px}
+ .member-prize-stat+.member-prize-stat{padding-left:12px}
+ .member-prize-meta{font-size:.76rem;margin-top:11px;padding-top:9px}
+}
+@media(max-width:359px){
+ .member-prize-stats{grid-template-columns:1fr;gap:10px}
  .member-prize-stat+.member-prize-stat{
   padding-left:0;
-  padding-top:10px;
+  padding-top:8px;
   border-left:none;
-  border-top:1px solid rgba(233,203,136,.22);
+  border-top:1px solid rgba(244,213,141,.26);
  }
- .member-prize-meta{font-size:.78rem;margin-top:13px;padding-top:10px}
 }
 
 
@@ -647,6 +653,8 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-rules-prep,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #ghv-entry-window,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .steps,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-app-choices,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #phone-video-guide,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #new-application-callout,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #application-details > .helper-banner,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-fields-notice,
@@ -657,6 +665,32 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
 body[data-page="member"] #member-manage-delete,
 body[data-page="member"] #member-manage-close{
  display:none!important;
+}
+/* 2026-12-25: Streamlined App-style portal — cut pre-login clutter across ALL states */
+body[data-page="member"] .top-utilities.ghp-secondary-links,
+body[data-page="member"] #member-auth-intro,
+body[data-page="member"] .member-rules-prep,
+body[data-page="member"] main.page-shell > .steps,
+body[data-page="member"] #signin-panel > .entry-counter,
+body[data-page="member"] #password-portal[hidden] ~ #email-signin-wrap > summary,
+body[data-page="member"] #ghv-entry-window .ghv-entry-window-kicker{
+ display:none!important;
+}
+body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register,#phone-video-guide){
+ display:none!important;
+}
+body[data-page="member"] main.page-shell > .section-eyebrow{
+ color:#9e7132;
+ letter-spacing:.2em;
+ font-size:.72rem;
+ margin:4px 0 4px;
+}
+body[data-page="member"] main.page-shell > h1.page-heading{
+ font-family:Georgia,"Noto Serif TC","Noto Serif Devanagari",serif;
+ color:#4d291a;
+ font-size:clamp(1.45rem,3.8vw,2.15rem);
+ line-height:1.28;
+ margin:0 0 10px;
 }
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell{
  padding-top:8px;
@@ -672,41 +706,265 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
  min-height:38px;
  font-size:.88rem;
 }
-/* 2026-12-24: Keep 3-tab step bar on a single clean row on mobile and compact bottom contact during form entry */
+/* 2026-12-25: Docked countdown & opening schedule ribbon beneath .member-prize-hero */
+body[data-page="member"] #ghv-entry-window{
+ width:100%;
+ max-width:100%;
+ margin:0 0 14px;
+ padding:11px 16px;
+ box-sizing:border-box;
+ border-radius:0 0 18px 18px;
+ border:1px solid rgba(208,168,96,.52);
+ border-top:0;
+ background:linear-gradient(180deg,rgba(255,250,238,.95) 0%,rgba(251,242,223,.95) 100%);
+ box-shadow:0 10px 26px -12px rgba(72,42,18,.18);
+}
+body[data-page="member"] #ghv-entry-window #ghv-entry-window-title{
+ font-size:.98rem;
+ margin:0 0 2px;
+ color:#542c1a;
+ line-height:1.35;
+}
+body[data-page="member"] #ghv-entry-window #ghv-entry-window-note{
+ font-size:.84rem;
+ line-height:1.45;
+ color:#6c523e;
+ margin:0;
+}
+body[data-page="member"] #ghv-entry-window #ghv-entry-window-clock{
+ background:linear-gradient(135deg,#fff3d2,#f5e0a8);
+ border:1px solid rgba(191,142,58,.48);
+ color:#5a3218;
+ border-radius:12px;
+ padding:8px 12px;
+ font-size:.9rem;
+ font-weight:800;
+ box-sizing:border-box;
+}
+/* 2026-12-25: Compact visible #register caption (keeps scroll-margin-top high so QR #register does not skip header) */
+body[data-page="member"] #register.member-entry-caption{
+ scroll-margin-top:200vh;
+ margin:0 0 10px;
+ padding:7px 12px;
+ border-radius:10px;
+ background:rgba(255,251,242,.84);
+ border:1px solid rgba(205,166,96,.36);
+ color:#5f4430;
+ font-size:.84rem;
+ line-height:1.45;
+ box-sizing:border-box;
+}
+/* 2026-12-25: Homepage-style elevated frosted ivory sign-in card */
+body[data-page="member"] #signin-panel.panel{
+ background:linear-gradient(180deg,rgba(255,254,251,.96) 0%,rgba(255,251,244,.94) 100%);
+ -webkit-backdrop-filter:blur(6px);
+ backdrop-filter:blur(6px);
+ border:1px solid rgba(201,157,78,.42);
+ border-top:3px solid #c99d4e;
+ border-radius:16px;
+ box-shadow:0 12px 28px rgba(64,38,18,.10);
+ padding:18px 16px;
+ box-sizing:border-box;
+}
+body[data-page="member"] #signin-panel h2{
+ margin-top:0;
+ margin-bottom:6px;
+ color:#4d291a;
+}
+body[data-page="member"] #member-email-purpose{
+ font-size:.92rem;
+ line-height:1.5;
+ color:#685040;
+ margin:0 0 10px;
+}
+body[data-page="member"] #signup-mode{
+ font-size:.78rem;
+ color:#7c6553;
+ margin:10px 0 0;
+ line-height:1.4;
+}
+/* 2026-12-25: Homepage-style 3-Tile App Gateway (.member-app-choices) */
+.member-app-choices-grid{display:none}
+html[lang="en"] .member-app-choices-grid[data-app-lang="en"],
+html[lang="ne"] .member-app-choices-grid[data-app-lang="ne"],
+html[lang^="zh"] .member-app-choices-grid[data-app-lang="zh"]{display:grid}
+html:not([lang="ne"]):not([lang^="zh"]) .member-app-choices-grid[data-app-lang="en"]{display:grid}
+.member-app-choices{
+ display:block;
+ margin:16px 0;
+ box-sizing:border-box;
+}
+.member-app-choices-grid{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;
+}
+.member-app-card{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ min-height:68px;
+ padding:12px 14px;
+ border-radius:15px;
+ border:1px solid #e4d2b5;
+ background:rgba(255,253,249,.94);
+ color:#462c20;
+ text-decoration:none;
+ box-shadow:0 8px 22px rgba(72,45,22,.07);
+ box-sizing:border-box;
+ min-width:0;
+ transition:transform .16s ease,box-shadow .16s ease;
+}
+.member-app-card:hover{
+ transform:translateY(-2px);
+ box-shadow:0 12px 26px rgba(72,45,22,.13);
+}
+.member-app-card:focus-visible{
+ outline:2px solid #a97735;
+ outline-offset:2px;
+}
+.member-app-card.is-primary{
+ background:linear-gradient(125deg,#6e371d,#985a35);
+ color:#fff8ef;
+ border-color:#8c5230;
+}
+.member-app-card.is-gold{
+ background:linear-gradient(122deg,#cfa156,#a3712f);
+ color:#fffaf0;
+ border-color:#ba8f4a;
+}
+.member-app-icon{
+ flex:0 0 38px;
+ width:38px;
+ height:38px;
+ border-radius:11px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ background:rgba(169,119,53,.13);
+ color:#7a4c22;
+}
+.member-app-card.is-primary .member-app-icon,
+.member-app-card.is-gold .member-app-icon{
+ background:rgba(255,248,232,.18);
+ color:#ffe7b8;
+}
+.member-app-icon svg{
+ width:21px;
+ height:21px;
+}
+.member-app-copy{
+ display:grid;
+ gap:2px;
+ min-width:0;
+ flex:1 1 auto;
+}
+.member-app-copy strong{
+ font-size:.98rem;
+ line-height:1.32;
+ font-weight:760;
+ overflow-wrap:anywhere;
+}
+.member-app-copy small{
+ font-size:.8rem;
+ line-height:1.38;
+ opacity:.88;
+ overflow-wrap:anywhere;
+}
+.member-app-arrow{
+ margin-left:auto;
+ font-size:1.15rem;
+ opacity:.85;
+ flex:0 0 auto;
+}
+@media(max-width:779px){
+ .member-app-choices{margin:12px 0}
+ .member-app-choices-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+}
+/* 2026-12-25: Collapsed slim optional video guide bar */
+body[data-page="member"] #phone-video-guide{
+ margin:10px 0 14px;
+ border-radius:12px;
+ background:rgba(255,252,245,.86);
+ border:1px solid #e2d1b5;
+ box-sizing:border-box;
+}
+/* 2026-12-24: Keep 3-tab step bar on a single clean row on mobile */
 body[data-page="member"] #application-form .entry-steps{
  grid-template-columns:repeat(3,minmax(0,1fr));
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact{
+/* 2026-12-25: Permanent compact 2-channel #contact strip across ALL of /member (WhatsApp + Email) */
+body[data-page="member"] #contact{
  padding:12px 14px;
- margin-top:16px;
+ margin:14px 0;
+ border-radius:14px;
+ background:rgba(255,252,246,.88);
+ border:1px solid rgba(208,175,120,.38);
+ box-sizing:border-box;
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-copy,
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-contest-phone,
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact a[href^="tel:+9779825499996"],
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact small{
+body[data-page="member"] #contact .ghv-contact-copy p,
+body[data-page="member"] #contact .ghv-contact-contest-phone,
+body[data-page="member"] #contact a[href^="tel:+9779825499996"],
+body[data-page="member"] #contact small{
  display:none!important;
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-details{
+body[data-page="member"] #contact h2#ghv-contact-title{
+ font-size:.95rem;
+ margin:0 0 8px;
+ color:#54311e;
+ line-height:1.35;
+}
+body[data-page="member"] #contact .ghv-contact-details{
  display:flex;
  flex-wrap:wrap;
  gap:8px;
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-details > a{
- flex:1 1 200px;
- padding:10px 12px;
+body[data-page="member"] #contact .ghv-contact-details > a{
+ flex:1 1 210px;
+ min-width:0;
+ padding:8px 12px;
  min-height:44px;
+ box-sizing:border-box;
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-phone{
+body[data-page="member"] #contact .ghv-contact-phone{
  font-size:.9rem;
 }
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #contact .ghv-contact-action{
+body[data-page="member"] #contact .ghv-contact-action{
  font-size:.78rem;
 }
-/* 2026-12-24: Full-page faded Golden Himal Palace night panorama backdrop (lightweight 82 KB WebP, properly layered above body background) */
+@media(max-width:640px){
+ body[data-page="member"] main.page-shell > .member-prize-hero,
+ body[data-page="member"] main.page-shell > #ghv-entry-window,
+ body[data-page="member"] main.page-shell > #register.member-entry-caption,
+ body[data-page="member"] #signin-panel.panel,
+ body[data-page="member"] main.page-shell > .member-app-choices,
+ body[data-page="member"] main.page-shell > #phone-video-guide,
+ body[data-page="member"] main.page-shell > #contact{
+  width:calc(100% - 20px);
+  max-width:100%;
+  margin-inline:10px;
+  box-sizing:border-box;
+ }
+ body[data-page="member"] main.page-shell > #ghv-entry-window{
+  border-radius:0 0 16px 16px;
+  margin-top:0;
+  margin-bottom:12px;
+ }
+ body[data-page="member"] #signin-panel.panel{
+  margin-top:0;
+  margin-bottom:14px;
+  padding:16px 14px;
+  border-radius:16px;
+  border:1px solid rgba(201,157,78,.42);
+  border-top:3px solid #c99d4e;
+  background:linear-gradient(180deg,rgba(255,254,251,.96) 0%,rgba(255,251,244,.94) 100%);
+  box-shadow:0 12px 28px rgba(64,38,18,.10);
+ }
+}
+/* 2026-12-25: Full-page luminous golden Palace Grand Hall backdrop (daylight, warm & hopeful) */
 body[data-page="member"]{
  position:relative;
  isolation:isolate;
- background:#f6eee2;
+ background:#fbf6ec;
 }
 body[data-page="member"]::before{
  content:"";
@@ -715,15 +973,16 @@ body[data-page="member"]::before{
  z-index:0;
  pointer-events:none;
  background-image:
+  radial-gradient(ellipse at 50% 0%,rgba(255,224,150,.32) 0%,rgba(255,224,150,0) 60%),
   linear-gradient(180deg,
-   rgba(252,248,240,.66) 0%,
-   rgba(250,244,234,.72) 45%,
-   rgba(246,238,225,.78) 100%),
-  url("./images/member-palace-night-backdrop-20261224.webp");
- background-position:center top,center 42%;
- background-size:cover,cover;
+   rgba(253,249,241,.74) 0%,
+   rgba(251,244,231,.79) 46%,
+   rgba(248,239,223,.85) 100%),
+  url("./images/member-palace-golden-backdrop-20261225.webp");
+ background-position:center top,center top,center 32%;
+ background-size:100% 100%,cover,cover;
  background-repeat:no-repeat;
- filter:brightness(1.16) saturate(.80);
+ filter:saturate(1.02) brightness(1.03);
 }
 body[data-page="member"] > :not(.ghv-mobile-dock){
  position:relative;
