@@ -500,8 +500,8 @@ Object.assign(texts.zh,{
  "signupCodeRequested": "已受理寄送驗證碼！通常需等 1～3 分鐘，請查看信箱（含垃圾郵件），回到這一頁輸入即可繼續填表。",
  "sixCode": "信中的六位數驗證碼",
  "memberCodeMailboxLabel": "你填寫的 Email",
- "memberCodeInstructions": "通常需等待 1～3 分鐘，請先留在此頁不要關閉；打開信箱找到 Golden Himal Voice 的 6 位數驗證碼後，再回到這一頁輸入即可直接進入報名表（驗證碼 10 分鐘內有效）。",
- "memberCodeDeliveryHelp": "還沒收到？① 先等 1～3 分鐘 ② 檢查垃圾郵件／促銷分頁 ③ 確認信箱有無打錯；仍未收到請點下方按鈕重寄（收到多封請用最新一封）。",
+ "memberCodeInstructions": "請查看信箱（約 1～3 分鐘），取得 6 位數驗證碼後回到這一頁輸入（10 分鐘內有效）。",
+ "memberCodeDeliveryHelp": "沒收到？請檢查垃圾郵件或點下方重寄。",
  "memberContinueWithCode": "驗證並繼續報名",
  "memberCheckEmail": "檢查 Email 地址或重新寄送"
 });
@@ -511,8 +511,8 @@ Object.assign(texts.en,{
  "signupCodeRequested": "We received your request. Delivery usually takes 1–3 minutes—check your inbox (and Spam), then enter the code below to continue to the form.",
  "sixCode": "Six-digit code from your email",
  "memberCodeMailboxLabel": "Email address entered",
- "memberCodeInstructions": "Delivery usually takes 1–3 minutes—please keep this page open. Find the 6-digit code from Golden Himal Voice in your inbox, then return to this page and enter it below to go straight to the registration form (valid for 10 minutes).",
- "memberCodeDeliveryHelp": "No email yet? ① Wait 1–3 minutes ② Check Spam or Junk / Promotions ③ Double-check your email spelling. If still missing, tap below to edit or resend (always use the newest code).",
+ "memberCodeInstructions": "Check your inbox (1–3 min) for the 6-digit code, then return to this page to enter it (valid 10 minutes).",
+ "memberCodeDeliveryHelp": "No email yet? Check Spam or Junk, or tap below to resend.",
  "memberContinueWithCode": "Verify and continue",
  "memberCheckEmail": "Check email address or resend"
 });
@@ -522,8 +522,8 @@ Object.assign(texts.ne,{
  "signupCodeRequested": "कोड पठाइयो! प्रायः १–३ मिनेट लाग्छ—इनबक्स (र स्प्याम) हेरेर तल कोड राख्नुहोस्।",
  "sixCode": "इमेलमा आएको ६ अङ्कको कोड",
  "memberCodeMailboxLabel": "तपाईंले लेखेको इमेल ठेगाना",
- "memberCodeInstructions": "इमेल आइपुग्न प्रायः १–३ मिनेट लाग्छ—कृपया यो पृष्ठ नबन्द गर्नुहोस्। इनबक्समा Golden Himal Voice बाट आएको ६ अङ्कको कोड हेरेर यही पृष्ठमा फर्कनुहोस् र तल राखेर सिधै दर्ता फारममा जानुहोस् (१० मिनेट मान्य)।",
- "memberCodeDeliveryHelp": "अझै आएन? ① १–३ मिनेट पर्खनुहोस् ② स्प्याम वा जङ्क फोल्डर हेर्नुहोस् ③ इमेल ठेगाना सही छ कि जाँच्नुहोस्; नभए तल थिचेर फेरि पठाउनुहोस् (सधैँ सबैभन्दा पछिल्लो कोड प्रयोग गर्नुहोस्)।",
+ "memberCodeInstructions": "इनबक्स जाँच्नुहोस् (१–३ मिनेट), ६ अङ्कको कोड पाएपछि यही पृष्ठमा फर्कनुहोस् र तल राख्नुहोस् (१० मिनेट मान्य)।",
+ "memberCodeDeliveryHelp": "अझै आएन? स्प्याम वा जङ्क हेर्नुहोस् वा तलबाट फेरि पठाउनुहोस्।",
  "memberContinueWithCode": "कोड पुष्टि गरेर अघि बढ्नुहोस्",
  "memberCheckEmail": "इमेल ठेगाना जाँच्नुहोस् वा फेरि कोड माग्नुहोस्"
 });
