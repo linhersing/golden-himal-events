@@ -984,9 +984,12 @@ body[data-page="member"]::before{
  background-repeat:no-repeat;
  filter:saturate(1.02) brightness(1.03);
 }
-body[data-page="member"] > :not(.ghv-mobile-dock){
+body[data-page="member"] > :not(.contest-dock):not(.ghv-mobile-dock){
  position:relative;
  z-index:1;
+}
+body[data-page="member"]:has(#member-code-form:not([hidden])) #member-status:not(.error){
+ display:none!important;
 }
 body[data-page="member"] .ghp-shared-atmosphere{
  background:transparent;
