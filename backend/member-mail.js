@@ -115,8 +115,21 @@ async function drainQueue(env,now,rejections){
    address=await recipient(env,id,kind);
    if(address){
     const inviteNextAudition=kind==='rejected'&&await canInviteNextAudition(env,id,now);
+    let reasonCode='',reasonNote='';
+    if(kind==='rejected'){
+     try{
+      const audit=await db.prepare(`SELECT diff FROM e2e_staff_audit
+       WHERE target_id=? AND action='edit' AND result='success' AND json_extract(diff,'$.status.to')='rejected'
+       ORDER BY occurred_at DESC LIMIT 1`).bind(id).first();
+      if(audit?.diff){
+       const parsed=JSON.parse(audit.diff);
+       if(typeof parsed?.reason_code==='string')reasonCode=parsed.reason_code;
+       if(typeof parsed?.reason_note==='string')reasonNote=parsed.reason_note;
+      }
+     }catch{}
+    }
     providerId=await sendTestEmail(env,{from:env.STAGING_FROM_EMAIL,to:address,replyTo:env.STAGING_APPLICATION_REPLY_TO,
-     ...reviewMail({locale:event.locale,kind,applicationId:id,deadline:event.deadline,inviteNextAudition})},'ghv-review/'+id+'/'+kind);
+     ...reviewMail({locale:event.locale,kind,applicationId:id,deadline:event.deadline,inviteNextAudition,reasonCode,reasonNote})},'ghv-review/'+id+'/'+kind);
    }
   }catch{
    const backoff=[60,300,900,1800][event.attempts-1];
