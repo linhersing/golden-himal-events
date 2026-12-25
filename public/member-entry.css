@@ -1063,3 +1063,35 @@ body[data-page="member"] .ghp-shared-atmosphere::after{
  color:#4d2e1e;
 }
 #demo-add[hidden]{display:none!important}
+.ghv-birth-selects{
+ display:grid;
+ grid-template-columns:1.35fr 1fr 1fr;
+ gap:8px;
+ margin-top:8px;
+ width:100%;
+ box-sizing:border-box;
+}
+.ghv-birth-selects select{
+ min-height:46px;
+ padding:8px 10px;
+ border:1px solid #d4c0a1;
+ border-radius:10px;
+ background:#fffdf9;
+ color:#462c20;
+ font:inherit;
+ font-size:.95rem;
+ width:100%;
+ min-width:0;
+ box-sizing:border-box;
+}
+.ghv-birth-badge{
+ margin:8px 0 0;
+ padding:7px 11px;
+ border-radius:9px;
+ font-size:.9rem;
+ font-weight:700;
+ line-height:1.45;
+}
+.ghv-birth-badge[data-state="ok"]{background:#eaf6ee;border:1px solid #8fc2a0;color:#1f5a33}
+.ghv-birth-badge[data-state="warn"]{background:#fff7e6;border:1px solid #e0be79;color:#734c18}
+.ghv-birth-badge[data-state="error"]{background:#fdeeee;border:1px solid #dfa2a2;color:#8c2424}
