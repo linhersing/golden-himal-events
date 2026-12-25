@@ -129,13 +129,23 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   trimMinus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)-10));updateTrimSummary()});
   trimPlus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)+10));updateTrimSummary()});
   function draw(){
-   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';
-   replaceButton.hidden=version!==2||!c.intent;
+   const t=tr();
+   const isBusyUpload=['sending','processing','restoredWaiting','deleteBusy'].includes(c.state);
+   const isReady=c.state==='ready';
+   const isErrorReplace=['terminal','delete_pending'].includes(c.state);
+   const subtleLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
+   const subtleLabel={zh:'如需更換影片',en:'Change video if needed',ne:'भिडियो बदल्नु परेमा'}[subtleLang];
+   replaceButton.textContent=isReady?subtleLabel:(t.replace||'');
+   replaceButton.className=isReady?'btn btn-soft stream-replace-subtle':(isErrorReplace?'btn btn-primary':'btn btn-soft');
+   deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';
+   replaceButton.hidden=version!==2||!c.intent||isBusyUpload;
    deleteButton.hidden=true;
    reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');
    linkFallback.hidden=!!c.intent||(!['capacity_limit','usage_unavailable'].includes(c.failure)&&!['tooLong','size'].includes(c.fileProblem));
    manage.hidden=replaceButton.hidden&&reload.hidden&&linkFallback.hidden;
    replaceButton.disabled=working||recovering;reload.disabled=working||recovering;linkFallback.disabled=working||recovering;
+   if(isReady&&!replaceButton.hidden)content.insertBefore(manage,fallback);
+   else if(manage.nextElementSibling!==actions)content.insertBefore(manage,actions);
    reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);
    const showRetryPreview=c.failure==='preview_unavailable';
    previewButton.hidden=!showRetryPreview;
@@ -375,7 +385,11 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const demoAdd=form.querySelector('#demo-add');
   if(demoAdd){
    if(!demoAdd.dataset.origLabel)demoAdd.dataset.origLabel=demoAdd.textContent;
-   if(busy){
+   const atMax=form.querySelectorAll('#demo-extra-list [data-demo-slot]:not([hidden])').length>=4;
+   demoAdd.hidden=atMax;
+   if(atMax){
+    demoAdd.disabled=true;
+   }else if(busy){
     demoAdd.disabled=true;
     demoAdd.textContent={zh:'⏳ 目前影片處理中，完成後可新增下一支 Demo',en:'⏳ Wait for current video before adding another Demo',ne:'⏳ हालको भिडियो पूरा भएपछि अर्को Demo थप्नुहोस्'}[l];
    }else{
@@ -417,7 +431,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
  form.addEventListener('change',event=>{if(event.target.name==='round_code'){refresh();recover()}});
 
  form.addEventListener('reset',()=>{cards.forEach(c=>c.reset());refresh();recover()});
- form.addEventListener('click',event=>{const b=event.target.closest('[data-demo-remove]');if(b){const p=Number(b.dataset.demoRemove);for(const c of cards.filter(v=>v.position>=p))c.reset();refresh()}});
+ form.addEventListener('click',event=>{const b=event.target.closest('[data-demo-remove]');if(b){const p=Number(b.dataset.demoRemove);for(const c of cards.filter(v=>v.position===p))c.reset();refresh()}});
  window.addEventListener('ghv:languagechange',refresh);
  window.addEventListener('beforeunload',event=>{if(cards.some(c=>c.active)){event.preventDefault();event.returnValue=''}});
  return {

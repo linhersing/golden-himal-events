@@ -588,7 +588,11 @@ function updateDemoCount(){
  const count=1+activeExtraDemoSlots().length;
  const counter=$('demo-counter'),add=$('demo-add');
  if(counter)counter.textContent=count+' / 5';
- if(add){add.disabled=count>=5;add.setAttribute('aria-disabled',String(count>=5));}
+ if(add){
+  add.hidden=count>=5;
+  add.disabled=count>=5;
+  add.setAttribute('aria-disabled',String(count>=5));
+ }
 }
 function revealDemoSlot(card){
  card.hidden=false;card.disabled=false;
@@ -610,15 +614,12 @@ function revealRecoveredVideoSlots(position){
  updateDemoCount();
 }
 function removeDemoSlot(card){
- // Maintain contiguous demo positions. Removing Demo 3 also removes any Demo 4–5
- // to avoid silently shifting songs to another number after the singer saved it.
- const start=Number(card?.dataset.demoSlot||6);
- for(const item of demoSlots().filter(c=>Number(c.dataset.demoSlot)>=start)){
-  for(const input of item.querySelectorAll('input,select')){
-   input.value='';input.required=false;
-  }
-  item.hidden=true;item.disabled=true;
+ if(!card)return;
+ // Clear only the selected Demo slot so other Demos keep their entered titles and details.
+ for(const input of card.querySelectorAll('input,select')){
+  input.value='';input.required=false;
  }
+ card.hidden=true;card.disabled=true;
  updateDemoCount();
 }
 function setupFiveDemo(enabled){
@@ -750,7 +751,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261225a');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261225b');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;

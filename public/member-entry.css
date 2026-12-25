@@ -1047,3 +1047,19 @@ body[data-page="member"] .ghp-shared-atmosphere::after{
  color:#6a4319;
  font-weight:750;
 }
+.stream-member-card .stream-replace-subtle{
+ width:auto;
+ min-height:38px;
+ padding:6px 14px;
+ font-size:.86rem;
+ font-weight:600;
+ color:#6d5646;
+ background:#faf5ec;
+ border-color:#d9ccb6;
+ box-shadow:none;
+}
+.stream-member-card .stream-replace-subtle:hover{
+ background:#f3eadc;
+ color:#4d2e1e;
+}
+#demo-add[hidden]{display:none!important}
