@@ -128,9 +128,11 @@ if(typeof document!=='undefined'){
   }
   const value=s.input.value.trim();
   const inactive=s.input.matches(':disabled')||!!s.input.closest('label[hidden],fieldset[hidden]');
-  if(s.confirmedValue!==value||inactive)s.confirmedValue=null;
+  const validPlatform=!inactive&&!!value&&videoPlatform(value);
+  if(validPlatform)s.confirmedValue=value;
+  else if(s.confirmedValue!==value||inactive)s.confirmedValue=null;
   // Hiding the wizard step is not the same as deselecting a video source.
-  const needsConfirmation=s.input.form?.id==='application-form'&&!inactive&&!!value&&!!videoPlatform(value)&&s.confirmedValue!==value;
+  const needsConfirmation=s.input.form?.id==='application-form'&&!inactive&&!!value&&!!validPlatform&&s.confirmedValue!==value;
   const position=s.input.name==='demo_url'?1:Number(s.input.name.match(/^demo_(\d+)_url$/)?.[1]||1);
   const invalidEntry=!inactive&&value&&!videoPlatform(value);
   s.input.setCustomValidity(invalidEntry?t.invalid:needsConfirmation?({en:'Please confirm the video link for Demo '+position+'.',zh:'請先確認第 '+position+' 部影片的連結。',ne:'कृपया भिडियो '+position+' को लिङ्क पुष्टि गर्नुहोस्।'}[lang]):'');

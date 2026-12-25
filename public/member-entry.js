@@ -177,6 +177,22 @@ function buildReview(){
     if(!slots.has(work)){
      const slot=group('Demo '+work.dataset.workPosition,1,'',work);
      slot.before(make('p',work.querySelector('.demo-work-summary-status')?.textContent||''));
+     const streamCard=work.querySelector('.stream-member-card:not([hidden])');
+     const streamFrame=streamCard?.querySelector('.stream-review iframe');
+     const previewUrl=streamCard?.dataset.previewUrl||(streamFrame&&!streamFrame.hidden?streamFrame.src:'');
+     if(previewUrl){
+      const miniWrap=document.createElement('div');
+      miniWrap.className='review-video-mini';
+      const miniFrame=document.createElement('iframe');
+      miniFrame.src=previewUrl;
+      miniFrame.title='Demo '+work.dataset.workPosition+' · '+({zh:'影片預覽',en:'Video preview',ne:'भिडियो पूर्वावलोकन'}[workLang()]);
+      miniFrame.allow='encrypted-media; picture-in-picture; fullscreen';
+      miniFrame.allowFullscreen=true;
+      miniFrame.referrerPolicy='origin';
+      miniFrame.loading='lazy';
+      miniWrap.append(miniFrame);
+      slot.after(miniWrap);
+     }
      slots.set(work,slot);
     }
     list=slots.get(work);
@@ -376,7 +392,11 @@ showEntryStage(0);
 form.addEventListener('click',event=>{
  const button=event.target.closest('button');
  if(!button)return;
- if(button.hasAttribute('data-entry-go'))showEntryStage(Number(button.dataset.entryGo),true);
+ if(button.hasAttribute('data-entry-go')){
+  const targetStage=Number(button.dataset.entryGo);
+  if(targetStage===2&&form.dataset.streamUploading==='true')return;
+  showEntryStage(targetStage,true);
+ }
  else if(button.hasAttribute('data-entry-next'))advanceEntryStage();
  else if(button.hasAttribute('data-entry-back'))showEntryStage(current-1,true,current===1&&splitRegion()?'region':'profile');
 });
