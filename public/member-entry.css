@@ -654,7 +654,7 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #ghv-entry-window,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .steps,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-app-choices,
-body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #phone-video-guide,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #phone-video-guide:not([open]),
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #new-application-callout,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #application-details > .helper-banner,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #muse-fields-notice,
@@ -676,7 +676,7 @@ body[data-page="member"] #password-portal[hidden] ~ #email-signin-wrap > summary
 body[data-page="member"] #ghv-entry-window .ghv-entry-window-kicker{
  display:none!important;
 }
-body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register,#phone-video-guide){
+body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register,#phone-video-guide:not([open])){
  display:none!important;
 }
 body[data-page="member"] main.page-shell > .section-eyebrow{
