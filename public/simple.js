@@ -2543,13 +2543,13 @@ async function renderOrganizer(){
     if(entry.test_rejection_available===1){
      rejectBox=node('div',undefined,'organizer-reject-box');
      rejectBox.hidden=true;
-     rejectBox.style.cssText='margin-top:10px;padding:12px 14px;border:1px solid #d9b5ad;border-radius:12px;background:#fff8f6;display:grid;gap:8px;max-width:560px';
+     rejectBox.style.cssText='margin-top:10px;padding:12px 14px;border:1px solid #d9b5ad;border-radius:12px;background:#fff8f6;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;max-width:560px;min-width:0;box-sizing:border-box';
      rejectBox.append(node('p',sw('若希望選手在 48 小時內修正補交，請改按上方「開放 48 小時補件」。標記未通過後，系統會將下方原因與說明一併寄給選手。'),'minor'));
      const reasonWrap=node('label');
-     reasonWrap.style.cssText='display:grid;gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24';
+     reasonWrap.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24;width:100%;min-width:0;box-sizing:border-box';
      reasonWrap.append(node('span',sw('不核准原因（選單）')));
      const reasonSelect=node('select');
-     reasonSelect.style.cssText='min-height:44px;padding:6px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit';
+     reasonSelect.style.cssText='width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:6px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit';
      const reasonOptions=[
       ['',sw('請選擇不核准原因（或留白）')],
       ['missing_video',sw('影片未收到或無法播放')],
@@ -2567,13 +2567,13 @@ async function renderOrganizer(){
      reasonWrap.append(reasonSelect);
      rejectBox.append(reasonWrap);
      const noteWrap=node('label');
-     noteWrap.style.cssText='display:grid;gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24';
+     noteWrap.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24;width:100%;min-width:0;box-sizing:border-box';
      noteWrap.append(node('span',sw('給選手的說明／留言（選填，最多 500 字）')));
      const noteInput=node('textarea');
      noteInput.rows=3;
      noteInput.maxLength=500;
      noteInput.placeholder=sw('例如：影片沒有聲音，或曲目不符規定，請參考比賽規則。');
-     noteInput.style.cssText='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit;resize:vertical';
+     noteInput.style.cssText='width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:8px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit;resize:vertical';
      noteWrap.append(noteInput);
      rejectBox.append(noteWrap);
      const rejectBtns=node('div',undefined,'organizer-roster-actions');
