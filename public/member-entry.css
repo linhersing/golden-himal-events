@@ -666,17 +666,22 @@ body[data-page="member"] #member-manage-delete,
 body[data-page="member"] #member-manage-close{
  display:none!important;
 }
-/* 2026-12-25: Streamlined App-style portal — cut pre-login clutter across ALL states */
+/* 2026-12-25: Streamlined App-style portal — cut pre-login clutter & duplicate guides (unified under ./news.html) */
 body[data-page="member"] .top-utilities.ghp-secondary-links,
 body[data-page="member"] #member-auth-intro,
 body[data-page="member"] .member-rules-prep,
 body[data-page="member"] main.page-shell > .steps,
 body[data-page="member"] #signin-panel > .entry-counter,
 body[data-page="member"] #password-portal[hidden] ~ #email-signin-wrap > summary,
-body[data-page="member"] #ghv-entry-window .ghv-entry-window-kicker{
+body[data-page="member"] #ghv-entry-window .ghv-entry-window-kicker,
+body[data-page="member"] #phone-video-guide,
+body[data-page="member"] .phone-video-guide-link,
+body[data-page="member"] #entry-schedule-details,
+body[data-page="member"] .audition-guidance,
+body[data-page="member"] .entry-video-privacy{
  display:none!important;
 }
-body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register,#phone-video-guide:not([open])){
+body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register){
  display:none!important;
 }
 body[data-page="member"] main.page-shell > .section-eyebrow{
