@@ -16,19 +16,19 @@ const MODES={
  ne:{method:'भिडियो बुझाउने तरिका',phone:'भिडियो अपलोड',phoneHelp:'फोन वा कम्प्युटरबाट छान्नुहोस् (६०–९० सेकेन्ड · 1 GB सम्म)',linkMode:'भिडियो लिंक राख्नुहोस्',linkHelp:'खुला (Public वा Unlisted) YouTube / Drive लिंक',selected:'छानिएको',fileStep:'१. आफ्नो भिडियो छान्नुहोस्',sendStep:'२. भिडियो अपलोड गर्नुहोस्',linkStep:'खुला भिडियो लिंक यहाँ राख्नुहोस्:',useLinkFallback:'भिडियो लिंक प्रयोग गर्नुहोस् (YouTube / Google Drive)'}
 };
 const REVIEW={
- en:{ready:'Video upload successful! Your video passed the system check. You can continue registration without previewing.',processing:'Video received. Checking length and playback…',checkPending:'File received. Rechecking soon — do not upload again.',preview:'Preview video (optional)',previewHint:'Optional preview — you can continue without watching.',preview_unavailable:'Preview unavailable right now; verified video is ready.',too_short:'Thank you for sharing your voice with us! We received your video, but it is shorter than 60 seconds. To give the judges enough time to enjoy your singing, please tap “Replace video” and upload a 60–90-second performance. We look forward to hearing you!',not_found:'We’re sorry, but we can’t find your earlier video right now. Please tap “Replace video” to choose it again, or contact the organizer for help. We look forward to receiving your performance!',source_duration_limit:'Video is over 2 minutes. Please trim it under 2 minutes or use a video link.',source_privacy_or_uid:'We’re sorry, but we cannot confirm that this video can be played securely yet. Please contact the organizer so we can help you check your recording.',video_invalid:'Thank you for sending your video! We cannot confirm that it meets the entry requirements yet. Please contact the organizer so we can help you check your video and complete your registration.',terminal:'Thank you for taking part! This video cannot be used as an entry yet. Please contact the organizer; we’ll be happy to help you complete your registration.'},
- zh:{ready:'影片上傳成功！已通過系統驗證，可繼續報名。',processing:'影片已收到，正在確認片長與播放，請稍候。',checkPending:'檔案已收到，暫時無法確認影片狀態，系統會自動重查，請勿重傳。',preview:'預覽影片（選用）',previewHint:'可選用預覽，不預覽也能繼續報名。',preview_unavailable:'暫時無法預覽，已驗證的影片仍可繼續報名。',too_short:'謝謝您分享您的歌聲！我們已收到您的影片，但演唱時間不足60秒。為了讓評審更充分地欣賞您的演唱，請點選「更換影片」，上傳一段60～90秒的演唱影片。期待您的精彩演出！',not_found:'很抱歉，我們暫時找不到您先前上傳的影片。請點選「更換影片」重新選擇，或聯絡主辦方協助。期待收到您的演唱！',source_duration_limit:'影片超過 2 分鐘上限。請先剪短至 2 分鐘內，或改用影片連結。',source_privacy_or_uid:'很抱歉，我們暫時無法確認這支影片能否安全播放。歡迎聯絡主辦方，我們會協助您確認影片。',video_invalid:'謝謝您提供影片！我們暫時無法確認這支影片是否符合參賽規格。歡迎聯絡主辦方，讓我們協助您確認影片並完成報名。',terminal:'謝謝您的參與！這支影片暫時還不能作為參賽作品。歡迎聯絡主辦方，我們很樂意協助您完成報名。'},
- ne:{ready:'भिडियो सफलतापूर्वक अपलोड भयो। दर्ता जारी राख्न सक्नुहुन्छ।',processing:'भिडियो प्राप्त भयो, अवधि जाँच हुँदैछ…',checkPending:'फाइल प्राप्त भयो। स्थिति फेरि जाँच हुँदैछ, दोहोर्‍याएर अपलोड नगर्नुहोस्।',preview:'भिडियो हेर्नुहोस् (ऐच्छिक)',previewHint:'भिडियो नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।',preview_unavailable:'अहिले भिडियो हेर्न सकिएन, तर प्रमाणित भिडियो तयार छ।',too_short:'आफ्नो स्वर हामीसँग बाँड्नुभएकोमा धन्यवाद! तपाईंको भिडियो प्राप्त भयो, तर यो ६० सेकेन्डभन्दा छोटो छ। निर्णायकहरूले तपाईंको गायन राम्रोसँग सुन्न सकून् भनेर कृपया “भिडियो बदल्नुहोस्” थिची ६०–९० सेकेन्डको गायन भिडियो पठाउनुहोस्। तपाईंको प्रस्तुति सुन्न हामी उत्सुक छौँ!',not_found:'माफ गर्नुहोस्, तपाईंको पहिलेको भिडियो अहिले भेटिएन। कृपया “भिडियो बदल्नुहोस्” थिचेर फेरि छान्नुहोस् वा सहयोगका लागि आयोजकलाई सम्पर्क गर्नुहोस्। तपाईंको प्रस्तुति प्राप्त गर्न हामी उत्सुक छौँ!',source_duration_limit:'भिडियो २ मिनेटभन्दा लामो छ। कृपया २ मिनेटभित्र काट्नुहोस् वा भिडियो लिङ्क प्रयोग गर्नुहोस्।',source_privacy_or_uid:'माफ गर्नुहोस्, यो भिडियो सुरक्षित रूपमा चलाउन मिल्छ कि मिल्दैन भन्ने पुष्टि भएको छैन। भिडियो जाँच गर्न सहयोगका लागि कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',video_invalid:'भिडियो पठाउनुभएकोमा धन्यवाद! यो भिडियो प्रतियोगिताका नियमअनुसार छ कि छैन भन्ने पुष्टि गर्न सकेका छैनौँ। भिडियो जाँच र दर्ता पूरा गर्न कृपया आयोजकलाई सम्पर्क गर्नुहोस्।',terminal:'सहभागी हुनुभएकोमा धन्यवाद! यो भिडियो अहिले प्रतियोगितामा प्रयोग गर्न मिल्दैन। दर्ता पूरा गर्न सहयोग चाहिए कृपया आयोजकलाई सम्पर्क गर्नुहोस्।'}
+ en:{ready:'Video uploaded and verified.',processing:'Verifying video length and playback…',checkPending:'File received. Rechecking soon — do not upload again.',preview:'Load video preview',previewHint:'',preview_unavailable:'Preview unavailable right now; verified video is ready.',too_short:'Video is under 60 seconds. Please keep it 60–90s (max 2 min, under 1 GB) and tap “Replace video”.',not_found:'Previous video not found. Tap “Replace video” to upload again.',source_duration_limit:'Video exceeds the 2-minute limit. Please trim it to 60–90s (max 2 min) and tap “Replace video”.',source_privacy_or_uid:'Video could not be read. Ensure it is 60–90s (max 2 min), under 1 GB, in MP4/MOV format, then tap “Replace video”.',video_invalid:'Video did not pass verification. Please keep it 60–90s (max 2 min), under 1 GB, in MP4/MOV format, then tap “Replace video”.',terminal:'This video cannot be used. Please check length (60–90s, max 2 min) and size (under 1 GB), then tap “Replace video”.'},
+ zh:{ready:'影片上傳成功！已通過驗證。',processing:'正在確認片長與播放，請稍候…',checkPending:'檔案已收到，系統正在自動重查，請勿重傳。',preview:'重新載入預覽',previewHint:'',preview_unavailable:'暫時無法顯示預覽，已驗證的影片仍可繼續報名。',too_short:'影片不足 60 秒。請準備 60–90 秒（最長不超過 2 分鐘、1 GB 以內）的影片，點「更換影片」重新上傳。',not_found:'找不到先前上傳的影片，請點「更換影片」重新選擇上傳。',source_duration_limit:'影片超過 2 分鐘上限。請先剪短至 60–90 秒（最長 2 分鐘、1 GB 以內），再點「更換影片」重新上傳。',source_privacy_or_uid:'影片無法正常讀取。請確認長度在 60–90 秒（最長 2 分鐘）、檔案 1 GB 以內且為 MP4／MOV 格式，點「更換影片」重新上傳。',video_invalid:'影片未通過規格檢查。請確認長度為 60–90 秒（最長不超過 2 分鐘）、檔案 1 GB 以內且為 MP4／MOV 格式，剪短或重錄後點「更換影片」重新上傳。',terminal:'此影片無法使用。請確認影片長度（60–90 秒，最長 2 分鐘）與檔案大小（1 GB 以內），點「更換影片」重新上傳。'},
+ ne:{ready:'भिडियो सफलतापूर्वक अपलोड र प्रमाणित भयो।',processing:'भिडियोको अवधि र प्लेब्याक जाँच हुँदैछ…',checkPending:'फाइल प्राप्त भयो। स्थिति फेरि जाँच हुँदैछ, दोहोर्‍याएर अपलोड नगर्नुहोस्।',preview:'पूर्वावलोकन फेरि लोड गर्नुहोस्',previewHint:'',preview_unavailable:'अहिले पूर्वावलोकन देखाउन सकिएन, तर प्रमाणित भिडियो तयार छ।',too_short:'भिडियो ६० सेकेन्डभन्दा छोटो छ। कृपया ६०–९० सेकेन्ड (अधिकतम २ मिनेट, 1 GB भित्र) को भिडियो “भिडियो बदल्नुहोस्” थिचेर अपलोड गर्नुहोस्।',not_found:'पहिलेको भिडियो भेटिएन। कृपया “भिडियो बदल्नुहोस्” थिचेर फेरि अपलोड गर्नुहोस्।',source_duration_limit:'भिडियो २ मिनेटभन्दा लामो छ। कृपया ६०–९० सेकेन्ड (अधिकतम २ मिनेट) भित्र काटेर “भिडियो बदल्नुहोस्” थिच्नुहोस्।',source_privacy_or_uid:'भिडियो पढ्न सकिएन। ६०–९० सेकेन्ड (अधिकतम २ मिनेट), 1 GB भित्र र MP4/MOV ढाँचा सुनिश्चित गरी “भिडियो बदल्नुहोस्” थिच्नुहोस्।',video_invalid:'भिडियो जाँच पास भएन। कृपया ६०–९० सेकेन्ड (अधिकतम २ मिनेट), 1 GB भित्र र MP4/MOV ढाँचाको भिडियो “भिडियो बदल्नुहोस्” थिचेर अपलोड गर्नुहोस्।',terminal:'यो भिडियो प्रयोग गर्न मिल्दैन। कृपया अवधि (६०–९० सेकेन्ड, अधिकतम २ मिनेट) र साइज (1 GB भित्र) जाँच गरी “भिडियो बदल्नुहोस्” थिच्नुहोस्।'}
 };
 const MANAGE={
- en:{remove:'Delete video',replace:'Replace video',deleteConfirm:'Delete this video permanently? Your other registration information will be kept.',replaceConfirm:'Delete this video and select a new one? Your other registration information will be kept.',deleted:'Video deleted. Choose another video to upload.',delete_pending:'Deletion is not yet confirmed. Your other form details are safe, but this slot is paused until deleted—tap “Delete video” again (do NOT upload a duplicate), or contact the organizer.',delete_reconciliation_required:'The organizer must resolve this incomplete upload before it can be removed. Your other form details are safe.',deleteBusy:'Deleting video…',restored:'An earlier upload was found. Check its status, preview it when ready, or delete it to start again.',restoredWaiting:'Checking your previous upload. The transfer is not yet confirmed.',restoreFailed:'Could not load previous uploads. Your form details are safe—tap “Reload my videos” before uploading.',reloadDraft:'Reload my videos',recovering:'Checking for an earlier upload…',unknownStart:'The upload could not be confirmed. Your form details are safe—tap “Reload my videos” to check before continuing.'},
- zh:{remove:'刪除影片',replace:'更換影片',deleteConfirm:'確定永久刪除這支影片？其他報名資料會保留。',replaceConfirm:'確定刪除原影片，再選擇新影片？其他報名資料會保留。',deleted:'影片已刪除，可以重新選擇影片上傳。',delete_pending:'尚未確認刪除成功。其他報名資料安全保留，但此欄暫停不可繼續；請再按「刪除影片」（請勿重複上傳），或聯絡主辦方處理。',delete_reconciliation_required:'這筆未完成上傳需要主辦方協助處理，暫時不能繼續或刪除。其他報名資料安全保留。',deleteBusy:'正在刪除影片…',restored:'已找到先前上傳的影片。可查詢狀態、完成後預覽，或刪除後重新上傳。',restoredWaiting:'正在查詢先前的影片，尚未確認檔案是否完整接收。',restoreFailed:'暫時無法讀取先前影片。其他報名資料安全保留；請先點「重新載入我的影片」。',reloadDraft:'重新載入我的影片',recovering:'正在檢查先前的上傳…',unknownStart:'暫時無法確認上傳。其他報名資料安全保留；請按「重新載入我的影片」確認後再繼續。'},
- ne:{remove:'भिडियो मेटाउनुहोस्',replace:'भिडियो बदल्नुहोस्',deleteConfirm:'यो भिडियो स्थायी रूपमा मेटाउने? अरू दर्ता विवरण सुरक्षित रहनेछ।',replaceConfirm:'पुरानो भिडियो मेटाएर नयाँ छान्ने? अरू विवरण सुरक्षित रहनेछ।',deleted:'भिडियो मेटियो। अर्को भिडियो छान्नुहोस्।',delete_pending:'मेटाइएको पुष्टि भएन। अरू विवरण सुरक्षित छन्, तर यो स्लट अहिले रोकिएको छ—दोहोर्‍याएर अपलोड नगरी फेरि “भिडियो मेटाउनुहोस्” थिच्नुहोस् वा आयोजकलाई सम्पर्क गर्नुहोस्।',delete_reconciliation_required:'यो अधुरो अपलोड हटाउन आयोजकको सहयोग आवश्यक छ। अरू विवरण सुरक्षित छन्।',deleteBusy:'भिडियो मेटाउँदै…',restored:'पहिलेको अपलोड भेटियो। स्थिति जाँच गर्नुहोस् वा मेटाएर फेरि अपलोड गर्नुहोस्।',restoredWaiting:'पहिलेको अपलोड जाँच हुँदैछ। फाइल प्राप्त भएको पुष्टि भएको छैन।',restoreFailed:'पहिलेका भिडियो लोड भएनन्। अरू विवरण सुरक्षित छन्—पहिले फेरि लोड गर्नुहोस्।',reloadDraft:'मेरा भिडियो फेरि लोड गर्नुहोस्',recovering:'पहिलेको अपलोड जाँच हुँदैछ…',unknownStart:'अपलोड पुष्टि भएन। अरू विवरण सुरक्षित छन्—अगाडि बढ्नुअघि “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।'}
+ en:{remove:'Replace video',replace:'Replace video',deleteConfirm:'Replace this video with a new one? Your other registration information will be kept.',replaceConfirm:'Replace this video and choose a new one? Your other registration information will be kept.',deleted:'Previous video removed. Choose your new video to upload automatically.',delete_pending:'Removal not yet confirmed. Tap “Replace video” again to retry (do NOT open another Demo).',delete_reconciliation_required:'The organizer must resolve this incomplete upload before it can be replaced. Your other form details are safe.',deleteBusy:'Removing previous video…',restored:'Earlier upload found. Checking status…',restoredWaiting:'Checking your previous upload…',restoreFailed:'Could not load previous uploads. Tap “Reload my videos” before uploading.',reloadDraft:'Reload my videos',recovering:'Checking for an earlier upload…',unknownStart:'The upload could not be confirmed. Tap “Reload my videos” to check before continuing.'},
+ zh:{remove:'更換影片',replace:'更換影片',deleteConfirm:'確定更換這支影片？其他報名資料會保留。',replaceConfirm:'確定清除原影片並重新選擇新影片？其他報名資料會保留。',deleted:'原影片已清除，請選擇新影片（選好會自動上傳）。',delete_pending:'尚未確認清除成功。請再按一次「更換影片」重試（勿重複建立上傳）。',delete_reconciliation_required:'這筆未完成上傳需要主辦方協助處理，暫時不能更換。其他報名資料安全保留。',deleteBusy:'正在清除原影片…',restored:'已找到先前上傳的影片，正在確認狀態…',restoredWaiting:'正在確認先前的影片…',restoreFailed:'暫時無法讀取先前影片。請先點「重新載入我的影片」。',reloadDraft:'重新載入我的影片',recovering:'正在檢查先前的上傳…',unknownStart:'暫時無法確認上傳。請先按「重新載入我的影片」確認後再繼續。'},
+ ne:{remove:'भिडियो बदल्नुहोस्',replace:'भिडियो बदल्नुहोस्',deleteConfirm:'नयाँ भिडियो राख्न पुरानो हटाउने? अरू विवरण सुरक्षित रहनेछ।',replaceConfirm:'पुरानो भिडियो हटाएर नयाँ छान्ने? अरू विवरण सुरक्षित रहनेछ।',deleted:'पुरानो भिडियो हट्यो। नयाँ भिडियो छान्नुहोस् (छान्नेबित्तिकै अपलोड हुनेछ)।',delete_pending:'हटाइएको पुष्टि भएन। कृपया फेरि “भिडियो बदल्नुहोस्” थिच्नुहोस्।',delete_reconciliation_required:'यो अधुरो अपलोड हटाउन आयोजकको सहयोग आवश्यक छ। अरू विवरण सुरक्षित छन्।',deleteBusy:'पुरानो भिडियो हटाउँदै…',restored:'पहिलेको अपलोड भेटियो, स्थिति जाँच हुँदैछ…',restoredWaiting:'पहिलेको अपलोड जाँच हुँदैछ…',restoreFailed:'पहिलेका भिडियो लोड भएनन्। पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।',reloadDraft:'मेरा भिडियो फेरि लोड गर्नुहोस्',recovering:'पहिलेको अपलोड जाँच हुँदैछ…',unknownStart:'अपलोड पुष्टि भएन। पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।'}
 };
 const FILE_HELP={
- zh:{size:'影片超過1 GB，尚未上傳。請重選較小影片或改用連結。',format:'不支援此影片格式，請重選其他影片或改用連結。',empty:'影片無法讀取，請重新選擇。',shortNotice:(s)=>`影片約 ${s} 秒（作品規定 60–90 秒），請點「2. 開始上傳」。`,tooShort:(s)=>`影片約 ${s} 秒（建議 60–90 秒，仍可直接上傳）。`,tooLong:(c)=>`影片約 ${c}，超過 2 分鐘上限，尚未上傳。請剪短至 2 分鐘內，或改用影片連結。`,trimNotice:(c)=>`影片約 ${c}（作品規定 60–90 秒），請點「2. 開始上傳」。`,pickAgain:'＋ 重新選擇影片'},
- en:{size:'Video is over 1 GB and not uploaded. Pick a smaller file or use a link.',format:'Unsupported video format. Pick another file or use a link.',empty:'Empty video file. Please pick another video.',shortNotice:(s)=>`Length ~${s}s (rule: 60–90s). Tap “2. Upload your video”.`,tooShort:(s)=>`Length ~${s}s (recommended 60–90s; you can still upload).`,tooLong:(c)=>`Length ~${c} exceeds the 2-minute limit (not uploaded). Trim under 2 minutes or use a video link.`,trimNotice:(c)=>`Length ~${c} (rule: 60–90s). Tap “2. Upload your video”.`,pickAgain:'＋ Choose another video'},
- ne:{size:'भिडियो 1 GB भन्दा ठूलो छ, अपलोड गरिएन। सानो फाइल छान्नुहोस् वा लिङ्क प्रयोग गर्नुहोस्।',format:'यो भिडियो ढाँचा समर्थित छैन। अर्को भिडियो वा लिङ्क छान्नुहोस्।',empty:'भिडियो फाइल खाली छ। अर्को भिडियो छान्नुहोस्।',shortNotice:(s)=>`भिडियो करिब ${s} सेकेन्ड (नियम ६०–९० सेकेन्ड)। अपलोड थिच्नुहोस्।`,tooShort:(s)=>`भिडियो लगभग ${s} सेकेन्ड (सिधै अपलोड गर्न मिल्छ)।`,tooLong:(c)=>`भिडियो लगभग ${c} को छ (२ मिनेटभन्दा लामो), अपलोड गरिएन। २ मिनेटभित्र काट्नुहोस् वा लिङ्क राख्नुहोस्।`,trimNotice:(c)=>`भिडियो करिब ${c} (नियम ६०–९० सेकेन्ड)। अपलोड थिच्नुहोस्।`,pickAgain:'＋ अर्को भिडियो छान्नुहोस्'}
+ zh:{size:'影片超過 1 GB 上限，未上傳。請壓縮或重選 1 GB 以內的影片（長度 60–90 秒，最長 2 分鐘）。',format:'不支援此檔案格式。請選擇 MP4 或 MOV 影片（長度 60–90 秒，上限 1 GB）。',empty:'影片無法讀取，請重新選擇。',shortNotice:(s)=>`影片約 ${s} 秒，正在自動上傳…`,tooShort:(s)=>`影片約 ${s} 秒（建議 60–90 秒），正在自動上傳…`,tooLong:(c)=>`影片約 ${c}，超過 2 分鐘上限（未上傳）。請先剪短至 60–90 秒（最長 2 分鐘）後再重新選擇。`,trimNotice:(c)=>`影片約 ${c}，正在自動上傳…`,pickAgain:'＋ 重新選擇影片'},
+ en:{size:'Video exceeds the 1 GB limit (not uploaded). Choose a file under 1 GB (60–90s, max 2 min).',format:'Unsupported format. Please pick an MP4 or MOV video (60–90s, max 1 GB).',empty:'Empty video file. Please pick another video.',shortNotice:(s)=>`Length ~${s}s — uploading automatically…`,tooShort:(s)=>`Length ~${s}s — uploading automatically…`,tooLong:(c)=>`Length ~${c} exceeds the 2-minute limit (not uploaded). Trim to 60–90s (max 2 min) and pick again.`,trimNotice:(c)=>`Length ~${c} — uploading automatically…`,pickAgain:'＋ Choose another video'},
+ ne:{size:'भिडियो 1 GB सीमाभन्दा ठूलो छ (अपलोड गरिएन)। 1 GB भित्रको भिडियो (६०–९० सेकेन्ड, अधिकतम २ मिनेट) छान्नुहोस्।',format:'यो ढाँचा समर्थित छैन। MP4 वा MOV भिडियो (६०–९० सेकेन्ड, 1 GB भित्र) छान्नुहोस्।',empty:'भिडियो फाइल खाली छ। अर्को भिडियो छान्नुहोस्।',shortNotice:(s)=>`भिडियो करिब ${s} सेकेन्ड — स्वतः अपलोड हुँदैछ…`,tooShort:(s)=>`भिडियो करिब ${s} सेकेन्ड — स्वतः अपलोड हुँदैछ…`,tooLong:(c)=>`भिडियो करिब ${c} को छ (२ मिनेटभन्दा लामो, अपलोड गरिएन)। ६०–९० सेकेन्ड (अधिकतम २ मिनेट) भित्र काटेर फेरि छान्नुहोस्।`,trimNotice:(c)=>`भिडियो करिब ${c} — स्वतः अपलोड हुँदैछ…`,pickAgain:'＋ अर्को भिडियो छान्नुहोस्'}
 };
 const terminalChecks=new Set(['too_short','source_duration_limit','source_privacy_or_uid','video_invalid','not_found','provider_reconciliation_required','delete_pending']);
 const supported=new Set('mp4 m4v mov qt mkv avi flv ts mts m2ts mpg mpeg vob mxf lxf gxf 3gp webm'.split(' '));
@@ -129,7 +129,20 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   trimMinus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)-10));updateTrimSummary()});
   trimPlus.addEventListener('click',()=>{trimStart.value=String(clampTrimStart(Number(trimStart.value)+10));updateTrimSummary()});
   function draw(){
-   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';replaceButton.hidden=deleteButton.hidden=version!==2||!c.intent;reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');linkFallback.hidden=!!c.intent||(!['capacity_limit','usage_unavailable'].includes(c.failure)&&!['tooLong','size'].includes(c.fileProblem));manage.hidden=replaceButton.hidden&&deleteButton.hidden&&reload.hidden&&linkFallback.hidden;replaceButton.disabled=deleteButton.disabled=working||recovering;reload.disabled=working||recovering;linkFallback.disabled=working||recovering;reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);reviewHint.textContent=t.previewHint||'';previewButton.textContent=t.preview||'';previewButton.disabled=working;frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct||version===2;fileText.textContent=t.fileStep;fileText.hidden=true;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;fallback.hidden=true;
+   const t=tr();replaceButton.textContent=t.replace||'';deleteButton.textContent=t.remove||'';reload.textContent=t.reloadDraft||'';linkFallback.textContent=t.useLinkFallback||'';
+   replaceButton.hidden=version!==2||!c.intent;
+   deleteButton.hidden=true;
+   reload.hidden=version!==2||!(recoverFailed||c.state==='unknownStart'||c.failure==='reservation_unavailable');
+   linkFallback.hidden=!!c.intent||(!['capacity_limit','usage_unavailable'].includes(c.failure)&&!['tooLong','size'].includes(c.fileProblem));
+   manage.hidden=replaceButton.hidden&&reload.hidden&&linkFallback.hidden;
+   replaceButton.disabled=working||recovering;reload.disabled=working||recovering;linkFallback.disabled=working||recovering;
+   reviewBox.hidden=version!==2||!['trim','ready'].includes(c.state);
+   const showRetryPreview=c.failure==='preview_unavailable';
+   previewButton.hidden=!showRetryPreview;
+   previewButton.textContent=t.preview||'';previewButton.disabled=working||c.previewLoading;
+   reviewHint.hidden=!showRetryPreview&&!c.previewLoading;
+   reviewHint.textContent=showRetryPreview?(t.preview_unavailable||''):(c.previewLoading?({zh:'正在載入影片預覽…',en:'Loading video preview…',ne:'भिडियो पूर्वावलोकन लोड हुँदैछ…'}[locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en']):'');
+   frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct||version===2;fileText.textContent=t.fileStep;fileText.hidden=true;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;fallback.hidden=true;
    const fileLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en',fileHelp=FILE_HELP[fileLang];
    const rawHelp=version===2&&c.fileProblem?fileHelp[c.fileProblem]:null;
    const formattedHelp=typeof rawHelp==='function'?(c.fileProblem==='tooShort'?rawHelp(c.localSeconds):rawHelp(formatClock(c.localSeconds))):rawHelp;
@@ -137,13 +150,15 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const explanation=formattedHelp||(c.failure!=='preview_unavailable'&&Object.hasOwn(t,c.failure)?t[c.failure]:null)||trimPreHint;
    status.textContent=recovering?t.recovering:recoverFailed?t.restoreFailed:(explanation||t[c.state]||t.idle);
    status.dataset.state=c.state;
-   status.hidden=c.state==='idle'&&!explanation&&!recovering&&!recoverFailed;
+   // Avoid redundant stacked banners during normal sending/processing/ready states.
+   const redundantBanner=!explanation&&!recovering&&!recoverFailed&&['idle','sending','processing','restoredWaiting','ready'].includes(c.state);
+   status.hidden=redundantBanner;
    const showDuration=c.state==='ready'&&Number.isFinite(c.duration)&&c.duration>0;
    durationMeta.hidden=!showDuration;
    if(showDuration){const sec=Math.round(c.duration);const base={zh:`已確認影片長度：${sec} 秒（${formatClock(sec)}）`,en:`Verified length: ${sec}s (${formatClock(sec)})`,ne:`प्रमाणित अवधि: ${sec} सेकेन्ड (${formatClock(sec)})`}[fileLang];durationMeta.textContent=base}
    const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
    supportText.textContent={zh:'需要協助？',en:'Need help?',ne:'सहयोग चाहिन्छ?'}[helpLang];
-   support.hidden=!(recoverFailed||c.fileProblem||c.failure||['error','invalid','terminal','delete_pending','startBlocked','unknownStart'].includes(c.state));
+   support.hidden=!(recoverFailed||c.state==='unknownStart'||c.failure==='delete_reconciliation_required'||c.failure==='provider_reconciliation_required');
    seniorSteps.hidden=true;
    const limitCopy={
     zh:{wL:'作品時長',wV:'60–90 秒',rL:'檔案上限',rV:'1 GB'},
@@ -164,91 +179,128 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    });
    const nextCopy={
     zh:{
-     pick:'點下方「＋ 選擇我的影片」即可上傳。',
-     upload:'影片已選好，請點「2. 開始上傳」。',
-     sending:'上傳中，請保持畫面開啟。',
+     pick:'點下方「＋ 選擇我的影片」，選好即自動上傳。',
+     upload:'正在準備自動上傳…',
+     sending:'⏳ 影片上傳中，完成前請勿離開或按「下一步」。',
      error:'連線中斷，請點「繼續上傳」接續。',
-     processing:'上傳完成，系統確認中，請稍候。',
+     processing:'⏳ 上傳完成，系統正在確認片長與播放，請稍候…',
      trim:'滑動選出 90 秒片段，按「確認保留 90 秒」。',
-     ready:'✅ 影片已確認！請按「下一步」並於最後送出報名。',
-     delete_pending:'此欄暫停中，請再按「刪除影片」。',
-     deleteBusy:'正在刪除影片…',
+     ready:'✅ 影片上傳成功！可直接預覽，並點「下一步」繼續。',
+     delete_pending:'清除未確認，請再按一次「更換影片」。',
+     deleteBusy:'正在清除原影片…',
      unknownStart:'請先點「重新載入我的影片」確認狀態。',
-     checkPending:'檔案已收到，可稍候或點「查詢影片狀態」。',
-     deleted:'已刪除，可重新選片。',
-     terminal:'此影片無法使用，請點「更換影片」。'
+     checkPending:'檔案已收到，系統正在確認，可稍候或點「查詢影片狀態」。',
+     deleted:'原影片已清除，請選擇新影片（選好即自動上傳）。',
+     terminal:'此影片未通過規格檢查，請點「更換影片」重新上傳。'
     },
     en:{
-     pick:'Tap “＋ Choose my video” below.',
-     upload:'File ready — tap “2. Upload your video”.',
-     sending:'Uploading — keep this page open.',
+     pick:'Tap “＋ Choose my video” — upload starts automatically.',
+     upload:'Preparing automatic upload…',
+     sending:'⏳ Uploading — please wait before tapping Next or adding another Demo.',
      error:'Paused — tap “Resume upload” to continue.',
-     processing:'Uploaded — verifying video, please wait.',
+     processing:'⏳ Uploaded — verifying length and playback, please wait…',
      trim:'Select 90 seconds, then tap Confirm.',
-     ready:'✅ Video ready! Tap Next and submit at the end.',
-     delete_pending:'Slot paused — tap “Delete video” again.',
-     deleteBusy:'Deleting video…',
+     ready:'✅ Video verified! Preview below and tap Next to continue.',
+     delete_pending:'Slot paused — tap “Replace video” again.',
+     deleteBusy:'Removing previous video…',
      unknownStart:'Tap “Reload my videos” to check status.',
      checkPending:'File received — wait or tap “Check video status”.',
-     deleted:'Deleted — pick a new video.',
-     terminal:'Video unusable — tap “Replace video”.'
+     deleted:'Removed — choose a new video to upload automatically.',
+     terminal:'Video did not pass check — tap “Replace video”.'
     },
     ne:{
-     pick:'तल “＋ मेरो भिडियो छान्नुहोस्” थिच्नुहोस्।',
-     upload:'फाइल छानियो — “२. भिडियो अपलोड गर्नुहोस्” थिच्नुहोस्।',
-     sending:'अपलोड हुँदैछ — यो पृष्ठ खुला राख्नुहोस्।',
+     pick:'तल “＋ मेरो भिडियो छान्नुहोस्” थिच्नुहोस् — स्वतः अपलोड सुरु हुनेछ।',
+     upload:'स्वतः अपलोड तयारी हुँदैछ…',
+     sending:'⏳ अपलोड हुँदैछ — पूरा नभएसम्म अगाडि नबढ्नुहोस्।',
      error:'रोकियो — “अपलोड जारी राख्नुहोस्” थिच्नुहोस्।',
-     processing:'अपलोड भयो — जाँच हुँदैछ, कृपया पर्खनुहोस्।',
+     processing:'⏳ अपलोड पूरा भयो — अवधि र प्लेब्याक जाँच हुँदैछ…',
      trim:'९० सेकेन्ड छानेर पुष्टि थिच्नुहोस्।',
-     ready:'✅ भिडियो पुष्टि भयो! तल “अर्को” थिचेर फारम पठाउनुहोस्।',
-     delete_pending:'स्लट रोकियो — फेरि “भिडियो मेटाउनुहोस्” थिच्नुहोस्।',
-     deleteBusy:'भिडियो मेटाउँदै…',
+     ready:'✅ भिडियो प्रमाणित भयो! तल हेरेर अगाडि बढ्नुहोस्।',
+     delete_pending:'स्लट रोकियो — फेरि “भिडियो बदल्नुहोस्” थिच्नुहोस्।',
+     deleteBusy:'पुरानो भिडियो हटाउँदै…',
      unknownStart:'पहिले “मेरा भिडियो फेरि लोड गर्नुहोस्” थिच्नुहोस्।',
      checkPending:'फाइल प्राप्त भयो — स्थिति जाँच गर्नुहोस्।',
-     deleted:'मेटाइयो — नयाँ भिडियो छान्नुहोस्।',
-     terminal:'“भिडियो बदल्नुहोस्” थिच्नुहोस्।'
+     deleted:'हट्यो — नयाँ भिडियो छान्नुहोस्।',
+     terminal:'जाँच पास भएन — “भिडियो बदल्नुहोस्” थिच्नुहोस्।'
     }
    }[helpLang];
    const nextKey=recovering||recoverFailed?'unknownStart':c.state==='error'?'error':c.state==='delete_pending'?'delete_pending':c.state==='deleteBusy'?'deleteBusy':c.state==='deleted'?'deleted':c.state==='terminal'?'terminal':c.state==='ready'?'ready':c.state==='trim'?'trim':c.state==='sending'?'sending':c.state==='processing'||c.state==='restoredWaiting'?'processing':c.state==='checkPending'?'checkPending':c.state==='unknownStart'?'unknownStart':c.selected&&!c.transferred&&!c.intent?'upload':'pick';
    nextStep.textContent=nextCopy[nextKey]||nextCopy.pick;
    nextStep.dataset.tone=['error','delete_pending','terminal','unknownStart'].includes(nextKey)?'warn':nextKey==='ready'?'ok':'info';
+   box.dataset.streamBusy=String(c.active||c.state==='sending'||c.state==='processing'||c.state==='restoredWaiting');
    pasteUrlBtn.hidden=c.direct;
    pasteUrlBtn.textContent={zh:'📋 貼上影片網址',en:'📋 Paste video link',ne:'📋 भिडियो लिङ्क पेस्ट गर्नुहोस्'}[helpLang];
    uploadHint.hidden=true;
-   if(c.state==='trim')reviewHint.textContent={zh:'預覽為選用；請在下方選出 90 秒並確認。',en:'Preview is optional. Select 90 seconds below and confirm.',ne:'हेर्नु ऐच्छिक हो। तल ९० सेकेन्ड छानेर पुष्टि गर्नुहोस्।'}[helpLang];
-   if(c.failure==='preview_unavailable')reviewHint.textContent=t.preview_unavailable;
-   else if(c.previewLoaded&&!frame.hidden&&c.state==='ready')reviewHint.textContent={zh:'不預覽也能繼續報名。',en:'You can continue without previewing.',ne:'नहेरी पनि दर्ता जारी राख्न सक्नुहुन्छ।'}[helpLang];
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
-   file.disabled=recovering||recoverFailed||!c.direct||c.active||!!c.intent||c.attempted;
+   file.disabled=recovering||recoverFailed||!c.direct||c.active||!!c.intent||c.attempted||working;
    const local=String(locale());pickButton.textContent=local.startsWith('zh')?'＋ 選擇我的影片':local==='ne'?'＋ मेरो भिडियो छान्नुहोस्':'＋ Choose my video';
    if(version===2&&c.fileProblem)pickButton.textContent=fileHelp.pickAgain;
-   pickButton.disabled=file.disabled;fileLabel.hidden=version===2&&(recovering||recoverFailed||!!c.intent||c.attempted);
+   pickButton.disabled=file.disabled;fileLabel.hidden=version===2&&(recovering||recoverFailed||!!c.intent||c.attempted||c.state==='sending');
    const selectedLabel=c.selected?(local.startsWith('zh')?`${c.selected.name}（${formatSize(c.selected.size)}）`:`${c.selected.name} (${formatSize(c.selected.size)})`):'';
    pickedName.textContent=selectedLabel||c.rejectedName||'';
    pickedName.hidden=!pickedName.textContent;
-   // intent is bound to the originally selected file
-   send.hidden=version===2&&(recovering||recoverFailed||!c.selected||c.transferred||(c.intent&&!c.intent.uploadURL)||['unknownStart','delete_pending','deleteBusy','terminal'].includes(c.state));
+   // Auto-upload handles initial pick; show send button only for retry/resume or v1 fallback.
+   send.hidden=version===2&&(!['error','startBlocked'].includes(c.state)||recovering||recoverFailed||!c.selected||c.transferred||(c.intent&&!c.intent.uploadURL));
    send.disabled=working||recovering||recoverFailed||!c.selected||c.state==='ready'||c.state==='processing'||c.state==='trim'||(c.attempted&&!c.intent);
-   check.hidden=version===2&&(!c.intent||['ready','trim','terminal','delete_pending'].includes(c.state));
+   check.hidden=version===2&&(!c.intent||c.state!=='checkPending');
    // Never show a stale 100% progress bar during delete_pending/deleteBusy/deleted/terminal.
    const hideMeterForState=['delete_pending','deleteBusy','deleted','terminal','unknownStart','startBlocked'].includes(c.state);
    meter.hidden=hideMeterForState||(version===2&&!c.transferred&&!c.active&&!c.intent?.uploadURL);
    check.disabled=working||!c.intent||c.state==='ready'||c.state==='trim';
    // Highlight strictly ONE primary action button for the current state.
    const primaryBtn=
-    !deleteButton.hidden&&!deleteButton.disabled&&c.state==='delete_pending'?deleteButton
+    !replaceButton.hidden&&!replaceButton.disabled&&['delete_pending','terminal'].includes(c.state)?replaceButton
     :!reload.hidden&&!reload.disabled?reload
     :!trimButton.hidden&&!trimButton.disabled&&c.state==='trim'?trimButton
     :!send.hidden&&!send.disabled&&c.selected&&!c.transferred?send
     :!fileLabel.hidden&&!pickButton.disabled&&!c.selected?pickButton
     :!check.hidden&&!check.disabled&&c.state==='checkPending'?check
     :null;
-   for(const btn of [pickButton,send,trimButton,deleteButton,reload,check])btn.classList.toggle('stream-send-highlight',btn===primaryBtn);
+   for(const btn of [pickButton,send,trimButton,replaceButton,reload,check])btn.classList.toggle('stream-send-highlight',btn===primaryBtn);
   }
   function repaint(){cards.forEach(v=>v.draw());refreshPending()}
   c.draw=draw;
+  async function loadPreview(){
+   if(c.previewLoading||c.previewLoaded||!c.intent||!['trim','ready'].includes(c.state))return;
+   const targetIntent=c.intent;
+   c.previewLoading=true;c.failure=c.failure==='preview_unavailable'?null:c.failure;repaint();
+   try{
+    const j=await api({action:'preview',version:2,id:targetIntent.id});
+    if(c.intent!==targetIntent)return;
+    const u=new URL(j.previewURL);
+    if(j.id!==targetIntent.id||!['original','final'].includes(j.kind)||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(u.hostname)||!/^\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\/iframe$/.test(u.pathname))throw Error('preview_unavailable');
+    frame.src=u.href;frame.hidden=false;c.previewLoaded=true;c.previewURL=u.href;box.dataset.previewUrl=u.href;
+   }catch{if(c.intent===targetIntent)c.failure='preview_unavailable'}
+   finally{c.previewLoading=false;repaint()}
+  }
+  async function startUpload(){
+   if(working||recovering||recoverFailed||!c.direct||c.transferred||c.state==='ready'||(c.intent&&!c.intent.uploadURL))return;
+   const f=c.selected;if(version===2&&localFileProblem(f)){rejectLocalFile(f,localFileProblem(f));return}if(version!==2&&(!f||f.size<1||!['video/mp4','video/quicktime'].includes(f.type)||f.size>100000000)){c.state='invalid';draw();return}
+   working=true;c.active=true;c.controller=new AbortController();c.failure=null;c.state='sending';repaint();
+   try{
+    const session=c.controller;
+    if(!c.intent){c.attempted=true;const result=await api({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(session.signal.aborted)return;if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
+    await transfer({file:f,uploadURL:c.intent.uploadURL,signal:session.signal,originalV2:version===2,
+     onProgress(sent,total){
+      if(session.signal.aborted)return;
+      updateProgress(sent,total);
+     },
+     onRetry(attempt,limit){
+      if(session.signal.aborted)return;
+      const lang=String(locale());
+      const message=lang.startsWith('zh')?'連線中斷，正在自動續傳。請保留此頁，不必重選影片。':
+       lang==='ne'?'सञ्जालमा समस्या भयो। पुनः प्रयास हुँदैछ। पृष्ठ खुला राख्नुहोस्।':
+       'Reconnecting automatically. Keep this page open. Do not select the video again.';
+      status.hidden=false;
+      status.textContent=message+' ('+attempt+'/'+limit+')';
+     }
+    });
+    if(session.signal.aborted)return;
+    c.transferred=true;c.state='processing';repaint();await checkStatus();
+   }catch(e){if(!c.active)return;const code=String(e?.message||'');c.failure=supportErrors.has(code)?code:null;if(!c.intent){if(safeStartErrors.has(code)){c.attempted=false;c.state='startBlocked'}else c.state='unknownStart'}else checkFailure(e)}finally{working=false;c.active=false;c.controller=null;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}
+  }
   for(const [choice,direct] of [[phone,true],[linkChoice,false]])choice.radio.addEventListener('change',()=>{if(working||recovering||!choice.radio.checked||(version===2&&c.intent))return;c.direct=direct;if(direct){if(url.value.trim())c.savedUrl=url.value;url.value='';url.dispatchEvent(new Event('input',{bubbles:true}));}else{c.selected=null;file.value='';c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.state='idle';if(!url.value.trim()&&c.savedUrl){url.value=c.savedUrl;url.dispatchEvent(new Event('input',{bubbles:true}));}}draw();refreshPending()});
   function localFileProblem(f){return !f||f.size<1?'empty':f.size>1000000000?'size':!supported.has(ext(f))?'format':null}
   function rejectLocalFile(f,problem,seconds=0){c.pickSeq++;c.rejectedName=f?.name||'';c.fileProblem=problem;c.localSeconds=seconds;c.selected=null;c.failure=null;c.attempted=false;c.state='invalid';file.value='';progress.value=0;percent.textContent='0%';repaint()}
@@ -262,11 +314,15 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(version===2&&f){
     probeLocalDuration(f).then(dur=>{
      if(seq!==c.pickSeq||c.selected!==f||c.intent||c.attempted||c.active)return;
-     if(!Number.isFinite(dur)||dur<=0)return;
-     if(dur>120.5){rejectLocalFile(f,'tooLong',Math.round(dur));return}
-     c.localSeconds=Math.round(dur);
+     if(Number.isFinite(dur)&&dur>0){
+      if(dur>120.5){rejectLocalFile(f,'tooLong',Math.round(dur));return}
+      c.localSeconds=Math.round(dur);
+     }
      repaint();
-    }).catch(()=>{});
+     startUpload();
+    }).catch(()=>{
+     if(seq===c.pickSeq&&c.selected===f&&!c.intent&&!c.attempted&&!c.active)startUpload();
+    });
    }
   });
   const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
@@ -279,71 +335,52 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(j.id!==intent.id)throw Error('readback_mismatch');
    if(version===2&&j.state==='deleted'&&j.id===c.intent.id){c.reset();c.direct=true;c.state='deleted';return}if(j.state==='ready'&&j.id===c.intent.id){c.failure=null;c.duration=Number.isFinite(j.durationSeconds)?j.durationSeconds:c.duration;c.transferred=true;updateProgress(1,1);c.state='ready';}else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;trimStart.value=String(clampTrimStart(trimStart.value));c.transferred=true;updateProgress(1,1);c.state='trim'}else {c.failure=null;c.state=version===2&&!c.transferred?'restoredWaiting':'processing'}}
   function checkFailure(e){const code=String(e?.message||'');if(version===2&&c.intent&&(c.transferred||!c.intent.uploadURL||terminalChecks.has(code))){if(code==='too_short'||code==='source_duration_limit'){c.transferred=true;updateProgress(1,1)}c.failure=terminalChecks.has(code)?code:null;c.state=code==='delete_pending'?'delete_pending':terminalChecks.has(code)?'terminal':c.transferred?'checkPending':'restoredWaiting'}else c.state='error'}
-  function poll(delay=8000){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;c.timer=setTimeout(async()=>{if(working||recovering){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}},delay)}
-  previewButton.addEventListener('click',async()=>{
-   if(working||!c.intent||!['trim','ready'].includes(c.state))return;
-   working=true;c.failure=null;repaint();
-   try{const j=await api({action:'preview',version:2,id:c.intent.id});const u=new URL(j.previewURL);
-    if(j.id!==c.intent.id||!['original','final'].includes(j.kind)||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(u.hostname)||!/^\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\/iframe$/.test(u.pathname))throw Error('preview_unavailable');
-    frame.src=u.href;frame.hidden=false;c.previewLoaded=true;
-   }catch{c.failure='preview_unavailable'}finally{working=false;repaint()}
-  });
-  trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
+  function poll(delay=5000){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;c.timer=setTimeout(async()=>{if(working||recovering){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}},delay)}
+  previewButton.addEventListener('click',()=>{c.previewLoaded=false;loadPreview()});
+  trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
   async function remove(replace){
    if(working||recovering||version!==2||!c.intent||!window.confirm(tr()[replace?'replaceConfirm':'deleteConfirm']))return;
-   clearTimeout(c.timer);working=true;c.failure=null;c.state='deleteBusy';frame.hidden=true;frame.removeAttribute('src');repaint();
+   clearTimeout(c.timer);working=true;c.failure=null;c.state='deleteBusy';c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');repaint();
    try{const j=await api({action:'delete',version:2,id:c.intent.id,confirmed:true});if(j.id!==c.intent.id||j.state!=='deleted')throw Error('delete_pending');c.reset();c.direct=true;c.state='deleted';}
    catch(e){c.state='delete_pending';c.failure=e?.message==='delete_reconciliation_required'?'delete_reconciliation_required':null}
    finally{working=false;repaint();if(replace&&c.state==='deleted')pickButton.focus()}
   }
-  deleteButton.addEventListener('click',()=>remove(false));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover({focusRecovered:true}));
-  c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restoredWaiting';draw();poll(r.state==='ready'||r.state==='source_ready'?50:8000)};
-  send.addEventListener('click',async()=>{
-   if(working||recovering||recoverFailed||!c.direct||c.transferred||c.state==='ready'||(c.intent&&!c.intent.uploadURL))return;
-   const f=c.selected;if(version===2&&localFileProblem(f)){rejectLocalFile(f,localFileProblem(f));return}if(version!==2&&(!f||f.size<1||!['video/mp4','video/quicktime'].includes(f.type)||f.size>100000000)){c.state='invalid';draw();return}
-   working=true;c.active=true;c.controller=new AbortController();c.failure=null;c.state='sending';repaint();
-   try{
-    const session=c.controller;
-    if(!c.intent){c.attempted=true;const result=await api({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(session.signal.aborted)return;if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
-    await transfer({file:f,uploadURL:c.intent.uploadURL,signal:session.signal,originalV2:version===2,
-     onProgress(sent,total){
-      if(session.signal.aborted)return;
-      updateProgress(sent,total);
-      status.textContent=tr().sending;
-     },
-     onRetry(attempt,limit){
-      if(session.signal.aborted)return;
-      const lang=String(locale());
-      const message=lang.startsWith('zh')?'連線中斷，正在自動續傳。請保留此頁，不必重選影片。':
-       lang==='ne'?'सञ्जालमा समस्या भयो। पुनः प्रयास हुँदैछ। पृष्ठ खुला राख्नुहोस्।':
-       'Reconnecting automatically. Keep this page open. Do not select the video again.';
-      status.textContent=message+' ('+attempt+'/'+limit+')';
-     }
-    });
-    if(session.signal.aborted)return;
-    c.transferred=true;c.state='processing';repaint();await checkStatus();
-   }catch(e){if(!c.active)return;const code=String(e?.message||'');c.failure=supportErrors.has(code)?code:null;if(!c.intent){if(safeStartErrors.has(code)){c.attempted=false;c.state='startBlocked'}else c.state='unknownStart'}else checkFailure(e)}finally{working=false;c.active=false;c.controller=null;repaint();poll()}
-  });
-  check.addEventListener('click',async()=>{if(working||recovering||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll()}});
-  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.active=false;c.pickSeq++;c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.attempted=false;c.failure=null;c.duration=0;c.transferred=false;c.previewLoaded=false;frame.hidden=true;frame.removeAttribute('src');trimStart.value='0';trimRange.value='0';trimRange.max='0';c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
+  deleteButton.addEventListener('click',()=>remove(true));replaceButton.addEventListener('click',()=>remove(true));reload.addEventListener('click',()=>recover({focusRecovered:true}));
+  c.restore=r=>{c.direct=true;c.intent={id:r.id};c.attempted=true;c.state=r.state==='delete_pending'?'delete_pending':'restoredWaiting';draw();poll(r.state==='ready'||r.state==='source_ready'?50:5000)};
+  send.addEventListener('click',()=>startUpload());
+  check.addEventListener('click',async()=>{if(working||recovering||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}});
+  c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.active=false;c.pickSeq++;c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.attempted=false;c.failure=null;c.duration=0;c.transferred=false;c.previewLoaded=false;c.previewLoading=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');trimStart.value='0';trimRange.value='0';trimRange.max='0';c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
   draw();url.required=position===1; // preserve existing hidden extra slots until enabled
  }
  function refreshPending(){
   const pending=recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready');
-  const busy=cards.some(c=>c.direct&&!c.box.hidden&&(c.active||c.state==='sending'||c.state==='processing'));
+  const busy=recovering||cards.some(c=>c.direct&&!c.box.hidden&&(c.active||c.state==='sending'||c.state==='processing'||c.state==='restoredWaiting'||c.state==='deleteBusy'));
   form.dataset.streamPending=String(pending);
   form.dataset.streamUploading=String(busy);
-  const songPanel=cards[0]?.box?.closest('[data-entry-panel]');
+  const l=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
+  const songPanel=cards[0]?.box?.closest('[data-entry-stage]');
   const nextBtn=songPanel?.querySelector('[data-entry-next]');
   if(nextBtn){
    if(!nextBtn.dataset.origLabel)nextBtn.dataset.origLabel=nextBtn.textContent;
-   const l=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
    if(busy){
     nextBtn.disabled=true;
-    nextBtn.textContent={zh:'⏳ 影片上傳處理中，請稍候…',en:'⏳ Uploading & checking video, please wait…',ne:'⏳ भिडियो अपलोड र जाँच हुँदैछ, कृपया पर्खनुहोस्…'}[l];
+    nextBtn.textContent={zh:'⏳ 影片處理中，完成後即可下一步…',en:'⏳ Processing video, please wait…',ne:'⏳ भिडियो प्रक्रिया हुँदैछ, कृपया पर्खनुहोस्…'}[l];
    }else{
     nextBtn.disabled=false;
     if(nextBtn.dataset.origLabel)nextBtn.textContent=nextBtn.dataset.origLabel;
+   }
+  }
+  const reviewTab=form.querySelector('.entry-steps button[data-entry-go="2"]');
+  if(reviewTab)reviewTab.disabled=busy;
+  const demoAdd=form.querySelector('#demo-add');
+  if(demoAdd){
+   if(!demoAdd.dataset.origLabel)demoAdd.dataset.origLabel=demoAdd.textContent;
+   if(busy){
+    demoAdd.disabled=true;
+    demoAdd.textContent={zh:'⏳ 目前影片處理中，完成後可新增下一支 Demo',en:'⏳ Wait for current video before adding another Demo',ne:'⏳ हालको भिडियो पूरा भएपछि अर्को Demo थप्नुहोस्'}[l];
+   }else{
+    demoAdd.disabled=false;
+    if(demoAdd.dataset.origLabel)demoAdd.textContent=demoAdd.dataset.origLabel;
    }
   }
  }
