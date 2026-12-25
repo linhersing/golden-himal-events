@@ -2394,22 +2394,73 @@ async function renderOrganizer(){
       });
      }));
     }
+    let rejectBox=null;
     if(entry.test_rejection_available===1){
+     rejectBox=node('div',undefined,'organizer-reject-box');
+     rejectBox.hidden=true;
+     rejectBox.style.cssText='margin-top:10px;padding:12px 14px;border:1px solid #d9b5ad;border-radius:12px;background:#fff8f6;display:grid;gap:8px;max-width:560px';
+     rejectBox.append(node('p',sw('若希望選手在 48 小時內修正補交，請改按上方「開放 48 小時補件」。標記未通過後，系統會將下方原因與說明一併寄給選手。'),'minor'));
+     const reasonWrap=node('label');
+     reasonWrap.style.cssText='display:grid;gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24';
+     reasonWrap.append(node('span',sw('不核准原因（選單）')));
+     const reasonSelect=node('select');
+     reasonSelect.style.cssText='min-height:44px;padding:6px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit';
+     const reasonOptions=[
+      ['',sw('請選擇不核准原因（或留白）')],
+      ['missing_video',sw('影片未收到或無法播放')],
+      ['eligibility',sw('不符合參賽資格（須年滿 18 歲或基本資料不符）')],
+      ['song_rules',sw('曲目不符合比賽規定（如內容限制或非本人演唱）')],
+      ['audio_quality',sw('音質或畫面過於模糊，無法進行評審')],
+      ['duplicate',sw('重複報名')],
+      ['other',sw('其他原因（請填寫下方說明）')]
+     ];
+     for(const [val,label] of reasonOptions){
+      const opt=node('option',label);
+      opt.value=val;
+      reasonSelect.append(opt);
+     }
+     reasonWrap.append(reasonSelect);
+     rejectBox.append(reasonWrap);
+     const noteWrap=node('label');
+     noteWrap.style.cssText='display:grid;gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24';
+     noteWrap.append(node('span',sw('給選手的說明／留言（選填，最多 500 字）')));
+     const noteInput=node('textarea');
+     noteInput.rows=3;
+     noteInput.maxLength=500;
+     noteInput.placeholder=sw('例如：影片沒有聲音，或曲目不符規定，請參考比賽規則。');
+     noteInput.style.cssText='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d4b0a7;border-radius:8px;background:#fff;font:inherit;resize:vertical';
+     noteWrap.append(noteInput);
+     rejectBox.append(noteWrap);
+     const rejectBtns=node('div',undefined,'organizer-roster-actions');
+     rejectBtns.append(
+      staffButton(sw('確認標記未通過並寄信'),'btn btn-danger',()=>{
+       const code=reasonSelect.value.trim();
+       const note=noteInput.value.trim();
+       if(code==='other'&&!note){status(sw('選擇「其他原因」時，請填寫給選手的說明。'),true);noteInput.focus();return}
+       run(async()=>{
+        try{
+         const payload={application_id:entry.id,expected_updated_at:entry.review_updated_at};
+         if(code)payload.reason_code=code;
+         if(note)payload.reason_note=note;
+         const result=await api('reject-test-application',payload);
+         if(result.application_id!==entry.id||result.status!=='rejected'||result.testOnly!==true)throw Error('approval_readback_failed');
+         await refresh('已標記為未通過。',result.email_notification);
+        }catch(error){
+         if(error.message!=='test_rejection_not_allowed')throw error;
+         await refresh('報名已變更或目前不可標記為未通過，請核對最新狀態。');
+        }
+       });
+      }),
+      staffButton(sw('取消'),'btn btn-soft',()=>{rejectBox.hidden=true})
+     );
+     rejectBox.append(rejectBtns);
      actions.append(staffButton(sw('標記未通過'),'btn btn-soft',()=>{
-      if(!confirm(sw('將這筆測試報名標記為未通過，並排入 Email 通知？')))return;
-      run(async()=>{
-       try{
-        const result=await api('reject-test-application',{application_id:entry.id,expected_updated_at:entry.review_updated_at});
-        if(result.application_id!==entry.id||result.status!=='rejected'||result.testOnly!==true)throw Error('approval_readback_failed');
-        await refresh('已標記為未通過。',result.email_notification);
-       }catch(error){
-        if(error.message!=='test_rejection_not_allowed')throw error;
-        await refresh('報名已變更或目前不可標記為未通過，請核對最新狀態。');
-       }
-      });
+      rejectBox.hidden=!rejectBox.hidden;
+      if(!rejectBox.hidden)reasonSelect.focus();
      }));
     }
     target.append(actions);
+    if(rejectBox)target.append(rejectBox);
    }
    const contactCache=showRecord.contactCache||(showRecord.contactCache=new Map());
    function renderAllContactInto(target){

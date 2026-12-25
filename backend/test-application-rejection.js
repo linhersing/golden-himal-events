@@ -1,5 +1,8 @@
 import {hasTestApproval} from './test-application-approval.js';
 import {rejectionMailTable} from './member-mail.js';
+import {REJECTION_REASON_CODES} from './member-mail-copy.js';
+
+const ALLOWED_KEYS=new Set(['application_id','expected_updated_at','reason_code','reason_note']);
 
 // Used in both the organizer readback and the atomic decision. The public
 // correction window must finish before a negative decision can be recorded.
@@ -12,9 +15,17 @@ export const testRejectionGuard=(supplements,now)=>`p.status IN ('submitted','un
 export async function rejectTestApplication(request,db,actor,{json,deny,NOW,uuid,bodyJSON},supplements){
  const body=await bodyJSON(request);
  const id=body?.application_id,revision=body?.expected_updated_at;
+ const keys=body&&typeof body==='object'?Object.keys(body):[];
  if(typeof id!=='string'||!id||id.length>100||!Number.isSafeInteger(revision)||revision<0||
-   Object.keys(body).length!==2)return deny('invalid_application_id',422);
+   !keys.every(k=>ALLOWED_KEYS.has(k)))return deny('invalid_application_id',422);
+ const rawCode=typeof body.reason_code==='string'?body.reason_code.trim():'';
+ if(rawCode&&!REJECTION_REASON_CODES.includes(rawCode))return deny('invalid_rejection_reason',422);
+ const rawNote=typeof body.reason_note==='string'?body.reason_note.trim():'';
+ if(rawNote.length>500)return deny('invalid_rejection_note',422);
  const now=NOW();
+ const diff={status:{to:'rejected'}};
+ if(rawCode)diff.reason_code=rawCode;
+ if(rawNote)diff.reason_note=rawNote;
  // D1 batch commits all three writes together. changes() prevents a denied
  // update from creating either an email or an audit record.
  const statements=[
@@ -27,7 +38,7 @@ export async function rejectTestApplication(request,db,actor,{json,deny,NOW,uuid
    .bind(now,now,id),
   db.prepare(`INSERT INTO e2e_staff_audit(id,actor_id,actor_role,target_id,action,result,occurred_at,diff)
    SELECT ?,?,'organizer',?,'edit','success',?,? WHERE changes()=1`)
-   .bind(uuid(),actor.id,id,now,JSON.stringify({status:{to:'rejected'}}))
+   .bind(uuid(),actor.id,id,now,JSON.stringify(diff))
  ];
  const [decision]=await db.batch(statements);
  if(!decision.meta?.changes)return deny('test_rejection_not_allowed',409);

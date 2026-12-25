@@ -1,5 +1,6 @@
 const memberPage='https://goldenhimalpalace.com/member.html#register';
 export const mailLocale=value=>['zh','en','ne'].includes(value)?value:'en';
+export const REJECTION_REASON_CODES=['missing_video','eligibility','song_rules','audio_quality','duplicate','other'];
 const words={
  zh:{
   lang:'zh-Hant',memberRole:'參賽者',format:'zh-TW',test:'2027 年 1 月 1 日 00:00（尼泊爾時間）正式開放免費線上海選報名。',
@@ -7,6 +8,15 @@ const words={
   ref:'查詢編號',entry:'報名編號',open:'返回報名專區',
   approved:'報名資料已核准',approvalBody:'主辦已核准你的報名資料與影片（完成報名資格確認）。後續海選與晉級名單將依賽程另行通知，你可隨時登入網站查看狀態。',
   rejected:'報名未通過審核',rejectionBody:'謝謝你報名參加 Golden Himal Voice。你的報名未通過本梯次審核。',
+  reasonLabel:'未通過原因：',noteLabel:'主辦說明：',
+  reasons:{
+   missing_video:'影片未收到或無法播放',
+   eligibility:'不符合參賽資格（須年滿 18 歲或基本資料不符）',
+   song_rules:'曲目不符合比賽規定（如內容限制或非本人演唱）',
+   audio_quality:'音質或畫面過於模糊，無法進行評審',
+   duplicate:'重複報名',
+   other:'其他原因（請見主辦說明）'
+  },
   nextAudition:'歡迎準備好後再報名參加下一梯次。',
   supplement:'請在 48 小時內補件',supplementBody:'主辦請你在 48 小時內補正報名作品。請登入報名專區，按頁面指示更正作品資料。',
   due:'補件截止（尼泊爾時間）'
@@ -17,6 +27,15 @@ const words={
   ref:'Request reference',entry:'Application ID',open:'Open your application',
   approved:'Application approved',approvalBody:'The organizer has approved your application details and video (eligibility confirmed). Audition and advancement results will be announced separately according to the schedule. Sign in anytime to view your status.',
   rejected:'Application not approved',rejectionBody:'Thank you for applying to Golden Himal Voice. Your application was not approved for this audition round.',
+  reasonLabel:'Reason: ',noteLabel:'Organizer note: ',
+  reasons:{
+   missing_video:'Video missing or cannot be played',
+   eligibility:'Does not meet eligibility criteria (18+ or mismatched details)',
+   song_rules:'Song does not meet contest rules (restricted content or not self-performed)',
+   audio_quality:'Audio or video quality is too unclear to judge',
+   duplicate:'Duplicate registration',
+   other:'Other reason (see organizer note)'
+  },
   nextAudition:'You are welcome to apply for the next audition round when you are ready.',
   supplement:'Please update your entry within 48 hours',supplementBody:'The organizer has requested a correction to your entry within 48 hours. Sign in and follow the instructions to update your work.',
   due:'Correction deadline (Nepal time)'
@@ -27,6 +46,15 @@ const words={
   ref:'अनुरोधको सन्दर्भ नम्बर',entry:'आवेदन नम्बर',open:'आफ्नो आवेदन खोल्नुहोस्',
   approved:'आवेदन स्वीकृत भयो',approvalBody:'आयोजकले तपाईंको आवेदन विवरण र भिडियो स्वीकृत गरेका छन् (दर्ता योग्यता पुष्टि भयो)। अडिसन तथा छनोट नतिजा तालिकाअनुसार छुट्टै जानकारी गराइनेछ।',
   rejected:'आवेदन स्वीकृत भएन',rejectionBody:'Golden Himal Voice मा आवेदन दिनुभएकोमा धन्यवाद। यस चरणका लागि तपाईंको आवेदन स्वीकृत भएन।',
+  reasonLabel:'कारण: ',noteLabel:'आयोजकको सन्देश: ',
+  reasons:{
+   missing_video:'भिडियो प्राप्त भएन वा प्ले गर्न सकिएन',
+   eligibility:'सहभागिता योग्यता पूरा भएन (१८ वर्ष वा विवरण नमिलेको)',
+   song_rules:'गीत प्रतियोगिताको नियमअनुकूल छैन',
+   audio_quality:'अडियो वा भिडियो स्पष्ट नभएकाले मूल्याङ्कन गर्न सकिएन',
+   duplicate:'दोहोरिएको दर्ता',
+   other:'अन्य कारण (आयोजकको सन्देश हेर्नुहोस्)'
+  },
   nextAudition:'तयारी पूरा भएपछि अर्को चरणको अडिसनका लागि फेरि आवेदन दिन सक्नुहुन्छ।',
   supplement:'४८ घण्टाभित्र आवेदन सच्याउनुहोस्',supplementBody:'आयोजकले तपाईंको आवेदनमा बुझाएको प्रस्तुति ४८ घण्टाभित्र सच्याउन अनुरोध गरेका छन्। वेबसाइटमा लगइन गरेर त्यहाँका निर्देशन पालना गर्नुहोस्।',
   due:'सच्याउने अन्तिम समय (नेपालको समय)'
@@ -43,11 +71,17 @@ export function verificationMail({locale,code,ref,role}){
  const w=words[mailLocale(locale)];
  return letter(w,w.otp+' ['+(role==='member'?w.memberRole||role:role)+'] · '+ref,[w.code+' '+code,w.use,w.ref+' '+ref]);
 }
-export function reviewMail({locale,kind,applicationId,deadline,inviteNextAudition=false}){
+export function reviewMail({locale,kind,applicationId,deadline,inviteNextAudition=false,reasonCode='',reasonNote=''}){
  const w=words[mailLocale(locale)],supplement=kind==='supplement';
  const bodyKey={approved:'approvalBody',supplement:'supplementBody',rejected:'rejectionBody'}[kind];
  const lines=[w[bodyKey]];
- if(kind==='rejected'&&inviteNextAudition)lines.push(w.nextAudition);
+ if(kind==='rejected'){
+  const label=typeof reasonCode==='string'&&w.reasons[reasonCode];
+  if(label)lines.push(w.reasonLabel+label);
+  const cleanNote=typeof reasonNote==='string'?reasonNote.trim().slice(0,500):'';
+  if(cleanNote)lines.push(w.noteLabel+cleanNote);
+  if(inviteNextAudition)lines.push(w.nextAudition);
+ }
  lines.push(w.entry+' '+applicationId);
  if(supplement){
   const date=new Intl.DateTimeFormat(w.format,{timeZone:'Asia/Kathmandu',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(deadline*1000));
