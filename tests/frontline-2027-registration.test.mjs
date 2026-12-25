@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {birthDateError,maximumBirthDate,parseFrontline2027,frontlineJoin,frontlineSelect} from '../backend/frontline-2027.js';
+import {birthDateError,calculateAgeNepal,maximumBirthDate,normalizeFlexibleBirthDate,parseFrontline2027,frontlineJoin,frontlineSelect} from '../backend/frontline-2027.js';
 import {publicMemberFixture} from './fixtures/public-member-submit.mjs';
 
 const migration=readFileSync(new URL('../backend/migrations/1011_frontline_2027_registration_STAGING_ONLY.sql',import.meta.url),'utf8');
@@ -51,6 +51,24 @@ test('age cutoff follows midnight in Nepal and rejects impossible Gregorian date
  assert.equal(birthDateError('2008-02-29',Date.parse('2026-02-28T12:00:00Z')),'age_below_18');
 });
 
+test('flexible birth date normalization and Nepal chronological age calculation work across formats',()=>{
+ const now=Date.parse('2026-12-25T10:00:00Z');
+ assert.equal(normalizeFlexibleBirthDate('19980512')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('12/05/1998')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('12051998')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('1998.5.12')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('1998 5 12')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('1998年5月12日')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('१९९८-०५-१२')?.iso,'1998-05-12');
+ assert.equal(normalizeFlexibleBirthDate('１９９８／０５／１２')?.iso,'1998-05-12');
+ const bs=normalizeFlexibleBirthDate('2055-01-01');
+ assert.equal(bs?.bs,true);
+ assert.equal(bs?.iso,'1998-04-14');
+ assert.equal(calculateAgeNepal('1998-05-12',now),28);
+ assert.equal(calculateAgeNepal('2008-12-25',Date.parse('2026-12-25T00:00:00+05:45')),18);
+ assert.equal(calculateAgeNepal('2008-12-26',Date.parse('2026-12-25T00:00:00+05:45')),17);
+});
+
 test('age policy cannot be bypassed by a legacy payload and never persists birth dates',async()=>{
  const f=publicMemberFixture({age:true});
  try{
@@ -64,12 +82,12 @@ test('age policy cannot be bypassed by a legacy payload and never persists birth
    assert.equal((await result.json()).error,error);
   }
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM e2e_applications').get().n,0);
-  const result=await f.call({...payload,birth_date:'2000-01-01'});
+  const result=await f.call({...payload,birth_date:'19980512'});
   assert.equal(result.status,201,await result.clone().text());
   const {application_id}=await result.json();
   const [{id,category,competition_region,eligibility_basis,educational_background,...rest}]=(await (await f.call()).json()).applications;
   assert.deepEqual([id,category,competition_region,eligibility_basis,educational_background],[application_id,'community','B','age_18','Self-taught, mechanic']);
-  assert.doesNotMatch(JSON.stringify(rest),/2000-01-01|birth_date/);
+  assert.doesNotMatch(JSON.stringify(rest),/1998-05-12|19980512|birth_date/);
   assert.deepEqual(Object.keys(f.sqlite.prepare('SELECT * FROM e2e_frontline_age_registration').get()),['application_id','competition_region','created_at']);
  }finally{f.close()}
 });

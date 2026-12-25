@@ -170,6 +170,13 @@ function buildReview(){
    if(!value&&!field.required)continue;
    if(value&&field.tagName==='SELECT'){
     value=value==='Other'&&field._customLanguageInput?field._customLanguageInput.value:field.selectedOptions[0].textContent;
+   }else if(value&&field.name==='birth_date'&&field._normalizeBirth&&field._calcNepalAge){
+    const parsed=field._normalizeBirth(value);
+    if(parsed?.iso){
+     const ageNum=field._calcNepalAge(parsed.iso);
+     const ageText={zh:`（實歲 ${ageNum} 歲）`,en:` (Age ${ageNum})`,ne:` (${ageNum} वर्ष)`}[workLang()];
+     value=parsed.iso+ageText;
+    }
    }
    const work=field.closest('.demo-work-card');
    let list=field.closest('[data-region-field]')?address:basics;

@@ -1095,3 +1095,41 @@ body[data-page="member"] .ghp-shared-atmosphere::after{
 .ghv-birth-badge[data-state="ok"]{background:#eaf6ee;border:1px solid #8fc2a0;color:#1f5a33}
 .ghv-birth-badge[data-state="warn"]{background:#fff7e6;border:1px solid #e0be79;color:#734c18}
 .ghv-birth-badge[data-state="error"]{background:#fdeeee;border:1px solid #dfa2a2;color:#8c2424}
+.ghv-birth-input-wrap{
+ position:relative;
+ display:flex;
+ align-items:center;
+ width:100%;
+}
+.ghv-birth-input-wrap input[name="birth_date"]{
+ padding-right:48px;
+}
+.ghv-birth-cal-btn{
+ position:absolute;
+ right:6px;
+ top:50%;
+ transform:translateY(-50%);
+ width:38px;
+ height:38px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:8px;
+ background:#f6efe2;
+ border:1px solid #d9c5a3;
+ cursor:pointer;
+ overflow:hidden;
+ font-size:1.1rem;
+}
+.ghv-birth-cal-btn:hover{background:#efe3cd}
+.ghv-birth-cal-input{
+ position:absolute;
+ inset:0;
+ width:100%!important;
+ height:100%!important;
+ opacity:0;
+ cursor:pointer;
+ padding:0!important;
+ border:0!important;
+ margin:0!important;
+}
