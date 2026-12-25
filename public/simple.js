@@ -2521,7 +2521,7 @@ async function renderOrganizer(){
      status([sw(message),mailCopy[notice]?sw(mailCopy[notice]):''].filter(Boolean).join(' '));
     }
     if(entry.approval_state==='pending'&&entry.video_supplement_available){
-     actions.append(staffButton(sw('開放 48 小時補件'),'btn btn-soft',()=>{
+     actions.append(staffButton(sw('要求 48 小時內補件'),'btn btn-soft',()=>{
       if(!confirm(sw('要開放補件嗎？期限從確認時起算 48 小時。')))return;
       run(async()=>{
        const result=await api('request-video-supplement',{application_id:entry.id});
@@ -2544,7 +2544,7 @@ async function renderOrganizer(){
      rejectBox=node('div',undefined,'organizer-reject-box');
      rejectBox.hidden=true;
      rejectBox.style.cssText='margin-top:10px;padding:12px 14px;border:1px solid #d9b5ad;border-radius:12px;background:#fff8f6;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;max-width:560px;min-width:0;box-sizing:border-box';
-     rejectBox.append(node('p',sw('若希望選手在 48 小時內修正補交，請改按上方「開放 48 小時補件」。標記未通過後，系統會將下方原因與說明一併寄給選手。'),'minor'));
+     rejectBox.append(node('p',sw('若希望選手在 48 小時內修正補交，請改按上方「要求 48 小時內補件」。點選不通過結案後，系統會將下方原因與說明一併寄給選手。'),'minor'));
      const reasonWrap=node('label');
      reasonWrap.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-weight:700;font-size:.9rem;color:#5f2c24;width:100%;min-width:0;box-sizing:border-box';
      reasonWrap.append(node('span',sw('不核准原因（選單）')));
@@ -2578,7 +2578,7 @@ async function renderOrganizer(){
      rejectBox.append(noteWrap);
      const rejectBtns=node('div',undefined,'organizer-roster-actions');
      rejectBtns.append(
-      staffButton(sw('確認標記未通過並寄信'),'btn btn-danger',()=>{
+      staffButton(sw('確認不通過並寄信'),'btn btn-danger',()=>{
        const code=reasonSelect.value.trim();
        const note=noteInput.value.trim();
        if(code==='other'&&!note){status(sw('選擇「其他原因」時，請填寫給選手的說明。'),true);noteInput.focus();return}
@@ -2599,7 +2599,7 @@ async function renderOrganizer(){
       staffButton(sw('取消'),'btn btn-soft',()=>{rejectBox.hidden=true})
      );
      rejectBox.append(rejectBtns);
-     actions.append(staffButton(sw('標記未通過'),'btn btn-soft',()=>{
+     actions.append(staffButton(sw('不通過（直接結案）'),'btn btn-soft',()=>{
       rejectBox.hidden=!rejectBox.hidden;
       if(!rejectBox.hidden)reasonSelect.focus();
      }));
