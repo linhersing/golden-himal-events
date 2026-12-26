@@ -279,9 +279,9 @@ Object.assign(texts.zh,{
  demoMultiEnabled:"受控測試已開通多支Demo存取（僅測試）；正式報名仍須前線核准。",
  demoAdd:"＋ 增加一支 Demo（最多5支）",demoRemove:"移除這支 Demo",
  demoLimit:"每人最多五支 Demo。",demoMultiCannotSave:"目前只支援儲存第一支測試Demo；你新增的第2–5支尚未啟用安全儲存，請移除新增支數後再送出。正式多支報名仍待開通。",
- proofTitle:"資格證明文件｜安全上傳尚未開放",proofSignupHelp:"依前線規定須備妥資格證明。安全上傳及授權讀取仍待驗收；請勿提供公開學生證連結，也不要在測試頁提交真實證件。",
+ proofTitle:"身分核對說明（線上報名免上傳證件）",proofSignupHelp:"依前線規定須備妥資格證明。線上海選免上傳證件，請勿將個人證件貼到公開連結。",
  proofUniversity:"在學生：有效學生證或在學證明。",proofCommunity:"已畢業者：大專院校以上畢業證明或必要的其他資格佐證。",
- proofWhen:"目前沒有已核定的上傳開放日期；須先完成私人 R2 儲存、身分驗證、審核人員權限及安全驗收。",
+ proofWhen:"線上海選不需於線上上傳證件；晉級實體初賽報到時，再攜帶正本供主辦方核對即可。",
  demoFeeBoundary:"1 月海選免費，實際可儲存的 Demo 數量請見上方測試狀態。"
 });
 Object.assign(texts.en,{
@@ -291,9 +291,9 @@ Object.assign(texts.en,{
  demoMultiEnabled:"Controlled TEST storage for multiple videos is enabled. Official entries remain closed.",
  demoAdd:"+ Add another demo (maximum five)",demoRemove:"Remove this demo",
  demoLimit:"Up to five demo videos per singer.",demoMultiCannotSave:"Only one TEST demo can currently be saved. Remove additional preview demos before saving; multi-video registration is not yet enabled.",
- proofTitle:"Eligibility proof · Secure upload not yet open",proofSignupHelp:"Keep the required eligibility document ready. Private uploading and authorized viewing are still under review. Do not share public document links or actual IDs on this TEST site.",
+ proofTitle:"ID verification (no online upload required)",proofSignupHelp:"Keep a valid ID ready. Online audition does not require uploading ID files; never paste IDs in public links.",
  proofUniversity:"Current students: valid student ID or enrollment letter.",proofCommunity:"Graduates: tertiary degree certificate or other requested qualification proof.",
- proofWhen:"No official upload-opening date has been confirmed. Private R2 access controls, identity checks and security testing are required.",
+ proofWhen:"No ID upload is needed for online audition; simply bring your original ID for verification at in-person check-in if you advance.",
  demoFeeBoundary:"January auditions are free. The status above shows how many Demos this TEST form can save."
 });
 Object.assign(texts.ne,{
@@ -303,9 +303,9 @@ Object.assign(texts.ne,{
  demoMultiEnabled:"नियन्त्रित बहु-डेमो परीक्षण सक्रिय छ; आधिकारिक दर्ता खुलेको छैन।",
  demoAdd:"+ अर्को डेमो थप्नुहोस् (बढीमा पाँच)",demoRemove:"यो डेमो हटाउनुहोस्",
  demoLimit:"प्रति व्यक्ति बढीमा पाँच डेमो।",demoMultiCannotSave:"अहिले एउटा परीक्षण डेमो मात्र सुरक्षित हुन्छ। थप परीक्षण डेमो हटाएर मात्र पुरानो परीक्षण दर्ता पठाउनुहोस्।",
- proofTitle:"योग्यता प्रमाणपत्र · सुरक्षित अपलोड खुल्न बाँकी",proofSignupHelp:"योग्यता प्रमाणपत्र तयार राख्नुहोस्। सुरक्षित अपलोड र अनुमतिप्राप्त पहुँच अझै परीक्षणमा छन्; वास्तविक प्रमाणपत्रको सार्वजनिक लिंक नराख्नुहोस्।",
+ proofTitle:"परिचयपत्र जाँच (अनलाइन अपलोड आवश्यक छैन)",proofSignupHelp:"मान्य परिचयपत्र तयार राख्नुहोस्। अनलाइन अडिसनमा कागजात अपलोड गर्नु पर्दैन; सार्वजनिक लिङ्कमा परिचयपत्र नराख्नुहोस्।",
  proofUniversity:"अध्ययनरत: मान्य विद्यार्थी परिचयपत्र वा अध्ययन प्रमाण।",proofCommunity:"स्नातक: उच्च शिक्षाको प्रमाणपत्र वा मागिएको अन्य प्रमाण।",
- proofWhen:"अपलोड खुल्ने निश्चित मिति घोषणा भएको छैन; सुरक्षित निजी भण्डारण र अनुमति परीक्षणपछि मात्र खुल्नेछ।",
+ proofWhen:"अनलाइन अडिसनमा परिचयपत्र अपलोड गर्नु पर्दैन; अर्को प्रत्यक्ष चरणमा सहभागी हुँदा मूल परिचयपत्र साथमा ल्याए पुग्छ।",
  demoFeeBoundary:"जनवरी अडिसन निःशुल्क छ। यस परीक्षण फारामबाट कति डेमो सुरक्षित गर्न सकिन्छ भन्ने जानकारी माथि छ।"
 });
 /* Published 2026-11-16 planned 2027 stages; all local times Nepal. */

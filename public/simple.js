@@ -1233,6 +1233,7 @@ function drawMemberSupplement(box,a){
  });};
  box.append(form);
 }
+const shortEntryCode=id=>{const s=String(id||'').trim();return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)?'GHV-'+s.slice(0,8).toUpperCase():s;};
 const entryReviewKey=entry=>entry.member_withdrawn?'voluntaryWithdrawn':entry.status==='withdrawn'?'entryWithdrawn':entry.status==='rejected'?'entryRejected':entry.approval_state==='approved'?'approvalAccepted':entry.approval_state==='pending'?'approvalPending':'entryReceived';
 function drawEntry(a,withdrawalEnabled=false){
  const box=node('article',undefined,'entry member-entry');
@@ -1245,12 +1246,13 @@ function drawEntry(a,withdrawalEnabled=false){
  title.append(copy);box.append(title);
  const meta=node('div',undefined,'member-entry-meta');
  for(const item of [
-  [mt('entryId'),a.id],
+  [mt('entryId'),shortEntryCode(a.id),a.id],
   [mt('categoryLabel'),a.competition_region?mt('frontlineOneGroup')+' · '+a.competition_region:mt(a.category==='university'?'university':'community')],
   [mt('windowLabel'),a.round_code]
  ]){
   const field=node('div',undefined,'member-entry-field');
-  field.append(node('span',item[0]),node('strong',item[1]));
+  const valNode=node('strong',item[1]);if(item[2])valNode.title=item[2];
+  field.append(node('span',item[0]),valNode);
   meta.append(field);
  }
  box.append(meta);
@@ -1384,7 +1386,7 @@ function renderSubmittedDetails(a){
  const dl=node('dl',undefined,'member-submitted-dl');
  const regionLabel=a.competition_region==='A'?c.regionA:a.competition_region==='B'?c.regionB:a.competition_region;
  const pairs=[
-  ['stage_name',a.stage_name],['id',a.id],['round_code',a.round_code],['competition_region',regionLabel],
+  ['stage_name',a.stage_name],['id',shortEntryCode(a.id)],['round_code',a.round_code],['competition_region',regionLabel],
   ['full_name',a.full_name],['contact_phone',a.contact_phone],['contact_email',a.contact_email],['contact_handle',a.contact_handle],
   ['province',a.province],['location_detail',a.location_detail],['location_basis',a.location_basis],
   ['city',a.city],['street_address',a.street_address],['educational_background',a.educational_background],
@@ -1393,7 +1395,9 @@ function renderSubmittedDetails(a){
  for(const [key,val] of pairs){
   if(val===null||val===undefined||String(val).trim()==='')continue;
   const row=node('div',undefined,'member-submitted-row');
-  row.append(node('dt',c[key]||key),node('dd',String(val).trim()));
+  const dd=node('dd',String(val).trim());
+  if(key==='id')dd.title=a.id;
+  row.append(node('dt',c[key]||key),dd);
   dl.append(row);
  }
  profileGroup.append(dl);
@@ -1413,9 +1417,10 @@ function showEntryConfirmation(id,needsCheck){
  const card=node('section',undefined,'entry-confirmation');
  card.id='entry-confirmation';card.tabIndex=-1;card.setAttribute('aria-labelledby','entry-confirmation-title');
  const heading=node('h2',title);heading.id='entry-confirmation-title';
+ const codeEl=node('strong',shortEntryCode(id));codeEl.title=id;
  const button=node('button',details,'btn btn-primary');button.type='button';
  button.onclick=()=>{card.remove();document.querySelector('.member-home')?.scrollIntoView({block:'start'})};
- card.append(node('span',needsCheck?'!':'✓'),heading,node('p',memberDetailCopy().receiptId),node('strong',id),node('p',needsCheck?check:body),button);
+ card.append(node('span',needsCheck?'!':'✓'),heading,node('p',memberDetailCopy().receiptId),codeEl,node('p',needsCheck?check:body),button);
  panel.prepend(card);
  requestAnimationFrame(()=>{if(card.isConnected){card.focus({preventScroll:true});card.scrollIntoView({block:'start'})}});
 }
@@ -1493,7 +1498,8 @@ async function renderMember(prefetched=null){
   receipt.hidden=!showReceipt;
   if(showReceipt){
    const rc=memberDetailCopy();
-   const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),node('span',first.id,'member-receipt-id'));
+   const idSpan=node('span',shortEntryCode(first.id),'member-receipt-id');idSpan.title=first.id;
+   const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),idSpan);
    const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
    receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
   }else receipt.replaceChildren();
