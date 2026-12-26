@@ -1,5 +1,5 @@
 // Direct Stream upload panel. Enabled only by authenticated TEST readiness.
-import {transferStreamFile} from './stream-upload-TEST.js?v=20261223d';
+import {transferStreamFile} from './stream-upload-TEST.js?v=20261226k';
 const COPY={
  en:{title:'Upload your singing video',hint:'MP4 or MOV · 60–90 seconds · up to 100 MB',pick:'Choose video',send:'Upload video',retry:'Resume upload',check:'Check video status',link:'Use a video link instead',direct:'Upload from my phone',idle:'Choose your original video file.',sending:'Uploading…',processing:'Upload transferred. Checking video duration and privacy.',ready:'Video verified and ready. Continue to review your registration.',error:'Upload not confirmed. Resume or check again; do not start a duplicate upload.',invalid:'Choose an MP4 or MOV file up to 100 MB.',pending:'Confirm the video before continuing.',fallback:'Existing video links are still accepted.'},
  zh:{title:'直接上傳演唱影片',hint:'MP4 或 MOV｜60–90 秒｜最多 100 MB',pick:'選擇手機影片',send:'開始上傳',retry:'繼續上傳',check:'查詢影片狀態',link:'改用影片連結',direct:'從手機直接上傳',idle:'請選擇原始演唱影片。',sending:'正在上傳影片…',processing:'檔案已傳送，正在確認影片長度與隱私。',ready:'影片已確認，可繼續檢查並送出報名。',error:'尚未確認成功。請續傳或再次查詢，勿重複建立上傳。',invalid:'請選擇不超過100 MB的MP4或MOV影片。',pending:'請先確認影片上傳成功。',fallback:'仍可使用原本的影片連結。'},
@@ -44,7 +44,7 @@ function probeLocalDuration(file){
   const v=document.createElement('video');
   v.preload='metadata';v.muted=true;
   const done=val=>{if(settled)return;settled=true;clearTimeout(t);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');try{v.load()}catch{}try{URL.revokeObjectURL(objUrl)}catch{}resolve(val)};
-  const t=setTimeout(()=>done(null),4000);
+  const t=setTimeout(()=>done(null),2000);
   v.onloadedmetadata=()=>done(Number.isFinite(v.duration)&&v.duration>0?v.duration:null);
   v.onerror=()=>done(null);
   v.src=objUrl;
@@ -291,11 +291,14 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    working=true;c.active=true;c.controller=new AbortController();c.failure=null;c.state='sending';repaint();
    try{
     const session=c.controller;
+    const hadIntent=Boolean(c.intent);
+    const uploadStartedAt=Date.now();
+    c.pollStep=0;
     if(!c.intent){c.attempted=true;const result=await api({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(session.signal.aborted)return;if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
-    await transfer({file:f,uploadURL:c.intent.uploadURL,signal:session.signal,originalV2:version===2,
+    await transfer({file:f,uploadURL:c.intent.uploadURL,signal:session.signal,originalV2:version===2,freshIntent:!hadIntent,
      onProgress(sent,total){
       if(session.signal.aborted)return;
-      updateProgress(sent,total);
+      updateProgress(sent,total,uploadStartedAt);
      },
      onRetry(attempt,limit){
       if(session.signal.aborted)return;
@@ -335,7 +338,21 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     });
    }
   });
-  const updateProgress=(sent,total)=>{const p=Math.floor(sent/total*100);progress.value=p;percent.textContent=p+'%'};
+  const updateProgress=(sent,total,startedAt=0)=>{
+   const p=total>0?Math.min(100,Math.floor(sent/total*100)):0;
+   progress.value=p;
+   let eta='';
+   if(startedAt&&sent>256*1024&&sent<total){
+    const elapsedSec=(Date.now()-startedAt)/1000;
+    if(elapsedSec>=1){
+     const remSec=Math.max(1,Math.ceil((total-sent)/(sent/elapsedSec)));
+     const lang=String(locale());
+     if(remSec<90)eta=lang.startsWith('zh')?` · 剩約 ${remSec} 秒`:lang==='ne'?` · ~${remSec} से.`:` · ~${remSec}s`;
+     else{const mins=Math.ceil(remSec/60);eta=lang.startsWith('zh')?` · 剩約 ${mins} 分`:lang==='ne'?` · ~${mins} मि.`:` · ~${mins}m`;}
+    }
+   }
+   percent.textContent=p+'%'+eta;
+  };
   async function checkStatus(){
    const intent=c.intent;
    let j;
@@ -345,7 +362,8 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(j.id!==intent.id)throw Error('readback_mismatch');
    if(version===2&&j.state==='deleted'&&j.id===c.intent.id){c.reset();c.direct=true;c.state='deleted';return}if(j.state==='ready'&&j.id===c.intent.id){c.failure=null;c.duration=Number.isFinite(j.durationSeconds)?j.durationSeconds:c.duration;c.transferred=true;updateProgress(1,1);c.state='ready';}else if(version===2&&j.state==='trim'&&j.id===c.intent.id&&Number.isFinite(j.durationSeconds)&&j.durationSeconds>90){c.duration=j.durationSeconds;trimStart.value=String(clampTrimStart(trimStart.value));c.transferred=true;updateProgress(1,1);c.state='trim'}else {c.failure=null;c.state=version===2&&!c.transferred?'restoredWaiting':'processing'}}
   function checkFailure(e){const code=String(e?.message||'');if(version===2&&c.intent&&(c.transferred||!c.intent.uploadURL||terminalChecks.has(code))){if(code==='too_short'||code==='source_duration_limit'){c.transferred=true;updateProgress(1,1)}c.failure=terminalChecks.has(code)?code:null;c.state=code==='delete_pending'?'delete_pending':terminalChecks.has(code)?'terminal':c.transferred?'checkPending':'restoredWaiting'}else c.state='error'}
-  function poll(delay=5000){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;c.timer=setTimeout(async()=>{if(working||recovering){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}},delay)}
+  const pollDelays=[1500,2000,3000,5000];
+  function poll(delay){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;const waitMs=Number.isFinite(delay)?delay:pollDelays[Math.min(c.pollStep||0,pollDelays.length-1)];c.pollStep=(c.pollStep||0)+1;c.timer=setTimeout(async()=>{if(working||recovering){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}},waitMs)}
   previewButton.addEventListener('click',()=>{c.previewLoaded=false;loadPreview()});
   trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
   async function remove(replace){
