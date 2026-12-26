@@ -90,7 +90,15 @@ test('January TEST closure uses five immutable scorecards and a single best work
   await ok('january-video-score',judge,score(i+1,mark+index-1),201);
  assert.equal((await call('january-video-score','judge1',score(1,59))).status,409);
  assert.equal((await call('january-video-score','judge4',score(1,59))).status,409);
- assert.equal((await ok('reviewer-queue','judge1')).queue[0].demo_entries[2].my_score.technique,56);
+ const q1=(await ok('reviewer-queue','judge1')).queue[0];
+ assert.equal(q1.demo_entries[2].my_score.technique,56);
+ assert.equal(q1.panel_size,3);
+ assert.equal(q1.scored_by.length,3);
+ assert.equal(q1.scored_by.filter(j=>j.is_me).length,1);
+ const q4=(await ok('reviewer-queue','judge4')).queue[0];
+ assert.equal(q4.demo_entries[2].my_score,undefined);
+ assert.equal(q4.scored_by.length,3);
+ assert.equal(q4.scored_by.filter(j=>j.is_me).length,0);
  assert.equal(Number((await DB.prepare('SELECT COUNT(*) n FROM e2e_demo_2027_scores').first()).n),15);
  const pending=(await ok('january-test-roster','organizer')).regions[0];
  assert.equal(pending.blocker,'seat_limit_pending');

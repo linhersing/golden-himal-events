@@ -1,6 +1,7 @@
 import {hasTestApproval} from './test-application-approval.js';
 import {earlierOnlineJudging} from './online-judging-policy.js';
 import {frontlineSource} from './frontline-2027.js';
+import {sign} from './member-mail.js';
 
 const limitFor = (env,region) => {
  const raw=env['STAGING_JANUARY_TEST_SEATS_'+region];
@@ -19,26 +20,63 @@ export async function januaryDemoReady(env){
 export const januaryDemoEligible = alias => `${alias}.round_code='2027-01' AND ${alias}.phase='demo'
  AND ${alias}.status NOT IN ('withdrawn','rejected') AND ${hasTestApproval(alias)}`;
 
+async function reviewerLabels(env,reviewerIds){
+ const labels=new Map();
+ const ids=[...new Set(reviewerIds.filter(Boolean))];
+ if(!ids.length)return labels;
+ const fpMap=new Map();
+ const allowed=String(env.STAGING_REVIEWER_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+ if(allowed.length&&typeof env.STAGING_IDENTITY_SECRET==='string'&&env.STAGING_IDENTITY_SECRET.length>=32){
+  for(const email of allowed){
+   const shortLabel=email.split('@')[0]||email;
+   fpMap.set(await sign(env,'email:'+email),shortLabel);
+   fpMap.set(await sign(env,'role-account:reviewer:'+email),shortLabel);
+  }
+ }
+ try{
+  const rows=(await env.DB.prepare(`SELECT id,email_fingerprint FROM e2e_accounts WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all()).results||[];
+  for(const r of rows){
+   const matched=fpMap.get(r.email_fingerprint);
+   labels.set(r.id,matched||('#'+String(r.id).slice(0,6)));
+  }
+ }catch{}
+ for(const id of ids)if(!labels.has(id))labels.set(id,'#'+String(id).slice(0,6));
+ return labels;
+}
+
 export async function attachJanuaryScores(env,rows,reviewerId,exporting=false){
  const active=rows.filter(row=>row.round_code==='2027-01'&&row.phase==='demo'&&row.demo_entries?.length);
  const queries=[];
  const byId=new Map(active.map(row=>[row.id,row]));
  for(let i=0;i<active.length;i+=75){
   const chunk=active.slice(i,i+75);
-  queries.push(env.DB.prepare(`SELECT application_id,position,technique,interpretation
-   FROM e2e_demo_2027_scores WHERE reviewer_id=? AND application_id IN (${chunk.map(()=>'?').join(',')})`)
-   .bind(reviewerId,...chunk.map(row=>row.id)));
+  queries.push(env.DB.prepare(`SELECT application_id,position,reviewer_id,technique,interpretation
+   FROM e2e_demo_2027_scores WHERE application_id IN (${chunk.map(()=>'?').join(',')})`)
+   .bind(...chunk.map(row=>row.id)));
  }
  if(!queries.length)return rows;
  const results=[];
  if(exporting)results.push(...await env.DB.batch(queries));
  else for(const query of queries)results.push(await query.all());
- for(const row of active)row.per_video_scoring=true;
- for(const r of results){
-  for(const score of r.results||[]){
-   const demo=byId.get(score.application_id)?.demo_entries[score.position-1];
-   if(demo)demo.my_score={technique:score.technique,interpretation:score.interpretation};
+ const panel=januaryDemoPanel(env);
+ const allScores=results.flatMap(r=>r.results||[]);
+ const labels=await reviewerLabels(env,allScores.map(s=>s.reviewer_id));
+ const rowJudges=new Map();
+ for(const row of active){row.per_video_scoring=true;if(panel)row.panel_size=panel;}
+ for(const score of allScores){
+  const row=byId.get(score.application_id);
+  const demo=row?.demo_entries[score.position-1];
+  if(score.reviewer_id===reviewerId&&demo){
+   demo.my_score={technique:score.technique,interpretation:score.interpretation};
   }
+  if(row){
+   if(!rowJudges.has(row.id))rowJudges.set(row.id,new Map());
+   rowJudges.get(row.id).set(score.reviewer_id,{label:labels.get(score.reviewer_id)||('#'+String(score.reviewer_id).slice(0,6)),is_me:score.reviewer_id===reviewerId});
+  }
+ }
+ for(const row of active){
+  const judges=rowJudges.get(row.id);
+  if(judges?.size)row.scored_by=[...judges.values()];
  }
  return rows;
 }
