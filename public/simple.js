@@ -2392,11 +2392,6 @@ async function renderOrganizer(){
   download:(btn)=>downloadStaffExcel('organizer',btn)
  });
  showAdminRegistrations(v.registration_management_enabled===true);
- const january=$('january-roster-tools');
- january.hidden=staffJudgingPolicy.mode!=='all_stages_test'||!v.january_roster_enabled;
- if(!january.hidden){
-  january.ontoggle=()=>{if(january.open)run(renderJanuaryRoster)};
- }
  let toolArea=dashboard.querySelector('.staff-tools');
  const paidServicesEl=$('organizer-paid-services');
  if(!toolArea){
@@ -2404,7 +2399,7 @@ async function renderOrganizer(){
   if(paidServicesEl&&paidServicesEl.parentElement===dashboard)paidServicesEl.before(toolArea);
   else dashboard.append(toolArea);
   // Secondary organizer tools stay cleanly collapsed below the main roster; billing monitor stays at very bottom.
-  for(const element of [$('january-roster-tools'),$('organizer-corrections'),$('organizer-stream-diagnostics'),dashboard.querySelector('.staff-system-note')]){
+  for(const element of [$('organizer-corrections'),$('organizer-stream-diagnostics'),dashboard.querySelector('.staff-system-note')]){
    if(element)toolArea.append(element);
   }
  }else if(paidServicesEl&&paidServicesEl.parentElement===dashboard){
@@ -3335,6 +3330,7 @@ async function renderJudge(){
      }
      drafts.delete(key);requests.delete(key);paint();
      if(navigation.state()?.id===entry.id)navigation.display({focus:false});
+     refreshJudgeAdvancement();
      return;
     }catch(err){
      requests.delete(key);
@@ -3351,8 +3347,29 @@ async function renderJudge(){
   const bottomSeq=makeSeqNav();
   if(bottomSeq)content.append(bottomSeq);
  }
+ function refreshJudgeAdvancement(){
+  const january=$('january-roster-tools'),panel=$('january-test-roster');
+  if(!january||!panel)return;
+  const enabled=staffJudgingPolicy.mode==='all_stages_test';
+  january.hidden=!enabled;
+  if(!enabled)return;
+  january.open=true;
+  const canConfirm=Array.isArray(account?.available_roles)&&account.available_roles.includes('organizer');
+  if(canConfirm){
+   run(renderJanuaryRoster);
+  }else{
+   const l=window.GHVLocale?.lang||'zh';
+   panel.replaceChildren(node('p',
+    l==='ne'?'सबै निर्णायकले मूल्याङ्कन पूरा गरेपछि आयोजकले यहाँबाट क्षेत्र A र B का शीर्ष ५० उत्तीर्ण सूची पुष्टि गर्नेछन्।':
+    l.startsWith('en')?'Once all judges finish scoring, the organizer confirms the Area A & B Top 50 advancement roster here.':
+    '所有評審完成評分後，系統會自動彙整最高分 Demo 與平均分，由具備主辦權限的負責人在此核定 A 區／B 區前 50 名晉級名單。',
+    'minor'
+   ));
+  }
+ }
  search.oninput=()=>{pageNo=1;paint()};filter.onchange=search.oninput;
- paint();window.staffRelocalize=()=>{paint();navigation.display({focus:false})};
+ paint();refreshJudgeAdvancement();
+ window.staffRelocalize=()=>{paint();navigation.display({focus:false});refreshJudgeAdvancement()};
 }
 
 

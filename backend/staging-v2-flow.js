@@ -61,7 +61,9 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   return submitJanuaryScore(request,env,a,context);
  }
  if(path==='/api/e2e/january-test-roster'){
-  if(forbidden('organizer'))return forbidden('organizer');
+  const organizerEmails=String(env.STAGING_ORGANIZER_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const dualStaff=a?.role==='reviewer'&&a?.email&&organizerEmails.includes(String(a.email).trim().toLowerCase());
+  if(!dualStaff&&forbidden('organizer'))return forbidden('organizer');
   if(!earlierOnlineJudging(env))return deny('frontline_results_required',409);
   if(!perVideo)return deny('january_video_scoring_unavailable',503);
   return januaryRoster(request,env,a,context);
