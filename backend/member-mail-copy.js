@@ -89,3 +89,45 @@ export function reviewMail({locale,kind,applicationId,deadline,inviteNextAuditio
  }
  return letter(w,w[kind],lines,true);
 }
+
+export function advancementMail({locale,stageName='',applicationId='',region='A'}){
+ const l=mailLocale(locale);
+ const shortCode=/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(applicationId||''))?'GHV-'+String(applicationId).slice(0,8).toUpperCase():String(applicationId||'');
+ const w=COPY[l]||COPY.en;
+ const area={
+  zh:region==='B'?'B 區 · 婆羅多布爾（Bharatpur）':'A 區 · 布德沃爾（Butwal）',
+  en:region==='B'?'Area B · Bharatpur':'Area A · Butwal',
+  ne:region==='B'?'क्षेत्र B · भरतपुर (Bharatpur)':'क्षेत्र A · बुटवल (Butwal)'
+ }[l];
+ if(l==='zh'){
+  return letter(w,'恭喜晉級 2027 區域初賽｜Voice of Golden Himal',[
+   (stageName?stageName+' 您好，':'您好，')+'恭喜您通過線上海選，正式晉級 2027《Voice of Golden Himal》區域初賽！',
+   '報名編號：'+shortCode,
+   '參賽賽區：'+area,
+   '預定初賽日期：2027 年 2 月 12 日（尼泊爾時間；確切報到時間與場地將由主辦單位另行公告）',
+   '初賽方式：實體現場個人演唱 90 秒（各區 50 取 20 晉級複賽），全程免費參賽。',
+   '初賽專屬福利：所有 100 名初賽入圍選手每人均贈 Golden Himal Palace 官方紀念 T-shirt 一件，並規劃每張 NPR 10,000 餐飲折抵券（領取資格與使用方式以主辦方現場公告為準）。',
+   '報到提醒：初賽報到時請務必攜帶有效身分證明文件正本（身分證、出生證明、學生證或工作證擇一）供主辦方核對身分。'
+  ],true);
+ }
+ if(l==='ne'){
+  return letter(w,'बधाई छ! तपाईं २०२७ क्षेत्रीय पहिलो चरणमा छनोट हुनुभयो｜Voice of Golden Himal',[
+   (stageName?stageName+' ज्यू, ':'')+'बधाई छ! तपाईं अनलाइन अडिसनबाट छनोट भई २०२७ Voice of Golden Himal को क्षेत्रीय पहिलो चरण (Regional Round 1) मा प्रवेश गर्नुभएको छ।',
+   'आवेदन नम्बर: '+shortCode,
+   'प्रतियोगिता क्षेत्र: '+area,
+   'प्रस्तावित मिति: २०२७ फेब्रुअरी १२ (नेपालको स्थानीय समय; ठ्याक्कै समय र स्थान आयोजकले घोषणा गर्नेछन्)',
+   'चरण विवरण: प्रत्यक्ष मञ्चमा ९० सेकेन्ड एकल गायन (प्रति क्षेत्र ५० बाट २० जना अर्को चरणमा), सहभागिता निःशुल्क।',
+   'विशेष सुविधा: क्षेत्रीय पहिलो चरणका सबै १०० सहभागीलाई Golden Himal Palace को आधिकारिक T-shirt एक थान प्रदान गरिनेछ र NPR 10,000 भोजन भौचर (सर्त र म्याद आयोजकको घोषणाअनुसार) व्यवस्था गरिएको छ।',
+   'उपस्थिति सूचना: प्रत्यक्ष चरणमा दर्ता जाँचका लागि मान्य परिचयपत्रको मूल प्रति (नागरिकता, जन्मदर्ता, विद्यार्थी वा कर्मचारी परिचयपत्र) साथमा ल्याउनुहोला।'
+  ],true);
+ }
+ return letter(w,'Congratulations! You Advanced to Regional Round 1 | Voice of Golden Himal',[
+  (stageName?'Dear '+stageName+', ':'Hello, ')+'congratulations! You have passed the online audition and advanced to Regional Round 1 of Voice of Golden Himal 2027.',
+  'Application ID: '+shortCode,
+  'Competition Area: '+area,
+  'Planned Date: February 12, 2027 (Nepal local time; exact check-in time and venue will be announced by the organizer).',
+  'Format: Live 90-second solo performance (50 → 20 per area). Participation is completely free.',
+  'Round 1 Perks: All 100 Regional Round 1 contestants receive an official Golden Himal Palace T-shirt, plus planned NPR 10,000 Golden Himal Palace dining vouchers (eligibility and terms announced by the organizer).',
+  'Check-in Reminder: Please bring your original valid ID (national ID, birth certificate, student ID, or work ID) for in-person verification.'
+ ],true);
+}
