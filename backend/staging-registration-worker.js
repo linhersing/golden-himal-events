@@ -317,9 +317,9 @@ export default {
       else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src "+origin+";");
     }
     // External media frames only on member and staff review pages, with fixed provider origins. Never widen script/connect sources.
-    if(memberPage||staffPage){const videoOrigins=(staffPage?"'self' ":"")+'https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com https://drive.google.com';
+    if(memberPage||staffPage){const videoOrigins="'self' https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com https://drive.google.com";
       if(nextPolicy.includes('frame-src '))nextPolicy=nextPolicy.replace(/frame-src ([^;]+);/,'frame-src $1 '+videoOrigins+';');
-      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src 'self' "+videoOrigins.replace(/^'self' /,'')+";");
+      else nextPolicy=nextPolicy.replace("script-src 'self';","script-src 'self'; frame-src "+videoOrigins+";");
     }
     response.headers.set('Content-Security-Policy',nextPolicy);
     return response;
