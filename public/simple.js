@@ -596,7 +596,13 @@ function updateDemoCount(){
 }
 function revealDemoSlot(card){
  card.hidden=false;card.disabled=false;
- for(const el of card.querySelectorAll('input,select'))el.required=true;
+ const pos=card.dataset.demoSlot;
+ for(const suffix of ['title','artist','language','url']){
+  const el=card.querySelector('[name="demo_'+pos+'_'+suffix+'"]');
+  if(el)el.required=true;
+ }
+ const details=card.querySelector('details.demo-work-card');
+ if(details)details.open=true;
  card.querySelectorAll('select[name$="_language"]').forEach(select=>select._syncOtherLanguage?.());
 }
 function addDemoSlot(){

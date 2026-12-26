@@ -371,8 +371,25 @@ window.GHVShowValidationAlert=(panelIndex,message)=>{
  validationAlert.scrollIntoView({behavior:'smooth',block:'center'});
 };
 
+function pruneEmptyExtraDemos(){
+ const extras=[...form.querySelectorAll('#demo-extra-list [data-demo-slot]:not([hidden])')];
+ for(const card of extras){
+  const pos=card.dataset.demoSlot;
+  const hasText=['title','artist','language','url'].some(suffix=>{
+   const el=card.querySelector('[name="demo_'+pos+'_'+suffix+'"]');
+   return Boolean(el&&String(el.value||'').trim());
+  });
+  const streamState=card.querySelector('.stream-member-card [role="status"]')?.dataset.state||'';
+  const hasStream=Boolean(streamState&&streamState!=='idle'&&streamState!=='deleted');
+  if(!hasText&&!hasStream){
+   card.querySelector('[data-demo-remove]')?.click();
+  }
+ }
+}
+
 function advanceEntryStage(){
  clearValidationAlert();
+ if(current===1)pruneEmptyExtraDemos();
  if(current===1&&form.dataset.streamPending==='true'){
   const active=[...panels[current].querySelectorAll('.stream-member-card:not([hidden])')].find(c=>!c.closest('fieldset')?.hidden&&c.querySelector('.stream-member-content:not([hidden])')&&c.querySelector('[role="status"]')?.dataset.state!=='ready');
   if(active){
@@ -416,6 +433,7 @@ form.addEventListener('keydown',event=>{
 
 // Reveal a hidden step before reporting its first invalid field with native validation.
 form.addEventListener('submit',event=>{
+ pruneEmptyExtraDemos();
  const reviewing=current===panels.length-1;
  const invalid=reviewing?firstInvalid(form.elements):null;
  if(reviewing&&!invalid)return;
