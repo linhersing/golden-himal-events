@@ -123,3 +123,24 @@ test('scored age-18 entry can correct its name without reconstructing the discon
  assert.equal(f.db.prepare("SELECT affiliation FROM e2e_applications WHERE id='a'").get().affiliation,'');
  assert.equal(f.db.prepare("SELECT technique FROM e2e_judge_scores WHERE application_id='a'").get().technique,54);
 });
+
+test('rejected, withdrawn, and organizer-approved entries cannot request member corrections',async t=>{
+ const f=fixture();t.after(()=>f.db.close());
+ f.db.exec(readFileSync(new URL('../backend/migrations/1007_test_application_approval_STAGING_ONLY.sql',import.meta.url),'utf8'));
+ f.env.STAGING_TEST_APPROVAL_ENABLED='true';
+ const proposal={application_id:'a',stage_name:'Attempted Edit',affiliation:'New School',reason:'Trying to edit a locked entry'};
+ f.db.prepare("UPDATE e2e_applications SET status='rejected' WHERE id='a'").run();
+ const rej=await f.call('request-member-correction',f.member,proposal);
+ assert.equal(rej.status,409);
+ assert.equal((await rej.json()).error,'correction_entry_closed');
+ f.db.prepare("UPDATE e2e_applications SET status='withdrawn' WHERE id='a'").run();
+ const wd=await f.call('request-member-correction',f.member,proposal);
+ assert.equal(wd.status,409);
+ assert.equal((await wd.json()).error,'correction_entry_closed');
+ f.db.prepare("UPDATE e2e_applications SET status='submitted' WHERE id='a'").run();
+ f.db.prepare("INSERT INTO e2e_test_application_approvals(application_id,approved_by,approved_at) VALUES('a','o',10)").run();
+ const appv=await f.call('request-member-correction',f.member,proposal);
+ assert.equal(appv.status,409);
+ assert.equal((await appv.json()).error,'correction_entry_approved');
+});
+

@@ -1254,7 +1254,7 @@ function drawEntry(a,withdrawalEnabled=false){
  const actions=node('div',undefined,'inline-actions member-entry-buttons');
  if(memberCanEdit(a)){
   const edit=node('button',mt('edit'),'btn btn-primary');edit.type='button';edit.onclick=()=>showEdit(a);actions.append(edit);
- }else if(!['withdrawn','rejected'].includes(a.status)&&a.video_supplement_state!=='pending'&&a.approval_state!=='approved'){
+ }else if(!['withdrawn','rejected'].includes(a.status)&&!a.video_supplement_state&&a.approval_state!=='approved'){
   const correction=memberNode('button','correctionAction','btn btn-soft');correction.type='button';
   correction.onclick=()=>showCorrection(a);actions.append(correction);
  }
@@ -1394,7 +1394,7 @@ async function renderMember(){
  const hasPendingSupplement=rows.some(row=>row.video_supplement_state==='pending');
  const tools=$('member-account-tools');if(tools)tools.hidden=!hasEntries||hasPendingSupplement;
  const manageEdit=$('member-manage-edit'),manageNote=$('member-manage-note');
- const editable=rows.find(memberCanEdit),correctable=rows.find(row=>row.status!=='withdrawn'&&row.approval_state!=='approved');
+ const editable=rows.find(memberCanEdit),correctable=rows.find(row=>!['withdrawn','rejected'].includes(row.status)&&!row.video_supplement_state&&row.approval_state!=='approved');
  const approvedEntry=rows.find(row=>row.approval_state==='approved');
  if(manageEdit){
   manageEdit.hidden=!editable&&!correctable;

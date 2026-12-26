@@ -5,6 +5,7 @@
  * explicitly installed additive migration. Missing tables fail closed.
  */
 import {legacyAffiliationExpression} from './frontline-2027.js';
+import {approvalRequired} from './test-application-approval.js';
 
 const TABLE='e2e_member_correction_requests';
 export async function correctionReady(db){
@@ -33,8 +34,15 @@ export async function handleCorrectionRoute(request,env,account,{json,deny,bodyJ
   const stage=String(b.stage_name||'').trim(),reason=String(b.reason||'').trim();
   if(!id||stage.length<2||stage.length>60||reason.length<8||reason.length>400)return deny('correction_invalid_input',422);
   const usesLegacy=await legacyAffiliationExpression(db,'a');
-  const app=await db.prepare('SELECT a.stage_name,a.affiliation,'+usesLegacy+' AS uses_legacy_affiliation FROM e2e_applications a WHERE a.id=? AND a.account_id=?').bind(id,account.id).first();
+  const app=await db.prepare('SELECT a.stage_name,a.affiliation,a.status,'+usesLegacy+' AS uses_legacy_affiliation FROM e2e_applications a WHERE a.id=? AND a.account_id=?').bind(id,account.id).first();
   if(!app)return deny('application_not_found',404);
+  if(['rejected','withdrawn'].includes(app.status))return deny('correction_entry_closed',409);
+  if(approvalRequired(env)){
+   try{
+    const approved=await db.prepare('SELECT 1 FROM e2e_test_application_approvals WHERE application_id=?').bind(id).first();
+    if(approved)return deny('correction_entry_approved',409);
+   }catch{}
+  }
   const affiliation=app.uses_legacy_affiliation?String(b.affiliation||'').trim():app.affiliation;
   if(app.uses_legacy_affiliation?(!affiliation||affiliation.length>100):Object.hasOwn(b,'affiliation'))return deny('correction_invalid_input',422);
   // Locked entries may be approved by staff even before first score.
