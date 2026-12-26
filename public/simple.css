@@ -2993,4 +2993,19 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  color:#fff;
  border-color:#6c4217;
 }
+.judge-scored-by{
+ display:inline-block;
+ margin-top:3px;
+ padding:2px 8px;
+ border-radius:999px;
+ background:#eef5ff;
+ border:1px solid #c5daf7;
+ color:#1d4e89;
+ font-size:.76rem;
+ font-weight:600;
+ line-height:1.35;
+}
+.judge-scored-by-detail{
+ margin:0 0 12px;
+}
 

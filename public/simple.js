@@ -3094,6 +3094,12 @@ async function renderJudge(){
    const shownId=found.some(other=>other.id!==entry.id&&staffShortId(other)===staffShortId(entry))?entry.id:staffShortId(entry);
    const id=node('span',shownId,'roster-mini staff-entry-id');id.title=entry.id;
    body.append(id,node('span',[entry.round_code,staffGroup(entry)].filter(Boolean).join(' · '),'roster-mini'));
+   if(Array.isArray(entry.scored_by)&&entry.scored_by.length){
+    const names=entry.scored_by.map(j=>j.is_me?(lang==='ne'?`${j.label} (म)`:lang.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join('、');
+    const panelSuffix=entry.panel_size?` (${entry.scored_by.length}/${entry.panel_size})`:'';
+    const byText=lang==='ne'?`निर्णायक${panelSuffix}：${names}`:lang.startsWith('en')?`Scored by${panelSuffix}: ${names}`:`已評評審${panelSuffix}：${names}`;
+    body.append(node('span',byText,'judge-scored-by'));
+   }
    if(items.some(work=>drafts.has(keyOf(entry,work.position))))body.append(node('span',sw('有尚未儲存的分數'),'minor'));
    const scoreLabel=bestScore!==null
     ?(lang==='ne'?`⭐ ${bestScore} / 100 · ${progress(entry)}`:lang.startsWith('en')?`⭐ Best ${bestScore} / 100 · ${progress(entry)}`:`⭐ 最高 ${bestScore} 分 · ${progress(entry)}`)
@@ -3155,6 +3161,12 @@ async function renderJudge(){
   const topSeq=makeSeqNav();
   if(topSeq)content.append(topSeq);
   content.append(heading,node('p',[staffShortId(entry),entry.round_code,staffGroup(entry),sw(demo?'線上海選':phase==='qualifier'?'現場初賽':'決賽'),progress(entry)].join(' · '),'minor judge-demo-progress'));
+  if(Array.isArray(entry.scored_by)&&entry.scored_by.length){
+   const names=entry.scored_by.map(j=>j.is_me?(l==='ne'?`${j.label} (म)`:l.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join('、');
+   const panelSuffix=entry.panel_size?` (${entry.scored_by.length}/${entry.panel_size})`:'';
+   const byText=l==='ne'?`निर्णायक${panelSuffix}：${names}`:l.startsWith('en')?`Scored by${panelSuffix}: ${names}`:`已評評審${panelSuffix}：${names}`;
+   content.append(node('p',byText,'judge-scored-by judge-scored-by-detail'));
+  }
   const scoredTotals=works.map(w=>w.my_score?(Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0)):null).filter(v=>v!==null);
   if(demo&&scoredTotals.length){
    const bestScore=Math.max(...scoredTotals);
