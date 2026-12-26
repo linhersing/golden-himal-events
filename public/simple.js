@@ -1897,19 +1897,12 @@ async function renderJanuaryRoster(){
  const data=await api('january-test-roster');
  panel.replaceChildren();
  panel.append(
-  node('h2',t('海選晉級名單確認（進入下一階段）','Audition Advancement Roster (Next Stage)','अडिसन उत्तीर्ण सूची पुष्टि (अर्को चरण)')),
   node('p',t(
-   '系統會自動取每位選手最高分 Demo 並計算評審平均分，依賽區名額排序。所有評審評完後，由主辦方在此一鍵確認晉級名單（評審不單獨決定晉級，確保公平）。',
-   'The system automatically picks each contestant’s highest-scoring Demo, averages judge scores, and ranks by region quota. Once all judges finish, the organizer confirms advancement here.',
-   'प्रणालीले प्रत्येक प्रतियोगीको उच्चतम अङ्क भएको भिडियो र निर्णायक औसत स्वतः गणना गर्छ। सबै निर्णायकले अङ्क दिएपछि आयोजकले यहाँबाट अर्को चरणको सूची पुष्टि गर्छन्।'
+   '評完分後，勾選要進入「2/12 區域初賽」的選手並按下送出；系統會鎖定名單，並自動寄出錄取通知信（含免費參賽、官方 T-shirt 與現場證件報到說明）。',
+   'Check the contestants advancing to Regional Round 1 (Feb 12) and click Confirm. The system locks the list and automatically emails each advancing singer.',
+   'क्षेत्रीय पहिलो चरण (फेब्रुअरी १२) मा जाने सहभागीमा चिन्ह लगाई पुष्टि गर्नुहोस्; प्रणालीले स्वतः इमेल सूचना पठाउनेछ।'
   ),'minor advancement-intro')
  );
- const blockers={
-  seat_limit_pending:t('名額待核定','Quota pending','कोटा निर्धारण बाँकी'),
-  scores_incomplete:t('評分尚未收齊','Scoring in progress','मूल्याङ्कन पूरा हुन बाँकी'),
-  cutoff_tie_pending:t('名額邊界同分，待核定','Cutoff tie — review needed','सीमामा बराबर अङ्क'),
-  no_candidates:t('目前尚無已核准且完成評分的選手','No scored candidates yet','अहिलेसम्म अङ्क दिइएका सहभागी छैनन्')
- };
  const grid=node('div',undefined,'advancement-grid');
  for(const region of data.regions||[]){
   const card=node('section',undefined,'advancement-card');
@@ -1917,54 +1910,73 @@ async function renderJanuaryRoster(){
   const head=node('div',undefined,'advancement-head');
   const titleWrap=node('div');
   titleWrap.append(node('h3',regionName));
-  const quotaText=region.seats?t(`晉級名額：前 ${region.seats} 名 · 評審人數：${region.panel||2} 位`,`Quota: Top ${region.seats} · Judges: ${region.panel||2}`,`कोटा: शीर्ष ${region.seats} · निर्णायक: ${region.panel||2}`):t(`評審人數：${region.panel||2} 位`,`Judges: ${region.panel||2}`,`निर्णायक: ${region.panel||2}`);
-  titleWrap.append(node('p',quotaText,'minor'));
-  const statusText=region.published_at?t('✅ 已確認晉級名單','✅ Advancement confirmed','✅ सूची पुष्टि भयो'):(blockers[region.blocker]||t('✨ 可確認晉級名單','✨ Ready to confirm','✨ पुष्टि गर्न तयार'));
-  const statusPill=node('span',statusText,'pill '+(region.published_at?'pill-pass':region.blocker?'pill-warn':'pill-pass'));
+  if(region.seats)titleWrap.append(node('p',t(`名額上限：${region.seats} 名`,`Quota: up to ${region.seats}`,`कोटा: बढीमा ${region.seats}`),'minor'));
+  const statusPill=node('span',
+   region.published_at?t('✅ 已確認並通知','✅ Confirmed','✅ पुष्टि भयो'):(region.ranked?.length?t(`已評分 ${region.ranked.length} 位`,`${region.ranked.length} scored`,`${region.ranked.length} मूल्याङ्कन भयो`):t('尚未有評分','No scores yet','अङ्क छैन')),
+   'pill '+(region.published_at?'pill-pass':region.ranked?.length?'pill-pass':'pill-warn')
+  );
   head.append(titleWrap,statusPill);
   card.append(head);
 
   const rows=region.selected||region.ranked||[];
+  const checkboxes=[];
   if(rows.length){
-   const list=node('ol',undefined,'advancement-list');
-   const seats=Number(region.seats||0);
+   const list=node('div',undefined,'advancement-list');
+   const seats=Number(region.seats||50);
    rows.forEach((row,idx)=>{
-    const li=node('li',undefined,'advancement-row');
-    const inQuota=Boolean(region.published_at)||(seats>0&&idx<seats);
-    const rankNum=node('span','#'+(idx+1),'advancement-rank');
+    const item=node(region.published_at?'div':'label',undefined,'advancement-row'+(region.published_at?'':' is-checkable'));
+    if(!region.published_at){
+     const cb=document.createElement('input');
+     cb.type='checkbox';
+     cb.className='advancement-check';
+     cb.value=row.application_id;
+     cb.checked=idx<seats;
+     checkboxes.push(cb);
+     item.append(cb);
+    }else{
+     item.append(node('span','#'+(idx+1),'advancement-rank'));
+    }
     const info=node('div',undefined,'advancement-info');
-    info.append(node('strong',row.stage_name||sw('選手')));
-    info.append(node('span',`Demo ${row.position} · ${row.average} ${t('分','pts','अङ्क')}`+(row.withdrawn?' · '+sw('已棄權（歷史名冊）'):''),'minor'));
+    info.append(node('strong',(region.published_at?'':`#${idx+1} `)+(row.stage_name||sw('選手'))));
+    info.append(node('span',`Demo ${row.position} · ${row.average} ${t('分','pts','अङ्क')}`+(row.withdrawn?' · '+sw('已棄權'):''),'minor'));
     const badge=node('span',
-     region.published_at?t('已錄取晉級','Advanced','उत्तीर्ण'):inQuota?t('晉級區','Advancing','उत्तीर्ण क्षेत्र'):t('備取／未入選','Outside quota','कोटा बाहिर'),
-     'advancement-badge '+(inQuota?'is-pass':'is-wait')
+     region.published_at?t('已晉級初賽','Advanced','उत्तीर्ण'):`${row.average} ${t('分','pts','अङ्क')}`,
+     'advancement-badge is-pass'
     );
-    li.append(rankNum,info,badge);
-    list.append(li);
+    item.append(info,badge);
+    list.append(item);
    });
    card.append(list);
   }else{
-   card.append(node('p',t('目前尚未有完成全部評審評分的選手。','No contestants have completed all judge scores yet.','सबै निर्णायकको मूल्याङ्कन पूरा भएका सहभागी अझै छैनन्।'),'minor'));
+   card.append(node('p',t('評完分後，選手會自動出現在這裡供勾選晉級。','Scored contestants will appear here automatically for selection.','अङ्क दिएपछि सहभागीहरू यहाँ स्वतः देखिनेछन्।'),'minor'));
   }
 
-  if(region.incomplete?.length){
-   const incBox=node('div',undefined,'advancement-incomplete');
-   incBox.append(node('strong',t(`⏳ 待完成評分：${region.incomplete.length} 位（需滿 ${region.panel||2} 位評審）`,`⏳ Scoring incomplete: ${region.incomplete.length} (needs ${region.panel||2} judges)`,`⏳ मूल्याङ्कन बाँकी: ${region.incomplete.length} (${region.panel||2} निर्णायक आवश्यक)`)));
-   const incNames=region.incomplete.slice(0,8).map(item=>{
-    const minJudges=Math.min(...(item.videos||[{judges:0}]).map(v=>Number(v.judges||0)));
-    return `${item.stage_name||sw('選手')} (${minJudges}/${region.panel||2})`;
-   }).join('、')+(region.incomplete.length>8?` … +${region.incomplete.length-8}`:'');
-   incBox.append(node('p',incNames,'minor'));
-   card.append(incBox);
+  if(!region.published_at&&region.incomplete?.length){
+   card.append(node('p',t(`尚有 ${region.incomplete.length} 位選手未評分。`,`${region.incomplete.length} contestant(s) not scored yet.`,`${region.incomplete.length} जनाको मूल्याङ्कन बाँकी छ।`),'minor'));
   }
 
-  if(!region.published_at&&!region.blocker){
-   const submit=node('button',t(`確認 ${region.region} 區晉級名單（進入下一階段）`,`Confirm Area ${region.region} Advancement`,`क्षेत्र ${region.region} को उत्तीर्ण सूची पुष्टि गर्नुहोस्`),'btn btn-primary');
+  if(!region.published_at&&rows.length){
+   const submit=node('button','','btn btn-primary advancement-submit');
    submit.type='button';
+   const syncBtn=()=>{
+    const picked=checkboxes.filter(cb=>cb.checked).length;
+    submit.disabled=picked===0;
+    submit.textContent=t(`確認勾選晉級並寄發通知信（已選 ${picked} 位）`,`Confirm & Email Selected (${picked})`,`छानिएका ${picked} जनालाई पुष्टि र इमेल पठाउनुहोस्`);
+   };
+   checkboxes.forEach(cb=>cb.addEventListener('change',syncBtn));
+   syncBtn();
    submit.onclick=()=>{
-    const msg=t(`確定核定 ${region.region} 區海選晉級名單？確認後該區海選評分將正式截止並鎖定名單。`,`Confirm Area ${region.region} advancement roster? Audition scoring for this area will close and lock.`,`क्षेत्र ${region.region} को सूची पुष्टि गर्ने हो? त्यसपछि यस क्षेत्रको अडिसन मूल्याङ्कन बन्द हुनेछ।`);
+    const ids=checkboxes.filter(cb=>cb.checked).map(cb=>cb.value);
+    if(!ids.length)return;
+    const msg=t(
+     `確定讓這 ${ids.length} 位選手晉級 ${region.region} 區初賽，並立即寄出錄取通知信（含 2/12 初賽、官方 T-shirt 與報到須知）？確認後該區海選名單將鎖定。`,
+     `Confirm these ${ids.length} contestant(s) for Area ${region.region} Round 1 and email them immediately (Feb 12 details, T-shirt & ID check-in)?`,
+     `यी ${ids.length} जनालाई क्षेत्र ${region.region} को पहिलो चरणमा पुष्टि गरी इमेल पठाउने हो?`
+    );
     if(confirm(msg))run(async()=>{
-     await api('january-test-roster',{region:region.region});
+     const res=await api('january-test-roster',{region:region.region,selected_ids:ids,send_email:true});
+     const sent=res?.email_summary?.sent||0;
+     status(t(`✅ 已確認 ${region.region} 區晉級名單（${ids.length} 位），已寄出 ${sent} 封錄取通知信。`,`✅ Area ${region.region} confirmed (${ids.length} advancing, ${sent} emails sent).`,`✅ क्षेत्र ${region.region} पुष्टि भयो (${ids.length} जना, ${sent} इमेल पठाइयो)।`));
      await renderJanuaryRoster();
     });
    };

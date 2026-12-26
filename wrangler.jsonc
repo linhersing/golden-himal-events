@@ -62,7 +62,7 @@
     "STAGING_ONLINE_JUDGING_MODE": "all_stages_test",
     "STAGING_JANUARY_TEST_SEATS_A": "50",
     "STAGING_JANUARY_TEST_SEATS_B": "50",
-    "STAGING_JANUARY_TEST_PANEL_SIZE": "2"
+    "STAGING_JANUARY_TEST_PANEL_SIZE": "1"
   },
   "triggers": {"crons": ["*/5 * * * *"]},
   "observability": {

@@ -2,6 +2,8 @@ import {hasTestApproval} from './test-application-approval.js';
 import {earlierOnlineJudging} from './online-judging-policy.js';
 import {frontlineSource} from './frontline-2027.js';
 import {sign} from './member-mail.js';
+import {advancementMail} from './member-mail-copy.js';
+import {emailAddress,mailProviderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 
 const limitFor = (env,region) => {
  const raw=env['STAGING_JANUARY_TEST_SEATS_'+region];
@@ -9,7 +11,7 @@ const limitFor = (env,region) => {
 };
 export const januaryDemoPanel = env => {
  const size=Number(env.STAGING_JANUARY_TEST_PANEL_SIZE??3);
- return Number.isInteger(size)&&size>=2&&size<=5?size:null;
+ return Number.isInteger(size)&&size>=1&&size<=5?size:null;
 };
 export async function januaryDemoReady(env){
  try{
@@ -91,6 +93,8 @@ export async function submitJanuaryScore(request,env,reviewer,context){
  const owner=await db.prepare('SELECT account_id FROM e2e_applications WHERE id=?').bind(b.application_id).first();
  if(!owner)return deny('not_reviewable',409);
  if(env.GHV_REGISTRATION_WINDOW_MODE!=='testing'&&await ownsApplication(env,reviewer,owner.account_id))return deny('self_review_disallowed',403);
+ const panel=januaryDemoPanel(env);
+ const maxJudges=panel===1?2:panel;
  const result=await db.prepare(`INSERT INTO e2e_demo_2027_scores(application_id,position,reviewer_id,technique,interpretation,created_at)
   SELECT p.id,v.position,?,?,?,? FROM e2e_applications p
   JOIN e2e_demo_2027_videos v ON v.application_id=p.id
@@ -99,7 +103,7 @@ export async function submitJanuaryScore(request,env,reviewer,context){
   AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r WHERE r.region=f.competition_region)
   AND (SELECT COUNT(*) FROM e2e_demo_2027_scores s WHERE s.application_id=p.id AND s.position=v.position)<?
   ON CONFLICT(application_id,position,reviewer_id) DO NOTHING`)
-  .bind(reviewer.id,b.technique,b.interpretation,NOW(),b.application_id,owner.account_id,b.position,januaryDemoPanel(env)).run();
+  .bind(reviewer.id,b.technique,b.interpretation,NOW(),b.application_id,owner.account_id,b.position,maxJudges).run();
  if(!result.meta?.changes)return deny('video_already_scored_or_closed',409);
  return json({ok:true,position:b.position,score:b.technique+b.interpretation,testOnly:true},201);
 }
@@ -122,13 +126,40 @@ function rank(rows,panel){
  const incomplete=[],bestByAccount=new Map();
  for(const entry of entries.values()){
   const {videos,account_id, ...identity}=entry;
-  if(videos.some(v=>v.judges!==panel)){incomplete.push({...identity,videos});continue}
+  if(videos.some(v=>v.judges<panel)){incomplete.push({...identity,videos});continue}
   const best=[...videos].sort(compare)[0];
   const candidate={...identity,...best,average:Math.round(best.points/best.judges*100)/100,videos};
   const prior=bestByAccount.get(account_id);
   if(!prior||compare(candidate,prior)<0)bestByAccount.set(account_id,candidate);
  }
  return {ranked:[...bestByAccount.values()].sort(compare),incomplete};
+}
+async function notifyAdvancingContestants(env,db,region,selected){
+ if(!selected.length||!verifiedResendSender(env)||!mailProviderReady(env))return {sent:0,skipped:selected.length};
+ let sent=0,skipped=0;
+ for(const row of selected){
+  try{
+   const contact=await db.prepare('SELECT contact_email FROM e2e_muse_audition_details WHERE application_id=?').bind(row.application_id).first();
+   const to=emailAddress(contact?.contact_email);
+   if(!to){skipped++;continue;}
+   let locale='en';
+   try{
+    const mailRow=await db.prepare('SELECT locale FROM e2e_member_review_mail WHERE application_id=? ORDER BY queued_at DESC LIMIT 1').bind(row.application_id).first();
+    if(mailRow?.locale)locale=mailRow.locale;
+    else{
+     const appRow=await db.prepare('SELECT song_language FROM e2e_applications WHERE id=?').bind(row.application_id).first();
+     if(appRow?.song_language==='Chinese')locale='zh';
+     else if(appRow?.song_language==='Nepali')locale='ne';
+    }
+   }catch{}
+   await sendTestEmail(env,{
+    from:env.STAGING_FROM_EMAIL,to,replyTo:env.STAGING_APPLICATION_REPLY_TO,
+    ...advancementMail({locale,stageName:row.stage_name,applicationId:row.application_id,region})
+   },'ghv-advance/'+region+'/'+row.application_id);
+   sent++;
+  }catch{skipped++;}
+ }
+ return {sent,skipped};
 }
 export async function januaryRoster(request,env,organizer,context){
  if(!earlierOnlineJudging(env))return context.deny('frontline_results_required',409);
@@ -153,17 +184,20 @@ export async function januaryRoster(request,env,organizer,context){
   }
   const rows=(await db.prepare(scores).bind(region).all()).results||[];
   const {ranked,incomplete}=rank(rows,panel);
-  const cutoffTie=!!(seats&&ranked.length>seats&&compare(ranked[seats-1],ranked[seats])===0);
-  const blocker=!seats?'seat_limit_pending':incomplete.length?'scores_incomplete':cutoffTie?'cutoff_tie_pending':!ranked.length?'no_candidates':null;
+  const manualIds=Array.isArray(body?.selected_ids)?new Set(body.selected_ids.map(String)):null;
+  const cutoffTie=!manualIds&&!!(seats&&ranked.length>seats&&compare(ranked[seats-1],ranked[seats])===0);
+  const blocker=!seats?'seat_limit_pending':(!manualIds&&incomplete.length)?'scores_incomplete':cutoffTie?'cutoff_tie_pending':!ranked.length?'no_candidates':null;
   if(!post){results.push({region,seats,panel,ranked,incomplete,blocker});continue;}
   if(blocker)return deny(blocker,409);
   const fingerprint=rows.map(r=>[r.id,r.position,r.judges,r.points].join(':')).join('|');
-  const selected=ranked.slice(0,seats);
+  const selected=manualIds?ranked.filter(r=>manualIds.has(r.application_id)).slice(0,seats):ranked.slice(0,seats);
+  if(!selected.length)return deny('no_candidates',422);
   const result=await db.prepare(`INSERT INTO e2e_january_demo_test_rosters(region,organizer_id,published_at,seat_limit,roster)
    SELECT ?,?,?,?,? WHERE (${signature})=? ON CONFLICT(region) DO NOTHING`)
    .bind(region,organizer.id,NOW(),seats,JSON.stringify(selected),region,fingerprint).run();
   if(!result.meta?.changes)return deny('january_roster_changed_reload',409);
-  return json({ok:true,region,selected,testOnly:true},201);
+  const email_summary=body?.send_email===true?await notifyAdvancingContestants(env,db,region,selected):null;
+  return json({ok:true,region,selected,...(email_summary?{email_summary}:{}),testOnly:true},201);
  }
  return json({ok:true,regions:results,testOnly:true});
 }

@@ -3185,5 +3185,25 @@ body[data-page="back"] .staff-song-split .staff-video-toolbar .organizer-record-
  .staff-song-split{grid-template-columns:1fr}
  .staff-song-split .staff-video-stage{max-width:340px}
 }
+.advancement-row.is-checkable{
+ cursor:pointer;
+ transition:border-color .15s,background .15s;
+}
+.advancement-row.is-checkable:has(.advancement-check:checked){
+ border-color:#1d7a46;
+ background:#f2fbf5;
+}
+.advancement-check{
+ width:20px;
+ height:20px;
+ accent-color:#1d7a46;
+ cursor:pointer;
+}
+.advancement-submit{
+ width:100%;
+ min-height:48px;
+ font-weight:800;
+}
+
 
 
