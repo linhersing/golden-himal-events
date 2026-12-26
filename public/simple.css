@@ -3103,3 +3103,87 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  word-break:break-word;
 }
 
+/* 2026-12-26: Compact 2-column & 1/4-size inline video players (Member + Backoffice) */
+.member-submitted-songs-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.member-submitted-song{
+ display:grid;
+ gap:8px;
+ align-content:start;
+ padding:12px;
+ border-radius:14px;
+ border:1px solid #e4d7c1;
+ background:#fffdf9;
+ box-shadow:0 2px 8px rgba(74,52,24,.05);
+}
+.member-submitted-song-head{
+ display:grid;
+ gap:3px;
+}
+.member-mini-player{
+ display:grid;
+ gap:6px;
+ max-width:280px;
+ width:100%;
+}
+.member-mini-frame-wrap{
+ width:100%;
+ aspect-ratio:16/9;
+ border-radius:10px;
+ overflow:hidden;
+ background:#120d0a;
+ border:1px solid rgba(205,183,132,.55);
+}
+.member-mini-frame{
+ display:block;
+ width:100%;
+ height:100%;
+ border:0;
+}
+.member-mini-fs{
+ justify-self:start;
+ padding:4px 12px!important;
+ min-height:32px!important;
+ font-size:.82rem!important;
+ font-weight:700!important;
+}
+.staff-song-split{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(240px,310px);
+ gap:14px;
+ align-items:start;
+}
+.staff-song-meta{
+ display:grid;
+ gap:6px;
+ min-width:0;
+}
+.staff-song-split .staff-video-stage{
+ margin:0;
+ padding:8px;
+ border-radius:12px;
+ gap:6px;
+ max-width:310px;
+ width:100%;
+}
+.staff-song-split .staff-video-toolbar{
+ justify-content:space-between;
+ gap:6px;
+}
+body[data-page="back"] .staff-song-split .staff-video-toolbar .staff-video-fs,
+body[data-page="back"] .staff-song-split .staff-video-toolbar .organizer-record-watch{
+ font-size:.82rem!important;
+ min-height:34px!important;
+ padding:4px 10px!important;
+}
+@media(max-width:720px){
+ .member-submitted-songs-grid{grid-template-columns:1fr}
+ .member-mini-player{max-width:100%}
+ .staff-song-split{grid-template-columns:1fr}
+ .staff-song-split .staff-video-stage{max-width:340px}
+}
+
+

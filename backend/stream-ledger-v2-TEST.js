@@ -15,6 +15,9 @@ export function makeV2Ledger(db){
   const plan=planSourceReservation({availableSeconds,localReservedSeconds:0,budgetLimitSeconds});if(!plan.ok)return plan;
   const cap=Number.isSafeInteger(budgetLimitSeconds)&&budgetLimitSeconds>=390?budgetLimitSeconds:SOURCE_POLICY.pilotBudgetSeconds;
   const budget=Math.min(availableSeconds,cap);
+  try{
+   await db.prepare(`UPDATE ${T} SET state='deleted',reserved_seconds=0 WHERE account_id=? AND state IN ('source_provisioning','source_issued') AND expires_at<=?`).bind(actor.id,now).run();
+  }catch{}
   const runReserve=()=>db.prepare(`INSERT OR IGNORE INTO ${T}(id,account_id,round_code,position,request_key,created_at,expires_at,original_bytes,format_hint,reserved_seconds,state)
    SELECT ?,?,'2027-01',?,?,?,?,?, ?,390,'source_provisioning'
    WHERE COALESCE((SELECT SUM(CASE WHEN state IN ('ready','source_ready') AND COALESCE(final_seconds,source_seconds) IS NOT NULL AND (clip_uid IS NULL OR next_check_at=-2) THEN CAST(COALESCE(final_seconds,source_seconds)+0.999999 AS INTEGER) ELSE reserved_seconds END) FROM ${T} WHERE state!='deleted'),0)+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_intents_test WHERE state!='deleted'),0)+390<=?

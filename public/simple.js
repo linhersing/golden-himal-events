@@ -1265,14 +1265,6 @@ function drawEntry(a,withdrawalEnabled=false){
   correction.onclick=()=>showCorrection(a);actions.append(correction);
  }
 
- const savedVideos=Array.isArray(a.demo_entries)&&a.demo_entries.length?a.demo_entries:[{demo_url:a.demo_url,song_title:a.song_title}];
- for(let i=0;i<savedVideos.length;i++){
-  const url=safeLink(savedVideos[i]?.demo_url);
-  if(url){
-   const link=node('a',undefined,'btn btn-soft');if(savedVideos.length>1){link.append(memberNode('span','demoNumber',undefined,i+1),document.createTextNode(' · '+(savedVideos[i].song_title||'')));}else localizeMember(link,'viewVideo');
-   link.href=url;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);
-  }
- }
  if(a.round_code==='2027-01')box.append(memberNode('p','januaryTestNotice','minor'));
  box.append(actions);
  if(!memberCanEdit(a)&&!a.video_supplement_state)box.append(node('p',editLockMessage(a),'minor'));
@@ -1284,7 +1276,7 @@ function memberDetailCopy(){
  if(l==='ne')return {
   summary:'📋 मैले पठाएका पूरा विवरण हेर्नुहोस् (खोल्न/बन्द गर्न थिच्नुहोस्)',
   songs:'गीत र भिडियो विवरण',profile:'व्यक्तिगत र सम्पर्क विवरण',
-  songTitle:'गीतको नाम',artist:'मूल गायक',lang:'भाषा',key:'सुर (Key)',watch:'भिडियो हेर्नुहोस् ↗',
+  songTitle:'गीतको नाम',artist:'मूल गायक',lang:'भाषा',key:'सुर (Key)',watch:'भिडियो खोल्नुहोस् ↗',fullscreen:'⛶ पूर्ण स्क्रिन',
   stage_name:'प्रस्तुति नाम',id:'आवेदन नम्बर',round_code:'चरण',competition_region:'प्रतियोगिता क्षेत्र',
   regionA:'क्षेत्र A · बुटवल (Butwal)',regionB:'क्षेत्र B · भरतपुर (Bharatpur)',
   full_name:'पूरा नाम (परिचयपत्रअनुसार)',contact_phone:'फोन नम्बर',contact_email:'इमेल',contact_handle:'सम्पर्क खाता (WhatsApp/Viber)',
@@ -1298,7 +1290,7 @@ function memberDetailCopy(){
  if(l.startsWith('en'))return {
   summary:'📋 My full submitted application details (tap to expand / collapse)',
   songs:'Songs & videos submitted',profile:'Personal & contact details',
-  songTitle:'Song title',artist:'Original artist',lang:'Language',key:'Key',watch:'Watch video ↗',
+  songTitle:'Song title',artist:'Original artist',lang:'Language',key:'Key',watch:'Open video ↗',fullscreen:'⛶ Fullscreen',
   stage_name:'Performance name',id:'Application ID',round_code:'Audition window',competition_region:'Competition area',
   regionA:'Area A · Butwal',regionB:'Area B · Bharatpur',
   full_name:'Legal full name',contact_phone:'Phone number',contact_email:'Email',contact_handle:'Messaging handle (WhatsApp/Viber)',
@@ -1311,16 +1303,16 @@ function memberDetailCopy(){
  };
  return {
   summary:'📋 我已送出的完整報名資料（點此展開／收合）',
-  songs:'參賽歌曲與影片',profile:'個人與聯絡資料',
-  songTitle:'歌曲名稱',artist:'原唱',lang:'歌曲語言',key:'調性',watch:'觀看影片 ↗',
+  songs:'參賽歌曲與影片（可直接點擊播放）',profile:'個人與聯絡資料',
+  songTitle:'歌曲名稱',artist:'原唱',lang:'歌曲語言',key:'調性',watch:'開啟外部連結 ↗',fullscreen:'⛶ 全螢幕',
   stage_name:'演出名稱',id:'報名編號',round_code:'報名梯次',competition_region:'參賽賽區',
   regionA:'A 區 · 布德沃爾（Butwal）',regionB:'B 區 · 婆羅多布爾（Bharatpur）',
-  full_name:'真實姓名（與身分證一致）',contact_phone:'聯絡電話',contact_email:'聯絡 Email',contact_handle:'常用聯絡帳號（WhatsApp／Viber）',
+  full_name:'真實姓名（與身分證一致）',contact_phone:'聯絡電話',contact_email:'聯絡 Email',contact_handle:'常用聯絡帳號（WhatsApp／Viber／LINE）',
   province:'居住省份',location_detail:'縣與市鎮',location_basis:'資格關聯',
   city:'城市',street_address:'地址',educational_background:'學歷背景',affiliation:'學校／職業',
-  short_description:'個人簡介',musical_training:'音樂學習／訓練經歷',gender:'性別',
+  short_description:'個人簡介',musical_training:'學音樂／唱歌經驗',gender:'性別',
   receiptTitle:'✅ 已確認收到您的報名資料',
-  receiptBody:'主辦方已收到報名資料，影片仍須由主辦方確認；審核結果（核准／補件通知）會自動寄送到您的 Email，您也可以隨時在下方查看自己填寫的所有資料。',
+  receiptBody:'主辦方已收到報名資料，影片仍須由主辦方確認；審核結果（核准／補件通知）會自動寄送到您的 Email，您也可以隨時在下方直接播放確認自己的影片與資料。',
   receiptId:'報名編號：',receiptStatus:'目前狀態：'
  };
 }
@@ -1331,17 +1323,61 @@ function renderSubmittedDetails(a){
  details.append(node('summary',c.summary));
  const songsGroup=node('section',undefined,'member-submitted-group');
  songsGroup.append(node('h4',c.songs));
+ const songsGrid=node('div',undefined,'member-submitted-songs-grid');
  const videos=Array.isArray(a.demo_entries)&&a.demo_entries.length?a.demo_entries:[{song_title:a.song_title,original_artist:a.original_artist,song_language:a.song_language,demo_url:a.demo_url}];
  videos.forEach((v,idx)=>{
   const card=node('div',undefined,'member-submitted-song');
+  const head=node('div',undefined,'member-submitted-song-head');
   const title=node('strong','Demo '+(idx+1)+' · '+(v.song_title||''));
   const parts=[v.original_artist?c.artist+'：'+v.original_artist:'',v.song_language?c.lang+'：'+v.song_language:'',idx===0&&a.song_key?c.key+'：'+a.song_key:''].filter(Boolean).join(' · ');
-  card.append(title);
-  if(parts)card.append(node('span',parts,'minor'));
+  head.append(title);
+  if(parts)head.append(node('span',parts,'minor'));
+  card.append(head);
   const link=safeLink(v.demo_url);
-  if(link){const anchor=node('a',c.watch,'small-link');anchor.href=link;anchor.target='_blank';anchor.rel='noopener noreferrer';card.append(anchor);}
-  songsGroup.append(card);
+  if(link){
+   const playerWrap=node('div',undefined,'member-mini-player');
+   const frameWrap=node('div',undefined,'member-mini-frame-wrap');
+   const fsBtn=node('button',c.fullscreen,'btn btn-soft member-mini-fs');
+   fsBtn.type='button';
+   fsBtn.onclick=()=>{
+    const target=frameWrap.querySelector('iframe')||frameWrap;
+    (target.requestFullscreen||target.webkitRequestFullscreen||frameWrap.requestFullscreen)?.call(target);
+   };
+   const mountMini=(src,sandbox)=>{
+    const frame=document.createElement('iframe');
+    frame.className='member-mini-frame';
+    frame.src=src;
+    frame.loading='lazy';
+    frame.allow='encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen=true;
+    frame.referrerPolicy=sandbox?'no-referrer':'origin';
+    if(sandbox)frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+    frame.title='Demo '+(idx+1)+' · '+(v.song_title||'');
+    frameWrap.replaceChildren(frame);
+    playerWrap.append(frameWrap,fsBtn);
+   };
+   const parsed=new URL(link,location.origin);
+   if(parsed.origin===location.origin&&parsed.pathname==='/api/e2e/stream-playback-test'){
+    parsed.searchParams.set('embed','1');
+    mountMini(parsed.pathname+parsed.search,false);
+   }else{
+    import('./video-platforms.js?v=20261225a').then(({videoPreview})=>{
+     const spec=videoPreview(link);
+     if(spec?.src){mountMini(spec.src,true);}
+     else{
+      const anchor=node('a',c.watch,'small-link');anchor.href=link;anchor.target='_blank';anchor.rel='noopener noreferrer';
+      playerWrap.append(anchor);
+     }
+    }).catch(()=>{
+     const anchor=node('a',c.watch,'small-link');anchor.href=link;anchor.target='_blank';anchor.rel='noopener noreferrer';
+     playerWrap.append(anchor);
+    });
+   }
+   card.append(playerWrap);
+  }
+  songsGrid.append(card);
  });
+ songsGroup.append(songsGrid);
  details.append(songsGroup);
  const profileGroup=node('section',undefined,'member-submitted-group');
  profileGroup.append(node('h4',c.profile));
@@ -1730,9 +1766,12 @@ function staffField(label,value){
  return row;
 }
 function staffSong(container,work,index,length){
+ const split=node('div',undefined,'staff-song-split');
+ const metaCol=node('div',undefined,'staff-song-meta');
  const fields=node('dl',undefined,'organizer-record-fields');
  fields.append(staffField('歌曲',work.song_title),staffField('原唱',work.original_artist),staffField('歌曲語言',work.song_language));
- container.append(node('p',index+' / '+length,'minor'),fields);
+ metaCol.append(node('p',index+' / '+length,'minor'),fields);
+ split.append(metaCol);
  const url=safeLink(work.demo_url);
  if(url){
   const staffLang=document.documentElement.lang.split('-')[0];
@@ -1754,7 +1793,7 @@ function staffSong(container,work,index,length){
   stage.hidden=true;
   stage.append(frameWrap);
   const toolbar=node('div',undefined,'staff-video-toolbar');
-  const fsBtn=node('button',{zh:'⛶ 全螢幕觀看',en:'⛶ Fullscreen',ne:'⛶ पूर्ण स्क्रिन'}[staffLang]||'⛶ Fullscreen','btn btn-primary staff-video-fs');
+  const fsBtn=node('button',{zh:'⛶ 全螢幕',en:'⛶ Fullscreen',ne:'⛶ पूर्ण स्क्रिन'}[staffLang]||'⛶ Fullscreen','btn btn-primary staff-video-fs');
   fsBtn.type='button';
   fsBtn.onclick=()=>{
    const target=frameWrap.querySelector('iframe')||frameWrap;
@@ -1764,21 +1803,22 @@ function staffSong(container,work,index,length){
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';
   toolbar.append(fsBtn,link);
   stage.append(toolbar);
-  container.append(stage);
+  split.append(stage);
   const parsed=new URL(link.href,location.origin);
   if(parsed.origin===location.origin&&parsed.pathname==='/api/e2e/stream-playback-test'){
    parsed.searchParams.set('embed','1');
    mountFrame(parsed.pathname+parsed.search,false);
   }else{
-   import('./video-platforms.js?v=20261224a').then(({videoPreview})=>{
+   import('./video-platforms.js?v=20261225a').then(({videoPreview})=>{
     const spec=videoPreview(link.href);
     if(spec?.src){mountFrame(spec.src,true);}
     else{stage.hidden=false;frameWrap.hidden=true;fsBtn.hidden=true;}
    }).catch(()=>{stage.hidden=false;frameWrap.hidden=true;fsBtn.hidden=true;});
   }
   const check={zh:'核准前請確認畫面、聲音及歌曲相符。',en:'Before approval, check the picture, sound and song.',ne:'स्वीकृत गर्नुअघि दृश्य, आवाज र गीत जाँच्नुहोस्।'};
-  container.append(node('p',parsed.hostname+' · '+(check[staffLang]||check.en),'minor'));
+  metaCol.append(node('p',parsed.hostname+' · '+(check[staffLang]||check.en),'minor'));
  }
+ container.append(split);
 }
 let staffScope=0,staffRoute=null;
 const staffListPages={organizer:1,reviewer:1};
