@@ -140,7 +140,8 @@ async function notifyAdvancingContestants(env,db,region,selected){
  for(const row of selected){
   try{
    const contact=await db.prepare('SELECT contact_email FROM e2e_muse_audition_details WHERE application_id=?').bind(row.application_id).first();
-   const to=emailAddress(contact?.contact_email);
+   const rawTo=String(contact?.contact_email||'').trim();
+   const to=emailAddress(rawTo)?rawTo:null;
    if(!to){skipped++;continue;}
    let locale='en';
    try{
