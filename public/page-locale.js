@@ -716,6 +716,9 @@ Object.assign(texts.ne,{
  "frontlineB":"क्षेत्र B · भरतपुर (Bharatpur)",
  "demoMultiRules":"प्रत्येक डेमो ६०–९० सेकेन्डको आफ्नै निरन्तर गायन हुनुपर्छ। गीत, मूल गायक, भाषा र लिङ्क भर्नुहोस्; निर्णायकको उच्चतम अङ्क मात्र गणना हुन्छ।"
 });
+Object.assign(texts.zh,{videoConfirm:'我確認影片是本人出鏡、本人演唱、連續拍攝 60～90 秒，臉部與歌聲清楚（直接上傳不需網址；若改貼外部連結，請確認主辦方能直接觀看）。*'});
+Object.assign(texts.en,{videoConfirm:'I confirm this is one continuous 60–90 second video of me personally singing with my face and voice clear (no URL needed for direct upload; if using a link, ensure it plays without signing in). *'});
+Object.assign(texts.ne,{videoConfirm:'यो मेरो अनुहार र स्वर स्पष्ट देखिने ६०–९० सेकेन्डको लगातार आफैँ गाएको भिडियो हो भनी पुष्टि गर्छु (सिधा अपलोडमा लिङ्क चाहिँदैन; बाहिरी लिङ्क भए लगइन नगरी खुल्ने हुनुपर्छ)। *'});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});

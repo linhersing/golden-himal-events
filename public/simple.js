@@ -901,7 +901,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupMuseForm(v.muse_form_enabled===true);
   setupFiveDemo(v.five_demo_enabled===true);
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261225b');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261226f');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -1383,11 +1383,11 @@ function showEntryConfirmation(id,needsCheck){
  panel.prepend(card);
  requestAnimationFrame(()=>{if(card.isConnected){card.focus({preventScroll:true});card.scrollIntoView({block:'start'})}});
 }
-async function renderMember(){
+async function renderMember(prefetched=null){
  const holder=$('entries'),editSlot=$('member-edit-panel');
  holder.replaceChildren();
  if(editSlot){editSlot.replaceChildren();editSlot.hidden=true;}
- const v=await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
+ const v=prefetched||await api('applications'),rows=Array.isArray(v.applications)?v.applications:[];
  if(v.organizer_reentry_enabled)for(const row of rows)row.organizer_reentry_enabled=true;
  const hasEntries=rows.length>0,first=rows[0];
  const proofBox=$('eligibility-private-upload'),proofBtn=$('eligibility-upload-submit');
@@ -3465,7 +3465,7 @@ const application=$('application-form'),details=$('application-details'),start=$
   submitButton.disabled=true;
   submitButton.textContent=l==='ne'?'⏳ आवेदन पठाउँदैछौँ, कृपया पर्खनुहोस्…':l.startsWith('en')?'⏳ Submitting your application, please wait…':'⏳ 正在確認送出報名，請稍候…';
  }
- let saved,needsCheck=false;
+ let saved,verified=null,needsCheck=false;
  const submittingAccount=account?.id;
  try{
   const v=formValues(application);v.song_language=songLanguageValue(application.querySelector('[name="song_language"]'));
@@ -3480,7 +3480,7 @@ const application=$('application-form'),details=$('application-details'),start=$
   saved=await api('applications',data);
   if(typeof saved.application_id!=='string'||!saved.application_id.trim())throw Error('readback_mismatch');
   if(streamReceipts.length)try{
-   const verified=await api('applications'),record=verified.applications?.find(a=>a.id===saved.application_id);
+   verified=await api('applications');const record=verified.applications?.find(a=>a.id===saved.application_id);
    if(!record)throw Error('readback_mismatch');
    for(const receipt of streamReceipts){
     const actual=record.demo_entries?.[receipt.position-1]?.demo_url||(receipt.position===1?record.demo_url:null);
@@ -3517,7 +3517,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  application.querySelectorAll('select[name$="_language"],select[name="song_language"]').forEach(select=>select._syncOtherLanguage?.());toggle();
  status('✅ '+mt('saved')+' '+mt('entryId')+': '+saved.application_id);
  showEntryConfirmation(saved.application_id,needsCheck);
- try{await renderMember()}catch{status(memberRecoveryText('failed'),true)}
+ try{await renderMember(verified)}catch{status(memberRecoveryText('failed'),true)}
  })});
  const toggle=()=>{const community=$('category').value==='community',modern=frontlineFormEnabled;const adult=application.querySelector('[name=adult_confirmed]'),student=application.querySelector('[name=student_confirmed]');$('community-statement').hidden=modern||!community;$('university-statement').hidden=modern||community;adult.required=!modern&&community;student.required=!modern&&!community;if(modern){adult.checked=false;student.checked=false;}else if(community)student.checked=false;else adult.checked=false;};
  $('category').addEventListener('change',toggle);toggle();
