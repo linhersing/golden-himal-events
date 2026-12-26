@@ -1839,26 +1839,88 @@ function createStaffWorkspace(staffRole,list,workspace,content,render){
 async function renderJanuaryRoster(){
  if(staffJudgingPolicy.mode!=='all_stages_test')return;
  const panel=$('january-test-roster');
+ const l=window.GHVLocale?.lang||'zh';
+ const isEn=l.startsWith('en'),isNe=l==='ne';
+ const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
  const data=await api('january-test-roster');
- panel.replaceChildren(node('h2','1 月海選晉級名冊（TEST）'));
- const blockers={seat_limit_pending:'名額待核定',scores_incomplete:'仍有作品的評分未收齊',cutoff_tie_pending:'名額邊界同分，待核定',no_candidates:'目前沒有符合條件的作品'};
- for(const region of data.regions){
-  const section=node('section');
-  section.append(node('h3',region.region+' 區 · '+(region.published_at?'已確認 TEST 名冊':blockers[region.blocker]||'可確認 TEST 名冊')));
+ panel.replaceChildren();
+ panel.append(
+  node('h2',t('海選晉級名單確認（進入下一階段）','Audition Advancement Roster (Next Stage)','अडिसन उत्तीर्ण सूची पुष्टि (अर्को चरण)')),
+  node('p',t(
+   '系統會自動取每位選手最高分 Demo 並計算評審平均分，依賽區名額排序。所有評審評完後，由主辦方在此一鍵確認晉級名單（評審不單獨決定晉級，確保公平）。',
+   'The system automatically picks each contestant’s highest-scoring Demo, averages judge scores, and ranks by region quota. Once all judges finish, the organizer confirms advancement here.',
+   'प्रणालीले प्रत्येक प्रतियोगीको उच्चतम अङ्क भएको भिडियो र निर्णायक औसत स्वतः गणना गर्छ। सबै निर्णायकले अङ्क दिएपछि आयोजकले यहाँबाट अर्को चरणको सूची पुष्टि गर्छन्।'
+  ),'minor advancement-intro')
+ );
+ const blockers={
+  seat_limit_pending:t('名額待核定','Quota pending','कोटा निर्धारण बाँकी'),
+  scores_incomplete:t('評分尚未收齊','Scoring in progress','मूल्याङ्कन पूरा हुन बाँकी'),
+  cutoff_tie_pending:t('名額邊界同分，待核定','Cutoff tie — review needed','सीमामा बराबर अङ्क'),
+  no_candidates:t('目前尚無已核准且完成評分的選手','No scored candidates yet','अहिलेसम्म अङ्क दिइएका सहभागी छैनन्')
+ };
+ const grid=node('div',undefined,'advancement-grid');
+ for(const region of data.regions||[]){
+  const card=node('section',undefined,'advancement-card');
+  const regionName=region.region==='A'?t('A 區 · 布德沃爾（Butwal）','Area A · Butwal','क्षेत्र A · बुटवल'):t('B 區 · 婆羅多布爾（Bharatpur）','Area B · Bharatpur','क्षेत्र B · भरतपुर');
+  const head=node('div',undefined,'advancement-head');
+  const titleWrap=node('div');
+  titleWrap.append(node('h3',regionName));
+  const quotaText=region.seats?t(`晉級名額：前 ${region.seats} 名 · 評審人數：${region.panel||2} 位`,`Quota: Top ${region.seats} · Judges: ${region.panel||2}`,`कोटा: शीर्ष ${region.seats} · निर्णायक: ${region.panel||2}`):t(`評審人數：${region.panel||2} 位`,`Judges: ${region.panel||2}`,`निर्णायक: ${region.panel||2}`);
+  titleWrap.append(node('p',quotaText,'minor'));
+  const statusText=region.published_at?t('✅ 已確認晉級名單','✅ Advancement confirmed','✅ सूची पुष्टि भयो'):(blockers[region.blocker]||t('✨ 可確認晉級名單','✨ Ready to confirm','✨ पुष्टि गर्न तयार'));
+  const statusPill=node('span',statusText,'pill '+(region.published_at?'pill-pass':region.blocker?'pill-warn':'pill-pass'));
+  head.append(titleWrap,statusPill);
+  card.append(head);
+
   const rows=region.selected||region.ranked||[];
-  const list=node('ol');
-  for(const row of rows)list.append(node('li',row.stage_name+' · Demo '+row.position+' · '+row.average+' 分'+(row.withdrawn?' · '+sw('已棄權（歷史名冊）'):'')));
-  section.append(list);
-  if(region.incomplete?.length)section.append(node('p','待評分完成：'+region.incomplete.length+' 位','minor'));
-  if(!region.published_at&&!region.blocker){
-   const submit=node('button','確認 '+region.region+' 區 TEST 名冊','btn btn-soft');submit.type='button';
-   submit.onclick=()=>{if(confirm('確認 TEST 名冊？確認後該區逐支評分停止。'))run(async()=>{
-    await api('january-test-roster',{region:region.region});await renderJanuaryRoster();
-   });};
-   section.append(submit);
+  if(rows.length){
+   const list=node('ol',undefined,'advancement-list');
+   const seats=Number(region.seats||0);
+   rows.forEach((row,idx)=>{
+    const li=node('li',undefined,'advancement-row');
+    const inQuota=Boolean(region.published_at)||(seats>0&&idx<seats);
+    const rankNum=node('span','#'+(idx+1),'advancement-rank');
+    const info=node('div',undefined,'advancement-info');
+    info.append(node('strong',row.stage_name||sw('選手')));
+    info.append(node('span',`Demo ${row.position} · ${row.average} ${t('分','pts','अङ्क')}`+(row.withdrawn?' · '+sw('已棄權（歷史名冊）'):''),'minor'));
+    const badge=node('span',
+     region.published_at?t('已錄取晉級','Advanced','उत्तीर्ण'):inQuota?t('晉級區','Advancing','उत्तीर्ण क्षेत्र'):t('備取／未入選','Outside quota','कोटा बाहिर'),
+     'advancement-badge '+(inQuota?'is-pass':'is-wait')
+    );
+    li.append(rankNum,info,badge);
+    list.append(li);
+   });
+   card.append(list);
+  }else{
+   card.append(node('p',t('目前尚未有完成全部評審評分的選手。','No contestants have completed all judge scores yet.','सबै निर्णायकको मूल्याङ्कन पूरा भएका सहभागी अझै छैनन्।'),'minor'));
   }
-  panel.append(section);
+
+  if(region.incomplete?.length){
+   const incBox=node('div',undefined,'advancement-incomplete');
+   incBox.append(node('strong',t(`⏳ 待完成評分：${region.incomplete.length} 位（需滿 ${region.panel||2} 位評審）`,`⏳ Scoring incomplete: ${region.incomplete.length} (needs ${region.panel||2} judges)`,`⏳ मूल्याङ्कन बाँकी: ${region.incomplete.length} (${region.panel||2} निर्णायक आवश्यक)`)));
+   const incNames=region.incomplete.slice(0,8).map(item=>{
+    const minJudges=Math.min(...(item.videos||[{judges:0}]).map(v=>Number(v.judges||0)));
+    return `${item.stage_name||sw('選手')} (${minJudges}/${region.panel||2})`;
+   }).join('、')+(region.incomplete.length>8?` … +${region.incomplete.length-8}`:'');
+   incBox.append(node('p',incNames,'minor'));
+   card.append(incBox);
+  }
+
+  if(!region.published_at&&!region.blocker){
+   const submit=node('button',t(`確認 ${region.region} 區晉級名單（進入下一階段）`,`Confirm Area ${region.region} Advancement`,`क्षेत्र ${region.region} को उत्तीर्ण सूची पुष्टि गर्नुहोस्`),'btn btn-primary');
+   submit.type='button';
+   submit.onclick=()=>{
+    const msg=t(`確定核定 ${region.region} 區海選晉級名單？確認後該區海選評分將正式截止並鎖定名單。`,`Confirm Area ${region.region} advancement roster? Audition scoring for this area will close and lock.`,`क्षेत्र ${region.region} को सूची पुष्टि गर्ने हो? त्यसपछि यस क्षेत्रको अडिसन मूल्याङ्कन बन्द हुनेछ।`);
+    if(confirm(msg))run(async()=>{
+     await api('january-test-roster',{region:region.region});
+     await renderJanuaryRoster();
+    });
+   };
+   card.append(submit);
+  }
+  grid.append(card);
  }
+ panel.append(grid);
 }
 const registrationStates={active:'有效',disabled:'已停用',deleted:'資源回收桶 · 可還原'};
 const registrationActions={search:'查詢',audit_read:'查看操作紀錄',edit:'修改報名資料',disable:'停用報名',delete:'移至回收區',restore:'復原報名'};
@@ -2342,7 +2404,7 @@ async function renderOrganizer(){
   if(paidServicesEl&&paidServicesEl.parentElement===dashboard)paidServicesEl.before(toolArea);
   else dashboard.append(toolArea);
   // Secondary organizer tools stay cleanly collapsed below the main roster; billing monitor stays at very bottom.
-  for(const element of [$('organizer-corrections'),$('organizer-stream-diagnostics'),$('january-roster-tools'),dashboard.querySelector('.staff-system-note')]){
+  for(const element of [$('january-roster-tools'),$('organizer-corrections'),$('organizer-stream-diagnostics'),dashboard.querySelector('.staff-system-note')]){
    if(element)toolArea.append(element);
   }
  }else if(paidServicesEl&&paidServicesEl.parentElement===dashboard){

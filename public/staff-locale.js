@@ -128,6 +128,7 @@ const words={
  '系統狀態（TEST）· 正式金流尚未啟用':['TEST system status · payments paused','परीक्षण प्रणाली · भुक्तानी रोकिएको छ'],
  '會員資料更正申請（TEST）':['Member correction requests (TEST)','सदस्यको सुधार अनुरोध (परीक्षण)'],
  '1 月海選晉級名冊（TEST）':['January audition advancement (TEST)','जनवरी अडिसन पदोन्नति (परीक्षण)'],
+ '🏆 海選晉級名單確認（A 區／B 區進入下一階段）':['🏆 Audition Advancement Roster (Area A / B · Next Stage)','🏆 अडिसन उत्तीर्ण सूची पुष्टि (क्षेत्र A / B · अर्को चरण)'],
 
 
  '報名管理與稽核':['Registration management and audit','आवेदन व्यवस्थापन र लेखापरीक्षण'],
