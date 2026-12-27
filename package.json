@@ -10,6 +10,7 @@
     "build:links": "vite build && node scripts/provision-practice.mjs --verify-only",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
+    "verify:lifecycle": "node --test tests/full-lifecycle-guard.test.mjs tests/member-notification.test.mjs tests/january-demo-closure.test.mjs tests/test-application-approval.test.mjs tests/test-video-supplement.test.mjs tests/public-application-submit.test.mjs tests/stream-upload-TEST.test.mjs tests/site-contract.test.mjs && pnpm build && pnpm privacy:dist",
     "test:e2e": "playwright test",
     "privacy:source": "node scripts/privacy-scan.mjs index.html src public docs",
     "privacy:dist": "node scripts/privacy-scan.mjs dist"
