@@ -2155,20 +2155,6 @@ async function renderJanuaryRoster(){
    };
    card.append(addBtn);
   }
-  if(region.published_at&&region.testing_reopen_allowed){
-   const reopenBtn=node('button',t('解除測試封榜（重測用）','Reopen Test Roster','परीक्षण सूची पुनः खोल्नुहोस्'),'btn btn-soft');
-   reopenBtn.type='button';
-   reopenBtn.style.marginTop='8px';
-   reopenBtn.onclick=()=>{
-    if(!confirm(t(`確定解除 ${region.region} 區的測試封榜？已寄出的信件不受影響，解除後可重新勾選測試。`,`Reopen Area ${region.region} test roster?`,`क्षेत्र ${region.region} को परीक्षण सूची पुनः खोल्ने हो?`)))return;
-    run(async()=>{
-     await api('january-test-roster',{region:region.region,action:'reopen'});
-     status(t(`已解除 ${region.region} 區測試封榜，可重新核准、評分與確認晉級。`,`Area ${region.region} test roster reopened.`,`क्षेत्र ${region.region} पुनः खोलियो।`));
-     await renderJanuaryRoster();
-    });
-   };
-   card.append(reopenBtn);
-  }
   grid.append(card);
  }
  panel.append(grid);
