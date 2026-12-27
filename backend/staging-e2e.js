@@ -314,7 +314,27 @@ async function applications(a,env,supplements){
   !entries.some(row=>row.round_code==='2027-04'||row.phase==='final')?'2027-04':null;
  const decorated=await attachProfiles(env,entries);
  const personal=a.role==='member'?await attachMuseAudition(env,decorated):decorated;
- return json({ok:true,account:{id:a.id,role:a.role},applications:a.role==='member'?await attachFiveDemos(env,personal):personal,next_audition_round:nextRound,member_withdrawal_enabled:deletion.managed,account_erase_allowed:!protectedAccount&&!(reentry&&await hasRegistrationHistory(env.DB,a.id)),organizer_reentry_enabled:reentry,testOnly:true});
+ const withDemos=a.role==='member'?await attachFiveDemos(env,personal):personal;
+ try{
+  const rosters=(await env.DB.prepare('SELECT region,roster,published_at FROM e2e_january_demo_test_rosters').all()).results||[];
+  if(rosters.length&&withDemos.length){
+   const advMap=new Map();
+   for(const r of rosters){
+    for(const item of JSON.parse(r.roster||'[]')){
+     if(item?.application_id)advMap.set(String(item.application_id),{region:r.region,published_at:r.published_at});
+    }
+   }
+   for(const entry of withDemos){
+    const hit=advMap.get(String(entry.id));
+    if(hit&&entry.status!=='withdrawn'&&!entry.member_withdrawn){
+     entry.advanced_round1=true;
+     entry.advanced_region=hit.region;
+     entry.advanced_at=hit.published_at;
+    }
+   }
+  }
+ }catch{}
+ return json({ok:true,account:{id:a.id,role:a.role},applications:withDemos,next_audition_round:nextRound,member_withdrawal_enabled:deletion.managed,account_erase_allowed:!protectedAccount&&!(reentry&&await hasRegistrationHistory(env.DB,a.id)),organizer_reentry_enabled:reentry,testOnly:true});
 }
 async function notifyOrganizersNewEntry(env,entry){
  if(!verifiedResendSender(env)||!mailProviderReady(env))return;

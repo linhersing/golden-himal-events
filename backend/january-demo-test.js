@@ -4,7 +4,6 @@ import {frontlineSource} from './frontline-2027.js';
 import {sign,verifiedMemberEmail} from './member-mail.js';
 import {advancementMail} from './member-mail-copy.js';
 import {emailAddress,mailProviderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
-import {registrationWindow} from './registration-window.js';
 
 const limitFor = (env,region) => {
  const raw=env['STAGING_JANUARY_TEST_SEATS_'+region];
@@ -135,18 +134,19 @@ function rank(rows,panel){
  }
  return {ranked:[...bestByAccount.values()].sort(compare),incomplete};
 }
-async function notifyAdvancingContestants(env,db,region,selected,{resendNonce=null}={}){
+async function notifyAdvancingContestants(env,db,region,selected){
  if(!selected.length)return {sent:0,skipped:0};
  if(!verifiedResendSender(env)||!mailProviderReady(env))return {sent:0,skipped:selected.length,reason:'provider_not_ready'};
  let sent=0,skipped=0,lastReason='';
  for(const row of selected){
   try{
-   const contact=await db.prepare('SELECT contact_email FROM e2e_muse_audition_details WHERE application_id=?').bind(row.application_id).first();
-   const rawTo=String(contact?.contact_email||'').trim();
-   let to=emailAddress(rawTo)?rawTo:null;
+   let to=null;
+   const verified=await verifiedMemberEmail(env,row.application_id);
+   if(emailAddress(verified))to=verified;
    if(!to){
-    const fallback=await verifiedMemberEmail(env,row.application_id);
-    if(emailAddress(fallback))to=fallback;
+    const contact=await db.prepare('SELECT contact_email FROM e2e_muse_audition_details WHERE application_id=?').bind(row.application_id).first();
+    const rawTo=String(contact?.contact_email||'').trim();
+    if(emailAddress(rawTo))to=rawTo;
    }
    if(!to){skipped++;lastReason=lastReason||'no_email';continue;}
    let locale='en';
@@ -163,16 +163,14 @@ async function notifyAdvancingContestants(env,db,region,selected,{resendNonce=nu
      }
     }
    }catch{}
-   const idemKey=resendNonce
-    ?'ghv-advance-resend/'+region+'/'+row.application_id+'/'+resendNonce
-    :'ghv-advance/'+region+'/'+row.application_id;
    await sendTestEmail(env,{
     from:env.STAGING_FROM_EMAIL,to,replyTo:env.STAGING_APPLICATION_REPLY_TO,
     ...advancementMail({locale,stageName:row.stage_name,applicationId:row.application_id,region})
-   },idemKey);
+   },'ghv-advance/'+region+'/'+row.application_id);
    sent++;
   }catch{skipped++;lastReason='send_failed';}
  }
+ console.info(JSON.stringify({event:'advancement_mail_summary',region,sent,skipped,...(lastReason?{reason:lastReason}:{})}));
  return {sent,skipped,...(lastReason?{reason:lastReason}:{})};
 }
 export async function januaryRoster(request,env,organizer,context){
@@ -184,32 +182,17 @@ export async function januaryRoster(request,env,organizer,context){
  const body=post?await bodyJSON(request):null;
  const regions=post?[body?.region]:['A','B'];
  if(regions.some(region=>!['A','B'].includes(region)))return deny('invalid_region',422);
- const canReset=!registrationWindow(env).officialMode;
  const results=[];
  for(const region of regions){
   const seats=limitFor(env,region),panel=januaryDemoPanel(env);
   const stored=await db.prepare('SELECT roster,published_at,seat_limit FROM e2e_january_demo_test_rosters WHERE region=?').bind(region).first();
   if(stored){
+   if(post)return deny('january_roster_already_recorded',409);
    const selected=JSON.parse(stored.roster);
    // Never rewrite the historical roster; annotate withdrawn entries at read time.
    const withdrawn=await db.prepare(`SELECT p.id FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status='withdrawn'`).bind(stored.roster).all();
    const ids=new Set((withdrawn.results||[]).map(r=>r.id));
-   if(post){
-    if(body?.action==='resend'){
-     const singleId=typeof body.application_id==='string'?body.application_id.trim():'';
-     const targets=selected.filter(row=>!ids.has(row.application_id)&&(!singleId||row.application_id===singleId));
-     if(!targets.length)return deny('no_candidates',404);
-     const email_summary=await notifyAdvancingContestants(env,db,region,targets,{resendNonce:String(NOW())});
-     return json({ok:true,action:'resend',region,email_summary,testOnly:true},200);
-    }
-    if(body?.action==='reset'){
-     if(!canReset)return deny('official_roster_locked',409);
-     await db.prepare('DELETE FROM e2e_january_demo_test_rosters WHERE region=?').bind(region).run();
-     return json({ok:true,action:'reset',region,testOnly:true},200);
-    }
-    return deny('january_roster_already_recorded',409);
-   }
-   results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at,can_reset:canReset});continue;
+   results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at});continue;
   }
   const rows=(await db.prepare(scores).bind(region).all()).results||[];
   const {ranked,incomplete}=rank(rows,panel);
