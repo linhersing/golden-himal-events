@@ -3294,6 +3294,20 @@ async function renderJudge(){
    const bestCopy=l==='ne'?`⭐ यस सहभागीको उच्चतम अंक: ${bestScore} / 100`:l.startsWith('en')?`⭐ Contestant highest Demo score: ${bestScore} / 100`:`⭐ 此選手目前最高分作品：${bestScore} / 100 分（系統自動採計最高分）`;
    content.append(node('p',bestCopy,'judge-best-banner'));
   }
+  const fairnessText=sw('我與這位選手沒有親屬或利益關係，保證公正評分。');
+  function saveErrorMessage(err){
+   const code=String(err?.message||'');
+   if(code==='self_review_disallowed')return l==='ne'?'आफ्नै आवेदनमा अंक दिन मिल्दैन।':l.startsWith('en')?'You cannot score your own contestant application.':'無法替自己相同信箱的參賽報名評分。';
+   if(code==='video_already_scored_or_closed'||code==='already_scored_or_unavailable')return l==='ne'?'यो भिडियो पहिले नै मूल्याङ्कन भइसकेको छ।':l.startsWith('en')?'This video has already been scored or judging is closed.':'這支作品已完成評分或該賽區已封榜。';
+   if(code==='invalid_video_score'||code==='invalid_stage_scores'||code==='invalid_score_or_conflict_declaration')return l==='ne'?'कृपया मान्य अंक (0–60 र 0–40) भर्नुहोस्।':l.startsWith('en')?'Please enter valid integer scores within the allowed range.':'請確認分數在規定範圍內（技巧 0–60、情感 0–40）且已勾選確認。';
+   return l==='ne'?'अंक सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।':l.startsWith('en')?'Could not save score. Please try again.':'儲存失敗，請再按一次儲存按鈕。';
+  }
+  const unscoredCountForBatch=route.view!=='song'&&entry.per_video_scoring&&demo
+   ?works.filter((w,i)=>!(entry.demo_entries?.find((item,j)=>(item.position||j+1)===(w.position||i+1))?.my_score)).length
+   :0;
+  const useBatchSubmit=unscoredCountForBatch>1;
+  const batchItems=[];
+  let refreshBatchSummary=()=>{};
   function renderSingleWork(target,work,index){
    const position=work.position||index+1;
    const card=node('section',undefined,'judge-demo-card');
@@ -3326,7 +3340,7 @@ async function renderJudge(){
     target.append(card);return;
    }
    const draft=drafts.get(key);
-   const form=node('form',undefined,'form-grid judge-score-form');
+   const form=node(useBatchSubmit?'div':'form',undefined,'form-grid judge-score-form');
    if(single)form.dataset.demoPosition=String(position);
    form.setAttribute('aria-label',sw('評分')+' '+position);
    const inputs=[];
@@ -3346,9 +3360,24 @@ async function renderJudge(){
    };
    updateLiveTotal();
    form.append(liveTotal);
+   if(useBatchSubmit){
+    const captureBatch=()=>{
+     updateLiveTotal();
+     const values={};
+     for(const input of inputs)values[input.name]=input.value;
+     const current={values,checked:Boolean(drafts.get(entry.id+':batch')?.checked)};
+     drafts.set(key,current);
+     refreshBatchSummary();
+     return current;
+    };
+    inputs.forEach(input=>{input.oninput=captureBatch});
+    card.append(form);target.append(card);
+    batchItems.push({position,work,key,criteria,inputs,card,capture:captureBatch});
+    return;
+   }
    const declaration=node('label',undefined,'check'),check=node('input');
    check.type='checkbox';check.name='conflict';check.required=true;check.checked=draft?.checked===true;
-   declaration.append(check,node('span',sw('我確認此次評分沒有利益衝突。')));form.append(declaration);
+   declaration.append(check,node('span',fairnessText));form.append(declaration);
    const feedback=node('p',undefined,'judge-save-feedback');feedback.setAttribute('role','status');
    const save=node('button',sw('儲存評分'),'btn btn-primary judge-score-submit');save.type='submit';
    const actions=node('div',undefined,'staff-score-actions');
@@ -3367,13 +3396,6 @@ async function renderJudge(){
    if(requests.has(key))indicator('正在儲存…','pending');
    else indicator();
    form.oninput=capture;
-   function saveErrorMessage(err){
-    const code=String(err?.message||'');
-    if(code==='self_review_disallowed')return l==='ne'?'आफ्नै आवेदनमा अंक दिन मिल्दैन।':l.startsWith('en')?'You cannot score your own contestant application.':'無法替自己相同信箱的參賽報名評分。';
-    if(code==='video_already_scored_or_closed'||code==='already_scored_or_unavailable')return l==='ne'?'यो भिडियो पहिले नै मूल्याङ्कन भइसकेको छ।':l.startsWith('en')?'This video has already been scored or judging is closed.':'這支作品已完成評分或該賽區已封榜。';
-    if(code==='invalid_video_score'||code==='invalid_stage_scores'||code==='invalid_score_or_conflict_declaration')return l==='ne'?'कृपया मान्य अंक (0–60 र 0–40) भर्नुहोस्।':l.startsWith('en')?'Please enter valid integer scores within the allowed range.':'請確認分數在規定範圍內（技巧 0–60、情感 0–40）且已勾選確認。';
-    return l==='ne'?'अंक सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।':l.startsWith('en')?'Could not save score. Please click Save Score again.':'儲存失敗，請再按一次「儲存評分」。';
-   }
    form.onsubmit=async event=>{
     event.preventDefault();
     if(requests.has(key))return;
@@ -3407,6 +3429,108 @@ async function renderJudge(){
    if(idx>=0)renderSingleWork(content,works[idx],idx);
   }else{
    works.forEach((work,index)=>renderSingleWork(content,work,index));
+  }
+  if(useBatchSubmit&&batchItems.length){
+   const batchKey=entry.id+':batch';
+   const batchForm=node('form',undefined,'judge-batch-submit-card');
+   const titleText=l==='ne'?`सबै ${batchItems.length} भिडियोको अङ्क एकैपटक पठाउनुहोस्`:l.startsWith('en')?`Submit all ${batchItems.length} Demo scores at once`:`統一確認並送出全部評分（共 ${batchItems.length} 支作品）`;
+   batchForm.append(node('h3',titleText,'judge-batch-submit-title'));
+   const summary=node('p',undefined,'judge-batch-submit-summary');
+   batchForm.append(summary);
+   const declaration=node('label',undefined,'check'),check=node('input');
+   check.type='checkbox';check.name='conflict';check.required=true;check.checked=drafts.get(batchKey)?.checked===true;
+   check.onchange=()=>{drafts.set(batchKey,{checked:check.checked});};
+   declaration.append(check,node('span',fairnessText));
+   batchForm.append(declaration);
+   const feedback=node('p',undefined,'judge-save-feedback');feedback.setAttribute('role','status');
+   const defaultBtnLabel=l==='ne'?`सबै अङ्क एकैपटक सुरक्षित गर्नुहोस् (${batchItems.length} भिडियो)`:l.startsWith('en')?`Save all ${batchItems.length} scores at once`:`一次送出全部評分（共 ${batchItems.length} 支）`;
+   const saveAll=node('button',defaultBtnLabel,'btn btn-primary judge-score-submit');saveAll.type='submit';
+   batchForm.append(feedback,saveAll);
+   content.append(batchForm);
+   const itemValid=item=>item.criteria.every(([name,,max],idx)=>{
+    const raw=String(item.inputs[idx].value??'').trim();
+    if(raw==='')return false;
+    const n=Number(raw);
+    return Number.isInteger(n)&&n>=0&&n<=max;
+   });
+   refreshBatchSummary=()=>{
+    let filled=0,best=-1;
+    for(const item of batchItems){
+     if(itemValid(item)){
+      filled++;
+      const sum=item.inputs.reduce((t,inp)=>t+Number(inp.value),0);
+      if(sum>best)best=sum;
+     }
+    }
+    const allReady=filled===batchItems.length;
+    summary.classList.toggle('is-ready',allReady);
+    if(allReady){
+     summary.textContent=l==='ne'?`✅ सबै ${batchItems.length} भिडियोको अङ्क भरियो (उच्चतम: ${best} / 100)`:l.startsWith('en')?`✅ All ${batchItems.length} Demos scored (Highest: ${best} / 100)`:`✅ 全部 ${batchItems.length} 支作品皆已填寫完成（最高分：${best} / 100 分），勾選下方確認即可一次送出。`;
+    }else{
+     summary.textContent=l==='ne'?`अहिले ${filled} / ${batchItems.length} भिडियोको अङ्क भरिएको छ`:l.startsWith('en')?`Scored ${filled} / ${batchItems.length} Demos — fill all scores above, then submit once below.`:`已填寫 ${filled} / ${batchItems.length} 支作品的分數（全部填完後，勾選下方確認即可一次送出）`;
+    }
+   };
+   refreshBatchSummary();
+   const setBatchBusy=(busy,msg)=>{
+    batchItems.forEach(item=>item.inputs.forEach(inp=>{inp.disabled=busy}));
+    check.disabled=busy;
+    saveAll.disabled=busy;
+    saveAll.textContent=busy?(msg||sw('正在儲存…')):defaultBtnLabel;
+   };
+   batchForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(requests.has(batchKey))return;
+    if(navigator.onLine===false){feedback.textContent=sw('目前離線，分數尚未送出。');feedback.dataset.state='error';return;}
+    for(const item of batchItems){
+     for(let i=0;i<item.criteria.length;i++){
+      const [,label,max]=item.criteria[i],inp=item.inputs[i],raw=String(inp.value??'').trim(),n=Number(raw);
+      if(raw===''||!Number.isInteger(n)||n<0||n>max){
+       feedback.textContent=l==='ne'?`कृपया Demo ${item.position} को मान्य अङ्क (0–${max}) भर्नुहोस्।`:l.startsWith('en')?`Please enter a valid score for Demo ${item.position} (${sw(label)} 0–${max}).`:`請先填寫 Demo ${item.position} 的「${label}」（0–${max} 的整數），再一次送出。`;
+       feedback.dataset.state='error';
+       inp.scrollIntoView({behavior:'smooth',block:'center'});inp.focus();
+       return;
+      }
+     }
+    }
+    if(!check.checked){
+     feedback.textContent=l==='ne'?'कृपया तलको निष्पक्षता पुष्टि बक्समा टिक लगाउनुहोस्।':l.startsWith('en')?'Please check the fairness confirmation box before submitting.':'請先勾選上方的公正評分確認框，再送出。';
+     feedback.dataset.state='error';check.focus();return;
+    }
+    requests.add(batchKey);
+    feedback.textContent='';feedback.dataset.state='pending';
+    let savedAny=false;
+    try{
+     for(let idx=0;idx<batchItems.length;idx++){
+      const item=batchItems[idx];
+      const prog=l==='ne'?`सुरक्षित हुँदैछ ${idx+1} / ${batchItems.length}…`:l.startsWith('en')?`Saving ${idx+1} / ${batchItems.length}…`:`正在儲存第 ${idx+1} / ${batchItems.length} 支…`;
+      setBatchBusy(true,prog);
+      const payload={application_id:entry.id,position:item.position,no_conflict:true};
+      for(let i=0;i<item.criteria.length;i++)payload[item.criteria[i][0]]=Number(item.inputs[i].value);
+      await api('january-video-score',payload);
+      if(staffRoute!==navigation||!account||role!=='reviewer')return;
+      item.work.my_score={technique:payload.technique,interpretation:payload.interpretation};
+      drafts.delete(item.key);
+      savedAny=true;
+     }
+     drafts.delete(batchKey);requests.delete(batchKey);
+     paint();
+     if(navigation.state()?.id===entry.id)navigation.display({focus:false});
+     refreshJudgeAdvancement();
+     return;
+    }catch(err){
+     requests.delete(batchKey);
+     if(savedAny){
+      paint();
+      if(navigation.state()?.id===entry.id)navigation.display({focus:false});
+      refreshJudgeAdvancement();
+      status(saveErrorMessage(err),true);
+     }else if(batchForm.isConnected){
+      setBatchBusy(false);
+      feedback.textContent=saveErrorMessage(err);
+      feedback.dataset.state='error';
+     }
+    }
+   };
   }
   const bottomSeq=makeSeqNav();
   if(bottomSeq)content.append(bottomSeq);
