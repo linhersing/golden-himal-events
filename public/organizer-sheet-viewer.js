@@ -1,15 +1,18 @@
-// Organizer-only zero-download online spreadsheet viewer for contestant data (including private registration fields).
-// Fetches POST /api/e2e/organizer-export?format=json on demand (audit-logged, Cache-Control: no-store),
-// renders a frozen-header/frozen-name Excel-like grid in-screen, and clears all DOM/memory immediately on close or logout.
+// Staff online spreadsheet viewer:
+// - Organizer mode: full sheet including private registration fields (POST /api/e2e/organizer-export?format=json)
+// - Reviewer mode: no-PII judging sheet (POST /api/e2e/reviewer-export?format=json) with inline single-contestant scoring drawer
 (()=>{
  const COPY={
   zh:{
    limited:'完整總表暫時無法讀取。下方只列出目前名冊的前 500 筆以內，不含聯絡資料。按「重新讀取」重試完整總表。',
    roster:['選手名冊', '報名編號', '演出名稱', '賽區', '歌曲'],
-   denied:'沒有總表查閱權限，請以主辦帳號重新登入。',
+   denied:'沒有總表查閱權限，請重新登入。',
    openBtn:'線上瀏覽總表（含個資・免下載）',
+   judgeOpenBtn:'線上瀏覽總表＆快速評分（免下載）',
    title:'線上選手總表（含個資・免下載）',
+   judgeTitle:'線上評審總表（不含個資・點選單列即時評分）',
    privacyNote:'僅於螢幕即時瀏覽，不在電腦下載或留下任何個資檔案（完整總表查閱會留下稽核紀錄）',
+   judgePrivacyNote:'點選任一列的「▶ 評分」，上方即展開該位選手的小影片播放器與評分欄，評完一次儲存並自動更新總表。',
    close:'關閉總表 ✕',
    refresh:'重新讀取',
    downloadBackup:'下載 .xlsx 備份',
@@ -21,27 +24,35 @@
    presetPersonal:'聯絡與個資',
    presetSongs:'報名與影片',
    searchPlaceholder:'搜尋姓名、電話、Email、歌曲、城市或編號…',
+   judgeSearchPlaceholder:'搜尋演出名稱、歌曲、語言或編號…',
    allRegions:'全部賽區',
-   regionA:'A 區（奇旺主賽區）',
-   regionB:'B 區（其他地區）',
+   regionA:'A 區（布德沃爾 Butwal）',
+   regionB:'B 區（婆羅多布爾 Bharatpur）',
    regionOther:'未指定賽區',
    allStatuses:'全部狀態',
    count:(shown,total)=>`顯示 ${shown} / ${total} 筆`,
    empty:'目前沒有符合條件的資料。',
    watch:'▶ 觀看影片',
-   photo:'檢視照片 ↗'
+   photo:'檢視照片 ↗',
+   scoreCol:'評分',
+   scoreBtn:'▶ 評分',
+   scorePart:(done,total)=>`▶ 評分 (${done}/${total})`,
+   scoreDone:(best)=>best!=null?`✅ ${best} 分`:'✅ 已評分'
   },
   en:{
    limited:'Full sheet unavailable. Showing up to the first 500 roster entries without contacts. Refresh to retry the full sheet.',
    roster:['Roster', 'Entry ID', 'Performer', 'Region', 'Songs'],
-   denied:'Sign in with an authorized organizer account.',
+   denied:'Sign in with an authorized staff account.',
    openBtn:'View full sheet online (no download)',
+   judgeOpenBtn:'Online Judging Sheet & Quick Score',
    title:'Online Contestant Spreadsheet (Includes Personal Data · No Download)',
+   judgeTitle:'Online Judging Sheet (No Personal Data · Inline Scoring)',
    privacyNote:'Viewed securely on screen only — no file is saved to your computer (access is audit-logged).',
+   judgePrivacyNote:'Click "▶ Score" on any row to open that contestant’s compact video player & score drawer above the sheet.',
    close:'Close sheet ✕',
    refresh:'Refresh',
    downloadBackup:'Download .xlsx backup',
-   loading:'Loading full online sheet securely…',
+   loading:'Loading online sheet securely…',
    tooLarge:'The roster exceeds 2,000 entries and cannot be loaded at once.',
    error:'Unable to load the online sheet right now. Please try again.',
    updated:(ts)=>`Updated (Nepal): ${ts}`,
@@ -49,23 +60,31 @@
    presetPersonal:'Contacts & personal data',
    presetSongs:'Songs & videos',
    searchPlaceholder:'Search name, phone, email, song, city, or ID…',
+   judgeSearchPlaceholder:'Search performer, song, language, or ID…',
    allRegions:'All regions',
-   regionA:'Region A (Chitwan)',
-   regionB:'Region B (Other)',
+   regionA:'Area A (Butwal)',
+   regionB:'Area B (Bharatpur)',
    regionOther:'Unspecified',
    allStatuses:'All statuses',
    count:(shown,total)=>`Showing ${shown} / ${total} rows`,
    empty:'No matching rows.',
    watch:'▶ Watch video',
-   photo:'View photo ↗'
+   photo:'View photo ↗',
+   scoreCol:'Score',
+   scoreBtn:'▶ Score',
+   scorePart:(done,total)=>`▶ Score (${done}/${total})`,
+   scoreDone:(best)=>best!=null?`✅ ${best} pts`:'✅ Scored'
   },
   ne:{
    limited:'पूर्ण तालिका उपलब्ध छैन। सम्पर्क विवरण बिनाका पहिलो ५०० सम्मका दर्ता मात्र देखाइएका छन्। फेरि प्रयास गर्नुहोस्।',
    roster:['सूची', 'दर्ता नम्बर', 'नाम', 'क्षेत्र', 'गीत'],
-   denied:'आयोजक खाताबाट फेरि लगइन गर्नुहोस्।',
+   denied:'कृपया अधिकृत खाताबाट फेरि लगइन गर्नुहोस्।',
    openBtn:'अनलाइन पूर्ण तालिका हेर्नुहोस् (डाउनलोड बिना)',
+   judgeOpenBtn:'अनलाइन निर्णायक तालिका र द्रुत मूल्याङ्कन',
    title:'अनलाइन सहभागी तालिका (व्यक्तिगत विवरण सहित · डाउनलोड बिना)',
+   judgeTitle:'अनलाइन निर्णायक तालिका (प्रत्यक्ष अङ्क दिन मिल्ने)',
    privacyNote:'स्क्रिनमा मात्र सुरक्षित रूपमा देखाइन्छ; कम्प्युटरमा कुनै फाइल सुरक्षित हुँदैन।',
+   judgePrivacyNote:'कुनै पनि पङ्क्तिमा "▶ अङ्क दिनुहोस्" थिच्दा माथि सो सहभागीको भिडियो र अङ्क दिने बक्स खुल्छ।',
    close:'तालिका बन्द गर्नुहोस् ✕',
    refresh:'ताजा गर्नुहोस्',
    downloadBackup:'.xlsx डाउनलोड',
@@ -77,20 +96,27 @@
    presetPersonal:'सम्पर्क र व्यक्तिगत विवरण',
    presetSongs:'गीत र भिडियो',
    searchPlaceholder:'नाम, फोन, इमेल, गीत वा नम्बर खोज्नुहोस्…',
+   judgeSearchPlaceholder:'नाम, गीत, भाषा वा नम्बर खोज्नुहोस्…',
    allRegions:'सबै क्षेत्र',
-   regionA:'क्षेत्र A (चितवन)',
-   regionB:'क्षेत्र B (अन्य)',
+   regionA:'क्षेत्र A (बुटवल)',
+   regionB:'क्षेत्र B (भरतपुर)',
    regionOther:'अनिर्दिष्ट',
    allStatuses:'सबै अवस्था',
    count:(shown,total)=>`${shown} / ${total} देखाइएको छ`,
    empty:'मिल्दो विवरण छैन।',
    watch:'▶ भिडियो हेर्नुहोस्',
-   photo:'फोटो हेर्नुहोस् ↗'
+   photo:'फोटो हेर्नुहोस् ↗',
+   scoreCol:'अङ्क',
+   scoreBtn:'▶ अङ्क दिनुहोस्',
+   scorePart:(done,total)=>`▶ अङ्क (${done}/${total})`,
+   scoreDone:(best)=>best!=null?`✅ ${best}`:'✅ अङ्क दिइयो'
   }
  };
 
- let data=null,activeSheet='entries',preset='all',searchText='',regionVal='',statusVal='',loading=false,epoch=0;
- let isAllowed=()=>false,onExpire=null,onDownload=null,openerEl=null,escBound=false;
+ let mode='organizer',data=null,activeSheet='entries',preset='all',searchText='',regionVal='',statusVal='',loading=false,epoch=0;
+ let selectedEntryId=null,lastFilteredIds=[];
+ let isAllowed=()=>false,onExpire=null,onDownload=null,getEntries=null,getScoreMeta=null,renderDrawerFn=null;
+ let openerEl=null,escBound=false;
 
  function langKey(){
   const raw=String(window.GHVLocale?.lang||document.documentElement.lang||'zh').toLowerCase();
@@ -123,13 +149,59 @@
   return sheet.columns.map((_,i)=>i);
  }
  function applyButtonLabel(){
-  const btn=document.getElementById('organizer-sheet-preview-open');
-  if(btn)btn.textContent=copy().openBtn;
+  const orgBtn=document.getElementById('organizer-sheet-preview-open');
+  if(orgBtn)orgBtn.textContent=copy().openBtn;
+  const judgeBtn=document.getElementById('judge-sheet-preview-open');
+  if(judgeBtn)judgeBtn.textContent=copy().judgeOpenBtn;
+ }
+ function closeDrawer(){
+  selectedEntryId=null;
+  const modal=document.getElementById('organizer-sheet-modal');
+  if(modal)modal.classList.remove('has-score-drawer');
+  const drawer=document.getElementById('staff-sheet-score-drawer');
+  if(drawer){drawer.replaceChildren();drawer.hidden=true;}
+ }
+ function openDrawer(entryId){
+  const drawer=document.getElementById('staff-sheet-score-drawer');
+  const modal=document.getElementById('organizer-sheet-modal');
+  if(!drawer||mode!=='reviewer'||typeof renderDrawerFn!=='function'){closeDrawer();return;}
+  selectedEntryId=entryId;
+  if(modal)modal.classList.add('has-score-drawer');
+  drawer.hidden=false;
+  renderDrawerFn(drawer,entryId,{
+   onSaved:()=>{
+    render();
+    if(selectedEntryId===entryId)openDrawer(entryId);
+   },
+   onClose:()=>{closeDrawer();render();},
+   onNextUnscored:()=>{
+    const ordered=lastFilteredIds.length?lastFilteredIds:(getEntries?.()||[]).map(e=>e.id);
+    const startIdx=Math.max(0,ordered.indexOf(entryId));
+    const rotated=[...ordered.slice(startIdx+1),...ordered.slice(0,startIdx)];
+    const nextId=rotated.find(id=>{
+     const meta=getScoreMeta?.(id);
+     return meta&&!meta.done;
+    });
+    if(nextId){openDrawer(nextId);render();}
+    else{closeDrawer();render();}
+   },
+   hasNextUnscored:()=>{
+    const ordered=lastFilteredIds.length?lastFilteredIds:(getEntries?.()||[]).map(e=>e.id);
+    return ordered.some(id=>{
+     if(id===entryId)return false;
+     const meta=getScoreMeta?.(id);
+     return meta&&!meta.done;
+    });
+   }
+  });
+  drawer.scrollTop=0;
+  render();
  }
  function render(){
   const modal=document.getElementById('organizer-sheet-modal');
   if(!modal||modal.hidden)return;
   const t=copy();
+  const isRev=mode==='reviewer';
   const titleEl=document.getElementById('staff-sheet-title');
   const noteEl=document.getElementById('staff-sheet-privacy');
   const updatedEl=document.getElementById('staff-sheet-updated');
@@ -145,12 +217,12 @@
   const bodyEl=document.getElementById('staff-sheet-body');
   if(!bodyEl)return;
 
-  if(titleEl)titleEl.textContent=t.title;
-  if(noteEl)noteEl.textContent=data?.limited?t.limited+' ('+data.reason+')':'🔒 '+t.privacyNote;
+  if(titleEl)titleEl.textContent=isRev?t.judgeTitle:t.title;
+  if(noteEl)noteEl.textContent=data?.limited?t.limited+' ('+data.reason+')':(isRev?'🎯 '+t.judgePrivacyNote:'🔒 '+t.privacyNote);
   if(closeBtn)closeBtn.textContent=t.close;
   if(refreshBtn){refreshBtn.textContent=t.refresh;refreshBtn.disabled=loading;}
   if(dlBtn){dlBtn.textContent=t.downloadBackup;dlBtn.hidden=typeof onDownload!=='function';}
-  if(searchEl)searchEl.placeholder=t.searchPlaceholder;
+  if(searchEl)searchEl.placeholder=isRev?t.judgeSearchPlaceholder:t.searchPlaceholder;
   if(regionEl){
    regionEl.options[0].textContent=t.allRegions;
    regionEl.options[1].textContent=t.regionA;
@@ -173,7 +245,6 @@
   const sheet=data.sheets.find(s=>s.id===activeSheet)||data.sheets[0];
   activeSheet=sheet.id;
 
-  // Sheet tabs (Entries / Songs)
   if(tabsEl){
    tabsEl.replaceChildren(...data.sheets.map(s=>{
     const b=el('button',`${s.title} (${s.rows.length})`,'roster-chip'+(s.id===activeSheet?' is-active':''));
@@ -183,9 +254,8 @@
    }));
   }
 
-  // Column view presets (only on Entries sheet)
   if(presetsEl){
-   if(sheet.id==='entries'){
+   if(sheet.id==='entries'&&!isRev){
     presetsEl.hidden=false;
     const items=[['all',t.presetAll],['personal',t.presetPersonal],['songs',t.presetSongs]];
     presetsEl.replaceChildren(...items.map(([key,label])=>{
@@ -200,7 +270,6 @@
    }
   }
 
-  // Populate Status dropdown from current sheet rows
   if(statusEl){
    const seen=new Map();
    for(const r of sheet.rows){if(r.statusKey&&!seen.has(r.statusKey))seen.set(r.statusKey,r.statusLabel||r.statusKey);}
@@ -220,6 +289,15 @@
    return true;
   });
 
+  if(isRev){
+   const seenIds=new Set();
+   lastFilteredIds=[];
+   for(const r of filtered){
+    const rid=r.id||String(cellText(r.cells[0])||'');
+    if(rid&&!seenIds.has(rid)){seenIds.add(rid);lastFilteredIds.push(rid);}
+   }
+  }
+
   if(countEl)countEl.textContent=t.count(filtered.length,sheet.rows.length);
   if(!filtered.length){
    bodyEl.replaceChildren(el('p',t.empty,'staff-sheet-msg'));
@@ -232,6 +310,12 @@
   const numTh=el('th','#','sheet-col-num');
   numTh.scope='col';
   headRow.append(numTh);
+  const showScoreCol=isRev&&typeof renderDrawerFn==='function';
+  if(showScoreCol){
+   const actTh=el('th',t.scoreCol);
+   actTh.scope='col';
+   headRow.append(actTh);
+  }
   colIdx.forEach(idx=>{
    const col=sheet.columns[idx];
    const th=el('th',col.label,col.key==='stage_name'?'sheet-col-sticky':'');
@@ -243,8 +327,24 @@
   const tbody=document.createElement('tbody');
   filtered.forEach((row,rowIndex)=>{
    const tr=document.createElement('tr');
+   const rowId=row.id||String(cellText(row.cells[0])||'');
+   if(isRev&&selectedEntryId&&rowId===selectedEntryId)tr.classList.add('is-sheet-selected');
    const numTd=el('td',String(rowIndex+1),'sheet-col-num');
    tr.append(numTd);
+   if(showScoreCol){
+    const actTd=document.createElement('td');
+    const meta=getScoreMeta?.(rowId);
+    if(meta){
+     const label=meta.done?t.scoreDone(meta.best):(meta.doneCount>0?t.scorePart(meta.doneCount,meta.total):t.scoreBtn);
+     const btn=el('button',label,'sheet-score-action-btn'+(meta.done?' is-done':''));
+     btn.type='button';
+     btn.onclick=()=>openDrawer(rowId);
+     actTd.append(btn);
+    }else{
+     actTd.textContent='—';
+    }
+    tr.append(actTd);
+   }
    colIdx.forEach(idx=>{
     const col=sheet.columns[idx];
     const cell=row.cells[idx];
@@ -269,17 +369,15 @@
   bodyEl.replaceChildren(table);
  }
 
- // Only display fields already authorized on the organizer workbench.
- // Never use a stale snapshot or request private contact records separately.
  function basicRoster(applications,reason,t){
   const [title,...labels]=t.roster;
-  const columns=labels.map(label=>({label,group:'core'}));
+  const columns=labels.map((label,i)=>({key:i===1?'stage_name':'col'+i,label,group:'core'}));
   const rows=applications.map(r=>({
    id:r.id,regionKey:r.competition_region||'Unspecified',
    cells:[r.id,r.stage_name,r.competition_region||'—',
     r.demo_entries?.length?r.demo_entries.map(song=>song.song_title).join(' · '):r.song_title]
   }));
-  return {limited:true,reason,sheets:[{id:'roster',title,columns,rows}]};
+  return {limited:Boolean(reason),reason:reason||'',sheets:[{id:'entries',title,columns,rows}]};
  }
  let pending;
  async function fetchSheet(){
@@ -291,14 +389,16 @@
   const t=copy();
   const bodyEl=document.getElementById('staff-sheet-body');
   let reason='NETWORK';
+  const isRev=mode==='reviewer';
+  const exportUrl=isRev?'/api/e2e/reviewer-export?format=json&lang='+langKey():'/api/e2e/organizer-export?format=json&lang='+langKey();
+  const fallbackUrl=isRev?'/api/e2e/reviewer-queue?view=workbench':'/api/e2e/organizer-queue?view=workbench';
   try{
    for(let attempt=0;attempt<3&&current();attempt++){
     const limited=attempt===2;
     const controller=pending=new AbortController();
     const timer=setTimeout(()=>controller.abort(),attempt===0?12000:20000);
     try{
-     const res=await fetch(limited?'/api/e2e/organizer-queue?view=workbench':
-      '/api/e2e/organizer-export?format=json&lang='+langKey(),{
+     const res=await fetch(limited?fallbackUrl:exportUrl,{
       ...(limited?{headers:{'X-GHV-Scope':'staff'}}:{method:'POST',headers:{'Content-Type':'application/json','X-GHV-Scope':'staff'},body:'{}'}),
       credentials:'same-origin',cache:'no-store',signal:controller.signal
      });
@@ -314,9 +414,12 @@
      }else{
       const payload=await res.json();
       if(!current())return;
-      if(limited&&payload.ok&&payload.registration_management_enabled===true&&Array.isArray(payload.applications)){
-       data=basicRoster(payload.applications,reason,t);
-       return;
+      if(limited){
+       const list=isRev?(payload.queue||payload.entries):(payload.registration_management_enabled===true?payload.applications:null);
+       if(payload.ok&&Array.isArray(list)){
+        data=basicRoster(list,reason,t);
+        return;
+       }
       }
       if(!limited&&payload.ok===true&&Array.isArray(payload.sheets)&&payload.sheets.length&&
        payload.sheets.every(sheet=>Array.isArray(sheet.columns)&&Array.isArray(sheet.rows))){
@@ -330,6 +433,13 @@
     }finally{clearTimeout(timer)}
     if(attempt===0&&current())await new Promise(resolve=>setTimeout(resolve,500));
    }
+   if(isRev&&typeof getEntries==='function'&&current()){
+    const local=getEntries();
+    if(Array.isArray(local)&&local.length){
+     data=basicRoster(local,'',t);
+     return;
+    }
+   }
    if(current())bodyEl.replaceChildren(el('p',t.error+' ('+reason+')','staff-sheet-msg'));
   }finally{
    if(ticket===epoch){pending=null;loading=false;render()}
@@ -342,6 +452,7 @@
   if(!modal)return;
   openerEl=trigger||document.activeElement;
   activeSheet='entries';preset='all';searchText='';regionVal='';statusVal='';
+  closeDrawer();
   const searchEl=document.getElementById('staff-sheet-search');
   const regionEl=document.getElementById('staff-sheet-region');
   const statusEl=document.getElementById('staff-sheet-status');
@@ -367,6 +478,7 @@
   epoch++;
   pending?.abort();pending=null;
   data=null;loading=false;
+  closeDrawer();
   const modal=document.getElementById('organizer-sheet-modal');
   const bodyEl=document.getElementById('staff-sheet-body');
   if(bodyEl)bodyEl.replaceChildren();
@@ -377,10 +489,16 @@
  }
 
  window.GHVSheetViewer={
-  mount({allowed,expire,download}){
-   isAllowed=allowed;onExpire=expire;onDownload=download;
+  mount(opts){
+   mode=opts.mode==='reviewer'?'reviewer':'organizer';
+   isAllowed=opts.allowed||(()=>false);
+   onExpire=opts.expire||null;
+   onDownload=opts.download||null;
+   getEntries=opts.getEntries||null;
+   getScoreMeta=opts.getScoreMeta||null;
+   renderDrawerFn=opts.renderDrawer||null;
    applyButtonLabel();
-   const openBtn=document.getElementById('organizer-sheet-preview-open');
+   const openBtn=document.getElementById(mode==='reviewer'?'judge-sheet-preview-open':'organizer-sheet-preview-open');
    if(openBtn)openBtn.onclick=()=>open(openBtn);
    const closeBtn=document.getElementById('staff-sheet-close');
    if(closeBtn)closeBtn.onclick=()=>close();
@@ -396,7 +514,7 @@
    if(statusEl)statusEl.onchange=()=>{statusVal=statusEl.value;render()};
   },
   clear(){
-   isAllowed=()=>false;onExpire=null;onDownload=null;
+   isAllowed=()=>false;onExpire=null;onDownload=null;getEntries=null;getScoreMeta=null;renderDrawerFn=null;
    close({restoreFocus:false});
   },
   relocalize(){

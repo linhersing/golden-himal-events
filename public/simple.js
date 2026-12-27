@@ -3637,6 +3637,219 @@ async function renderJudge(){
    ));
   }
  }
+ const judgeActor=account.id;
+ function judgeEntryScoreMeta(entryId){
+  const entry=queue.find(e=>e.id===entryId);
+  if(!entry)return null;
+  const works=songs(entry),phase=entry.phase||'demo',demo=phase==='demo';
+  if(entry.per_video_scoring&&demo){
+   const totals=works.map(w=>w.my_score?(Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0)):null).filter(v=>v!==null);
+   return {done:totals.length>=works.length&&works.length>0,doneCount:totals.length,total:works.length,best:totals.length?Math.max(...totals):null};
+  }
+  const done=scoredByJudge(entry);
+  const sum=done?(demo?(Number(entry.demo_technique||0)+Number(entry.demo_interpretation||0)):(Number(entry.live_technique||0)+Number(entry.live_interpretation||0)+Number(entry.stage_presence||0)+Number(entry.appearance||0))):null;
+  return {done,doneCount:done?1:0,total:1,best:sum};
+ }
+ function renderSheetScoreDrawer(drawer,entryId,{onSaved,onClose,onNextUnscored,hasNextUnscored}){
+  const l=window.GHVLocale?.lang||'zh';
+  const entry=queue.find(e=>e.id===entryId);
+  drawer.replaceChildren();
+  if(!entry){onClose();return;}
+  const phase=entry.phase||'demo',demo=phase==='demo',works=songs(entry);
+  const single=Boolean(entry.per_video_scoring&&demo);
+  const criteria=demo?[['technique','歌唱技巧與音準',60],['interpretation','情感表達與歌曲詮釋',40]]:
+   [['technique','歌唱技巧與音準',40],['interpretation','情感表達與歌曲詮釋',30],['stage_presence','舞台表現與台風',20],['appearance','儀態與整體呈現',10]];
+  const fairnessText=sw('我與這位選手沒有親屬或利益關係，保證公正評分。');
+
+  const head=node('div',undefined,'sheet-drawer-head');
+  const titleWrap=node('div');
+  titleWrap.append(
+   node('h3',`${entry.stage_name||sw('選手')} · ${staffGroup(entry)}（${works.length} ${l==='ne'?'भिडियो':l.startsWith('en')?'Demo(s)':'支作品'}）`),
+   node('span',`${staffShortId(entry)} · ${progress(entry)}`,'minor')
+  );
+  const headActs=node('div',undefined,'sheet-drawer-head-actions');
+  if(hasNextUnscored?.()){
+   const nextBtn=node('button',l==='ne'?'अर्को बाँकी सहभागी →':l.startsWith('en')?'Next unscored →':'下一位待評分 →','btn btn-soft');
+   nextBtn.type='button';nextBtn.onclick=onNextUnscored;
+   headActs.append(nextBtn);
+  }
+  const closeBtn=node('button',l==='ne'?'बन्द ✕':l.startsWith('en')?'Collapse ✕':'收合 ✕','btn btn-soft');
+  closeBtn.type='button';closeBtn.onclick=onClose;
+  headActs.append(closeBtn);
+  head.append(titleWrap,headActs);
+  drawer.append(head);
+
+  const grid=node('div',undefined,'sheet-drawer-grid');
+  const pendingItems=[];
+  let updateDrawerSummary=()=>{};
+  works.forEach((work,index)=>{
+   const position=work.position||index+1;
+   const key=keyOf(entry,position);
+   const prior=single
+    ?(entry.demo_entries?.find((item,i)=>(item.position||i+1)===position)?.my_score||null)
+    :((entry[(demo?'demo_':'live_')+'technique']!=null)?{technique:entry[(demo?'demo_':'live_')+'technique'],interpretation:entry[(demo?'demo_':'live_')+'interpretation'],stage_presence:entry.stage_presence,appearance:entry.appearance}:null);
+   const wCard=node('section',undefined,'sheet-drawer-work');
+   const wHead=node('div',undefined,'sheet-drawer-work-head');
+   wHead.append(
+    node('span',`Demo ${position}/${works.length} · ${work.song_title||sw('現場評分')}`),
+    node('span',prior?(`✅ ${criteria.reduce((t,[n])=>t+Number(prior[n]||0),0)} / 100`):sw('待評分'),prior?'pill is-done':'pill')
+   );
+   wCard.append(wHead);
+   staffSong(wCard,work,index+1,works.length);
+   if(prior){
+    const sum=criteria.reduce((t,[n])=>t+Number(prior[n]||0),0);
+    const detail=criteria.map(([n,lbl])=>`${sw(lbl)} ${prior[n]}`).join(' ＋ ');
+    wCard.append(node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}（${detail}）`,'judge-saved-confirmation'));
+    grid.append(wCard);return;
+   }
+   const draft=drafts.get(key);
+   const inputsWrap=node('div',undefined,'sheet-drawer-inputs');
+   const inputs=[];
+   for(const [name,label,max] of criteria){
+    const field=node('label',undefined,'field'),inp=node('input');
+    inp.name=name;inp.type='number';inp.inputMode='numeric';inp.min='0';inp.max=String(max);inp.step='1';inp.required=true;
+    inp.placeholder='0–'+max;inp.value=draft?.values?.[name]??'';
+    inputs.push(inp);
+    field.append(node('span',sw(label)+'（0–'+max+'）'),inp);
+    inputsWrap.append(field);
+   }
+   const live=node('p',undefined,'sheet-drawer-work-total');
+   const syncOne=()=>{
+    const hasAny=inputs.some(i=>i.value!=='');
+    const sum=inputs.reduce((t,i)=>t+(Number.isFinite(Number(i.value))?Number(i.value):0),0);
+    live.textContent=l==='ne'?`कुल अङ्क: ${hasAny?sum:'—'} / 100`:l.startsWith('en')?`Total: ${hasAny?sum:'—'} / 100`:`本支總分：${hasAny?sum:'—'} / 100 分`;
+    const values={};inputs.forEach(i=>{values[i.name]=i.value});
+    drafts.set(key,{values,checked:Boolean(drafts.get(entry.id+':batch')?.checked)});
+    updateDrawerSummary();
+   };
+   inputs.forEach(inp=>{inp.oninput=syncOne});
+   syncOne();
+   wCard.append(inputsWrap,live);
+   grid.append(wCard);
+   pendingItems.push({position,work,key,inputs});
+  });
+  drawer.append(grid);
+
+  if(!pendingItems.length){
+   const meta=judgeEntryScoreMeta(entry.id);
+   const doneBar=node('div',undefined,'sheet-drawer-submit-bar');
+   doneBar.append(node('p',
+    l==='ne'?`✅ सबै अङ्क सुरक्षित भइसकेको छ (उच्चतम: ${meta?.best??'—'} / 100)`:l.startsWith('en')?`✅ All scores saved for this contestant (Highest: ${meta?.best??'—'} / 100)`:`✅ 這位選手全部作品皆已完成評分（最高分：${meta?.best??'—'} / 100 分）。`,
+    'judge-batch-submit-summary is-ready'
+   ));
+   if(hasNextUnscored?.()){
+    const nextBtn=node('button',l==='ne'?'अर्को बाँकी सहभागीमा जानुहोस् →':l.startsWith('en')?'Continue to next unscored contestant →':'繼續評下一位待評分選手 →','btn btn-primary');
+    nextBtn.type='button';nextBtn.onclick=onNextUnscored;
+    doneBar.append(nextBtn);
+   }
+   drawer.append(doneBar);
+   return;
+  }
+
+  const batchKey=entry.id+':batch';
+  const bar=node('form',undefined,'sheet-drawer-submit-bar');
+  const summaryEl=node('p',undefined,'judge-batch-submit-summary');
+  bar.append(summaryEl);
+  const decl=node('label',undefined,'check'),chk=node('input');
+  chk.type='checkbox';chk.name='conflict';chk.required=true;chk.checked=drafts.get(batchKey)?.checked===true;
+  chk.onchange=()=>{drafts.set(batchKey,{checked:chk.checked})};
+  decl.append(chk,node('span',fairnessText));
+  bar.append(decl);
+  const fb=node('p',undefined,'judge-save-feedback');fb.setAttribute('role','status');
+  const actions=node('div',undefined,'sheet-drawer-submit-actions');
+  const defaultLbl=pendingItems.length>1
+   ?(l==='ne'?`सबै अङ्क एकैपटक सुरक्षित गर्नुहोस् (${pendingItems.length} भिडियो)`:l.startsWith('en')?`Save all ${pendingItems.length} scores at once`:`一次送出全部評分（共 ${pendingItems.length} 支）`)
+   :sw('儲存評分');
+  const saveBtn=node('button',defaultLbl,'btn btn-primary');saveBtn.type='submit';
+  actions.append(saveBtn);
+  bar.append(fb,actions);
+  drawer.append(bar);
+
+  updateDrawerSummary=()=>{
+   let filled=0,best=-1;
+   for(const item of pendingItems){
+    const ok=criteria.every(([, ,max],idx)=>{
+     const raw=String(item.inputs[idx].value??'').trim();
+     if(raw==='')return false;
+     const n=Number(raw);
+     return Number.isInteger(n)&&n>=0&&n<=max;
+    });
+    if(ok){
+     filled++;
+     const sum=item.inputs.reduce((t,i)=>t+Number(i.value),0);
+     if(sum>best)best=sum;
+    }
+   }
+   const allReady=filled===pendingItems.length;
+   summaryEl.classList.toggle('is-ready',allReady);
+   summaryEl.textContent=allReady
+    ?(l==='ne'?`✅ सबै ${pendingItems.length} भिडियो भरियो (उच्चतम: ${best} / 100)`:l.startsWith('en')?`✅ All ${pendingItems.length} Demo(s) scored (Highest: ${best} / 100)`:`✅ 全部 ${pendingItems.length} 支作品皆已填寫（最高分：${best} / 100 分），勾選確認即可一次送出。`)
+    :(l==='ne'?`भरिएको: ${filled} / ${pendingItems.length}`:l.startsWith('en')?`Filled ${filled} / ${pendingItems.length} Demo(s) above`:`已填寫 ${filled} / ${pendingItems.length} 支作品的分數`);
+  };
+  updateDrawerSummary();
+
+  bar.onsubmit=async event=>{
+   event.preventDefault();
+   if(requests.has(batchKey))return;
+   if(navigator.onLine===false){fb.textContent=sw('目前離線，分數尚未送出。');fb.dataset.state='error';return;}
+   for(const item of pendingItems){
+    for(let i=0;i<criteria.length;i++){
+     const [,label,max]=criteria[i],inp=item.inputs[i],raw=String(inp.value??'').trim(),n=Number(raw);
+     if(raw===''||!Number.isInteger(n)||n<0||n>max){
+      fb.textContent=l==='ne'?`कृपया Demo ${item.position} को मान्य अङ्क (0–${max}) भर्नुहोस्।`:l.startsWith('en')?`Please enter a valid score for Demo ${item.position} (${sw(label)} 0–${max}).`:`請先填寫 Demo ${item.position} 的「${label}」（0–${max} 的整數）。`;
+      fb.dataset.state='error';inp.scrollIntoView({behavior:'smooth',block:'center'});inp.focus();return;
+     }
+    }
+   }
+   if(!chk.checked){
+    fb.textContent=l==='ne'?'कृपया निष्पक्षता पुष्टि बक्समा टिक लगाउनुहोस्।':l.startsWith('en')?'Please check the fairness confirmation box.':'請先勾選上方的公正評分確認框。';
+    fb.dataset.state='error';chk.focus();return;
+   }
+   requests.add(batchKey);
+   pendingItems.forEach(it=>it.inputs.forEach(inp=>{inp.disabled=true}));
+   chk.disabled=true;saveBtn.disabled=true;fb.textContent='';fb.dataset.state='pending';
+   let savedAny=false;
+   try{
+    for(let idx=0;idx<pendingItems.length;idx++){
+     const item=pendingItems[idx];
+     saveBtn.textContent=pendingItems.length>1
+      ?(l==='ne'?`सुरक्षित हुँदैछ ${idx+1}/${pendingItems.length}…`:l.startsWith('en')?`Saving ${idx+1}/${pendingItems.length}…`:`正在儲存第 ${idx+1} / ${pendingItems.length} 支…`)
+      :sw('正在儲存…');
+     const payload={application_id:entry.id,no_conflict:true,...(single?{position:item.position}:{phase})};
+     for(let i=0;i<criteria.length;i++)payload[criteria[i][0]]=Number(item.inputs[i].value);
+     await api(single?'january-video-score':'score',payload);
+     if(staffRoute!==navigation||!account||role!=='reviewer')return;
+     if(single){item.work.my_score={technique:payload.technique,interpretation:payload.interpretation};}
+     else if(demo){entry.demo_technique=payload.technique;entry.demo_interpretation=payload.interpretation;}
+     else{entry.live_technique=payload.technique;entry.live_interpretation=payload.interpretation;entry.stage_presence=payload.stage_presence;entry.appearance=payload.appearance;}
+     drafts.delete(item.key);
+     savedAny=true;
+    }
+    drafts.delete(batchKey);requests.delete(batchKey);
+    paint();refreshJudgeAdvancement();
+    onSaved();
+   }catch(err){
+    requests.delete(batchKey);
+    const code=String(err?.message||'');
+    const msg=code==='self_review_disallowed'?'無法替自己相同信箱的參賽報名評分。':code==='video_already_scored_or_closed'||code==='already_scored_or_unavailable'?'這支作品已完成評分或該賽區已封榜。':'儲存失敗，請再試一次。';
+    if(savedAny){paint();refreshJudgeAdvancement();onSaved();status(msg,true);}
+    else{
+     pendingItems.forEach(it=>it.inputs.forEach(inp=>{inp.disabled=false}));
+     chk.disabled=false;saveBtn.disabled=false;saveBtn.textContent=defaultLbl;
+     fb.textContent=msg;fb.dataset.state='error';
+    }
+   }
+  };
+ }
+ window.GHVSheetViewer?.mount({
+  mode:'reviewer',
+  allowed:()=>role==='reviewer'&&account?.id===judgeActor,
+  expire:expireStaffSession,
+  download:(btn)=>downloadStaffExcel('reviewer',btn),
+  getEntries:()=>queue,
+  getScoreMeta:judgeEntryScoreMeta,
+  renderDrawer:renderSheetScoreDrawer
+ });
  search.oninput=()=>{pageNo=1;paint()};filter.onchange=search.oninput;
  paint();refreshJudgeAdvancement();
  window.staffRelocalize=()=>{paint();navigation.display({focus:false});refreshJudgeAdvancement()};

@@ -2730,6 +2730,145 @@ body[data-page="back"] .staff-sheet-table tbody tr:nth-child(even) td{background
 body[data-page="back"] .staff-sheet-table tbody tr:nth-child(even) td.sheet-col-num{background:#f3ecde}
 body[data-page="back"] .staff-sheet-table tbody tr:nth-child(even) td.sheet-col-sticky{background:#f9f3e7}
 body[data-page="back"] .staff-sheet-table tbody tr:hover td{background:#f4ead6}
+body[data-page="back"] .staff-sheet-table tbody tr.is-sheet-selected td{background:#fef3d6!important}
+body[data-page="back"] .sheet-score-action-btn{
+ padding:5px 11px;
+ font-size:.82rem;
+ font-weight:800;
+ border-radius:999px;
+ border:1.5px solid #9e6b16;
+ background:linear-gradient(135deg,#c99432,#9e6b16);
+ color:#fff;
+ cursor:pointer;
+ white-space:nowrap;
+}
+body[data-page="back"] .sheet-score-action-btn:hover{filter:brightness(1.06)}
+body[data-page="back"] .sheet-score-action-btn.is-done{
+ background:#eef8f1;
+ border-color:#2b7a4b;
+ color:#14522d;
+}
+body[data-page="back"] .staff-sheet-modal.has-score-drawer .staff-sheet-toolbar{display:none!important}
+body[data-page="back"] .staff-sheet-modal.has-score-drawer .staff-sheet-head{padding:8px 12px}
+body[data-page="back"] .staff-sheet-modal.has-score-drawer .staff-sheet-head p{display:none}
+body[data-page="back"] .staff-sheet-score-drawer{
+ flex:0 0 auto;
+ max-height:66vh;
+ overflow:auto;
+ -webkit-overflow-scrolling:touch;
+ background:linear-gradient(180deg,#fffcf5 0%,#faf2e2 100%);
+ border-bottom:2px solid #c99432;
+ box-shadow:0 6px 20px rgba(68,46,24,.14);
+ padding:12px 14px 14px;
+}
+body[data-page="back"] .staff-sheet-score-drawer[hidden]{display:none!important}
+body[data-page="back"] .sheet-drawer-head{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin-bottom:10px;
+ padding-bottom:8px;
+ border-bottom:1px solid #e5d4b4;
+}
+body[data-page="back"] .sheet-drawer-head h3{
+ margin:0;
+ font-size:1.05rem;
+ color:#3c2212;
+}
+body[data-page="back"] .sheet-drawer-head-actions{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+}
+body[data-page="back"] .sheet-drawer-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(265px,1fr));
+ gap:10px;
+}
+body[data-page="back"] .sheet-drawer-work{
+ background:#fff;
+ border:1px solid #e2d1b2;
+ border-radius:12px;
+ padding:10px 12px;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+}
+body[data-page="back"] .sheet-drawer-work-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ font-size:.9rem;
+ font-weight:800;
+ color:#4d2d1d;
+}
+body[data-page="back"] .sheet-drawer-work .staff-meta-grid,
+body[data-page="back"] .sheet-drawer-work .staff-video-note,
+body[data-page="back"] .sheet-drawer-work .staff-song-heading{display:none!important}
+body[data-page="back"] .sheet-drawer-work .staff-video-card,
+body[data-page="back"] .sheet-drawer-work .compact-video-player,
+body[data-page="back"] .sheet-drawer-work .stream-video-wrap,
+body[data-page="back"] .sheet-drawer-work iframe,
+body[data-page="back"] .sheet-drawer-work video{
+ max-width:220px!important;
+ max-height:135px!important;
+}
+body[data-page="back"] .sheet-drawer-inputs{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;
+}
+body[data-page="back"] .sheet-drawer-inputs .field span{font-size:.8rem}
+body[data-page="back"] .sheet-drawer-inputs input[type=number]{
+ min-height:40px;
+ padding:6px 8px;
+ font-size:.95rem;
+}
+body[data-page="back"] .sheet-drawer-work-total{
+ margin:0;
+ font-size:.86rem;
+ font-weight:800;
+ color:#6c4208;
+}
+body[data-page="back"] .sheet-drawer-submit-bar{
+ margin-top:12px;
+ padding:12px 14px;
+ border-radius:12px;
+ background:#fff;
+ border:1.5px solid #c99432;
+ display:flex;
+ flex-direction:column;
+ gap:10px;
+}
+body[data-page="back"] .sheet-drawer-submit-bar .check{
+ display:flex;
+ align-items:flex-start;
+ gap:9px;
+ font-size:.92rem;
+ font-weight:700;
+ color:#2b1810;
+ cursor:pointer;
+}
+body[data-page="back"] .sheet-drawer-submit-bar input[type=checkbox]{
+ width:20px;
+ height:20px;
+ flex:0 0 20px;
+ margin-top:1px;
+ accent-color:#9e6b16;
+}
+body[data-page="back"] .sheet-drawer-submit-actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ align-items:center;
+}
+body[data-page="back"] .sheet-drawer-submit-actions .btn{
+ flex:1 1 180px;
+}
 body[data-page="back"] .staff-sheet-link{min-height:30px;padding:3px 9px;font-size:.8rem;white-space:nowrap}
 @media(max-width:760px){
  body[data-page="back"] .staff-sheet-modal{padding:0}
