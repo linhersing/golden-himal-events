@@ -312,6 +312,23 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 #entry-confirmation strong {overflow-wrap:anywhere;max-width:100%;user-select:all}
 #entry-confirmation button {margin-top:10px;min-height:48px}
 
+/* Official Wedding Slogan Hero above Prize Card on /member#register */
+.member-slogan-hero{
+ margin:8px 0 12px;
+ border-radius:18px;
+ overflow:hidden;
+ background:#fdf9f2;
+ border:1px solid rgba(214,178,108,.62);
+ box-shadow:0 12px 28px -12px rgba(72,36,16,.24);
+ line-height:0;
+}
+.member-slogan-hero img{
+ display:block;
+ width:100%;
+ height:auto;
+ object-fit:cover;
+}
+
 /* Official QR-landing Prize Hero Card on /member#register (CSP-safe & locale-aware) */
 .member-prize-hero{
  margin:8px 0 0;
@@ -648,6 +665,7 @@ body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:no
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell > .section-eyebrow,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) main.page-shell > .page-heading,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #member-auth-intro,
+body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-slogan-hero,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-prize-hero,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) #register,
 body[data-page="member"]:has(#member-panel:not([hidden]) #application-details:not([hidden])) .member-rules-prep,
@@ -681,7 +699,7 @@ body[data-page="member"] .audition-guidance,
 body[data-page="member"] .entry-video-privacy{
  display:none!important;
 }
-body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-prize-hero,#ghv-entry-window,#register){
+body[data-page="member"]:has(#member-panel:not([hidden])) :is(.member-slogan-hero,.member-prize-hero,#ghv-entry-window,#register){
  display:none!important;
 }
 body[data-page="member"] main.page-shell > .section-eyebrow{
@@ -937,6 +955,7 @@ body[data-page="member"] #contact .ghv-contact-action{
  font-size:.78rem;
 }
 @media(max-width:640px){
+ body[data-page="member"] main.page-shell > .member-slogan-hero,
  body[data-page="member"] main.page-shell > .member-prize-hero,
  body[data-page="member"] main.page-shell > #ghv-entry-window,
  body[data-page="member"] main.page-shell > #register.member-entry-caption,
