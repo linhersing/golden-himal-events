@@ -3390,8 +3390,7 @@ async function renderJudge(){
    body.append(id,node('span',[entry.round_code,staffGroup(entry)].filter(Boolean).join(' · '),'roster-mini'));
    if(Array.isArray(entry.scored_by)&&entry.scored_by.length){
     const names=entry.scored_by.map(j=>j.is_me?(lang==='ne'?`${j.label} (म)`:lang.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join('、');
-    const panelSuffix=entry.panel_size?` (${entry.scored_by.length}/${entry.panel_size})`:'';
-    const byText=lang==='ne'?`निर्णायक${panelSuffix}：${names}`:lang.startsWith('en')?`Scored by${panelSuffix}: ${names}`:`已評評審${panelSuffix}：${names}`;
+    const byText=lang==='ne'?`निर्णायक：${names}`:lang.startsWith('en')?`Judged by: ${names}`:`評審：${names}`;
     body.append(node('span',byText,'judge-scored-by'));
    }
    if(items.some(work=>drafts.has(keyOf(entry,work.position))))body.append(node('span',sw('有尚未儲存的分數'),'minor'));
@@ -3457,8 +3456,7 @@ async function renderJudge(){
   content.append(heading,node('p',[staffShortId(entry),entry.round_code,staffGroup(entry),sw(demo?'線上海選':phase==='qualifier'?'現場初賽':'決賽'),progress(entry)].join(' · '),'minor judge-demo-progress'));
   if(Array.isArray(entry.scored_by)&&entry.scored_by.length){
    const names=entry.scored_by.map(j=>j.is_me?(l==='ne'?`${j.label} (म)`:l.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join('、');
-   const panelSuffix=entry.panel_size?` (${entry.scored_by.length}/${entry.panel_size})`:'';
-   const byText=l==='ne'?`निर्णायक${panelSuffix}：${names}`:l.startsWith('en')?`Scored by${panelSuffix}: ${names}`:`已評評審${panelSuffix}：${names}`;
+   const byText=l==='ne'?`निर्णायक：${names}`:l.startsWith('en')?`Judged by: ${names}`:`評審：${names}`;
    content.append(node('p',byText,'judge-scored-by judge-scored-by-detail'));
   }
   const scoredTotals=works.map(w=>w.my_score?(Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0)):null).filter(v=>v!==null);
