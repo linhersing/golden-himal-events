@@ -2955,6 +2955,36 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  font-size:1.05rem;
  font-weight:800;
 }
+.advancement-row-actions{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+ justify-content:flex-end;
+}
+.advancement-resend-one{
+ padding:5px 10px;
+ font-size:.82rem;
+ font-weight:700;
+ border-radius:999px;
+ border:1px solid #d4a24c;
+ background:#fffaf0;
+ color:#6c4208;
+ cursor:pointer;
+}
+.advancement-resend-one:hover{background:#fdf0d5}
+.advancement-resend-one:disabled{opacity:.6;cursor:wait}
+.advancement-footer-actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:12px;
+ padding-top:12px;
+ border-top:1px solid #eadcc4;
+}
+.advancement-footer-actions .btn{
+ flex:1 1 180px;
+}
 .judge-roster-card{
  display:flex;
  flex-direction:column;

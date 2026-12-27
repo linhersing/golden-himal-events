@@ -1943,7 +1943,36 @@ async function renderJanuaryRoster(){
      region.published_at?t('已晉級初賽','Advanced','उत्तीर्ण'):`${row.average} ${t('分','pts','अङ्क')}`,
      'advancement-badge is-pass'
     );
-    item.append(info,badge);
+    if(region.published_at&&!row.withdrawn){
+     const rowActs=node('div',undefined,'advancement-row-actions');
+     const resendOne=node('button',t('📨 重寄通知信','📨 Resend email','📨 इमेल पुनः पठाउनुहोस्'),'advancement-resend-one');
+     resendOne.type='button';
+     resendOne.onclick=()=>{
+      const msg=t(
+       `確定立即重寄「區域初賽錄取通知信」給 ${row.stage_name||'這位選手'}？`,
+       `Resend the Regional Round 1 advancement email to ${row.stage_name||'this contestant'} now?`,
+       `${row.stage_name||'यो सहभागी'} लाई क्षेत्रीय पहिलो चरणको इमेल फेरि पठाउने हो?`
+      );
+      if(!confirm(msg))return;
+      run(async()=>{
+       resendOne.disabled=true;
+       try{
+        const res=await api('january-test-roster',{region:region.region,action:'resend',application_id:row.application_id});
+        const sent=res?.email_summary?.sent||0;
+        const reason=res?.email_summary?.reason||'';
+        if(sent>0){
+         status(t(`✅ 已重寄錄取通知信給「${row.stage_name||'選手'}」（請至收件匣或垃圾郵件查看）。`,`✅ Advancement email resent to ${row.stage_name||'contestant'}.`,`✅ ${row.stage_name||'सहभागी'} लाई इमेल पुनः पठाइयो।`));
+        }else{
+         status(t(`⚠️ 未能寄出給「${row.stage_name||'選手'}」${reason?'（原因：'+reason+'）':''}，請確認該選手報名信箱或寄信設定。`,`⚠️ Could not send email to ${row.stage_name||'contestant'}${reason?' ('+reason+')':''}.`,`⚠️ इमेल पठाउन सकिएन${reason?' ('+reason+')':''}।`),true);
+        }
+       }finally{resendOne.disabled=false;}
+      });
+     };
+     rowActs.append(badge,resendOne);
+     item.append(info,rowActs);
+    }else{
+     item.append(info,badge);
+    }
     list.append(item);
    });
    card.append(list);
@@ -1953,6 +1982,55 @@ async function renderJanuaryRoster(){
 
   if(!region.published_at&&region.incomplete?.length){
    card.append(node('p',t(`尚有 ${region.incomplete.length} 位選手未評分。`,`${region.incomplete.length} contestant(s) not scored yet.`,`${region.incomplete.length} जनाको मूल्याङ्कन बाँकी छ।`),'minor'));
+  }
+
+  if(region.published_at&&rows.length){
+   const activeCount=rows.filter(r=>!r.withdrawn).length;
+   const foot=node('div',undefined,'advancement-footer-actions');
+   if(activeCount>0){
+    const resendAll=node('button',t(`📨 全部補寄通知信（共 ${activeCount} 位）`,`📨 Resend All (${activeCount})`,`📨 सबैलाई इमेल पुनः पठाउनुहोस् (${activeCount})`),'btn btn-soft');
+    resendAll.type='button';
+    resendAll.onclick=()=>{
+     const msg=t(
+      `確定補寄「區域初賽錄取通知信」給 ${region.region} 區全部 ${activeCount} 位晉級選手？`,
+      `Resend the advancement email to all ${activeCount} advancing contestant(s) in Area ${region.region}?`,
+      `क्षेत्र ${region.region} का सबै ${activeCount} उत्तीर्ण सहभागीलाई इमेल पुनः पठाउने हो?`
+     );
+     if(!confirm(msg))return;
+     run(async()=>{
+      resendAll.disabled=true;
+      try{
+       const res=await api('january-test-roster',{region:region.region,action:'resend'});
+       const sent=res?.email_summary?.sent||0,skipped=res?.email_summary?.skipped||0,reason=res?.email_summary?.reason||'';
+       status(t(
+        `✅ ${region.region} 區補寄完成：成功 ${sent} 封${skipped?`，略過 ${skipped} 封${reason?'（'+reason+'）':''}`:''}。`,
+        `✅ Area ${region.region} resend complete: ${sent} sent${skipped?`, ${skipped} skipped${reason?' ('+reason+')':''}`:''}.`,
+        `✅ क्षेत्र ${region.region} मा ${sent} इमेल पुनः पठाइयो${skipped?`, ${skipped} छुटे`:''}।`
+       ),sent===0);
+      }finally{resendAll.disabled=false;}
+     });
+    };
+    foot.append(resendAll);
+   }
+   if(region.can_reset){
+    const resetBtn=node('button',t('↩️ 收回名單（重新測試）','↩️ Reset List (TEST)','↩️ सूची रिसेट (परीक्षण)'),'btn btn-soft');
+    resetBtn.type='button';
+    resetBtn.onclick=()=>{
+     const msg=t(
+      `確定收回 ${region.region} 區的測試晉級名單？\n\n說明：已寄出的 Gmail 無法從對方信箱收回，但收回後名單會解除鎖定，方便您重新勾選選手與再次測試寄信流程。（正式開賽後此功能會自動停用）`,
+      `Reset the TEST advancement list for Area ${region.region}? Already-sent emails cannot be recalled from Gmail, but unlocking lets you re-select and re-test. (Disabled in official mode.)`,
+      `क्षेत्र ${region.region} को परीक्षण सूची रिसेट गर्ने हो? पठाइसकेको इमेल फिर्ता हुँदैन, तर पुनः परीक्षण गर्न मिल्छ।`
+     );
+     if(!confirm(msg))return;
+     run(async()=>{
+      await api('january-test-roster',{region:region.region,action:'reset'});
+      status(t(`↩️ 已收回 ${region.region} 區測試名單，現在可以重新勾選選手並送出測試。`,`↩️ Area ${region.region} TEST list unlocked for re-testing.`,`↩️ क्षेत्र ${region.region} को परीक्षण सूची रिसेट भयो।`));
+      await renderJanuaryRoster();
+     });
+    };
+    foot.append(resetBtn);
+   }
+   if(foot.childElementCount)card.append(foot);
   }
 
   if(!region.published_at&&rows.length){
@@ -1975,8 +2053,12 @@ async function renderJanuaryRoster(){
     );
     if(confirm(msg))run(async()=>{
      const res=await api('january-test-roster',{region:region.region,selected_ids:ids,send_email:true});
-     const sent=res?.email_summary?.sent||0;
-     status(t(`✅ 已確認 ${region.region} 區晉級名單（${ids.length} 位），已寄出 ${sent} 封錄取通知信。`,`✅ Area ${region.region} confirmed (${ids.length} advancing, ${sent} emails sent).`,`✅ क्षेत्र ${region.region} पुष्टि भयो (${ids.length} जना, ${sent} इमेल पठाइयो)।`));
+     const sent=res?.email_summary?.sent||0,skipped=res?.email_summary?.skipped||0,reason=res?.email_summary?.reason||'';
+     status(t(
+      `✅ 已確認 ${region.region} 區晉級名單（${ids.length} 位），已寄出 ${sent} 封錄取通知信${skipped?`（略過 ${skipped} 封${reason?'：'+reason:''}）`:''}。`,
+      `✅ Area ${region.region} confirmed (${ids.length} advancing, ${sent} emails sent${skipped?`, ${skipped} skipped${reason?': '+reason:''}`:''}).`,
+      `✅ क्षेत्र ${region.region} पुष्टि भयो (${ids.length} जना, ${sent} इमेल पठाइयो)।`
+     ),sent===0&&ids.length>0);
      await renderJanuaryRoster();
     });
    };
