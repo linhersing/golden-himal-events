@@ -273,3 +273,98 @@ export function advancementMail({locale,stageName='',applicationId='',region='A'
   introLines:[intro],facts
  });
 }
+
+const backofficePage='https://goldenhimalpalace.com/backoffice.html';
+const safeHttpUrl=raw=>{try{const u=new URL(String(raw||'').trim());return (u.protocol==='https:'||u.protocol==='http:')?u.href:'';}catch{return '';}};
+
+export function organizerNewEntryMail({
+ applicationId='',submittedAt=0,region='',stageName='',fullName='',birthDate='',
+ contactPhone='',contactEmail='',contactHandle='',locationText='',
+ education='',musicalTraining='',bio='',demos=[]
+}){
+ const shortCode=shortEntryId(applicationId);
+ const areaLabel=region==='B'?'B 區 · 婆羅多布爾（Bharatpur）':region==='A'?'A 區 · 布德沃爾（Butwal）':'未指定';
+ const timeStr=submittedAt
+  ?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Kathmandu',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(submittedAt*1000))+'（尼泊爾時間）'
+  :'剛剛';
+ const clean=v=>String(v||'').trim();
+ const rows=[
+  ['報名編號',shortCode,true],
+  ['送出時間',timeStr,false],
+  ['參賽賽區',areaLabel,true],
+  ['演出名稱／藝名',clean(stageName)||'—',true],
+  ['真實姓名',clean(fullName),false],
+  ['出生日期',clean(birthDate),false],
+  ['聯絡電話',clean(contactPhone),false],
+  ['Email',clean(contactEmail),false],
+  ['常用聯絡帳號',clean(contactHandle),false],
+  ['居住地區',clean(locationText),false],
+  ['教育背景',clean(education),false],
+  ['音樂訓練經歷',clean(musicalTraining),false],
+  ['簡短自我介紹',clean(bio),false]
+ ].filter(([,val])=>val);
+
+ const demoList=(Array.isArray(demos)?demos:[]).filter(Boolean);
+ const demoCardsHtml=demoList.length?`<div style="margin:20px 0 8px;padding:16px 16px 12px;background:#faf5ea;border:1px solid #e6d4b2;border-radius:14px;">
+  <div style="font-size:15px;font-weight:800;color:#3d2410;margin:0 0 12px;">🎵 參賽作品清單（共 ${demoList.length} 支 Demo）</div>
+  ${demoList.map((d,idx)=>{
+   const pos=d.position||idx+1;
+   const title=clean(d.song_title)||'未填曲名';
+   const artist=clean(d.original_artist);
+   const lang=clean(d.song_language);
+   const key=clean(d.song_key)&&clean(d.song_key)!=='Unknown'?clean(d.song_key):'';
+   const meta=[artist?'原唱：'+artist:'',lang,key?'調性：'+key:''].filter(Boolean).join(' · ');
+   const href=safeHttpUrl(d.demo_url);
+   const videoBadge=d.directStream
+    ?`<div style="margin-top:6px;display:inline-block;padding:4px 10px;border-radius:999px;background:#e8f6ee;border:1px solid #b8e2c8;color:#146038;font-size:12px;font-weight:700;">📱 手機直傳影片（請至後台播放審核）</div>`
+    :(href?`<div style="margin-top:6px;"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#9e6b16;font-size:13px;font-weight:700;text-decoration:underline;word-break:break-all;">🔗 開啟外部影片連結 →</a></div>`
+     :`<div style="margin-top:6px;font-size:12px;color:#7a6752;">未附外部連結（請至後台查看）</div>`);
+   return `<div style="padding:10px 12px;${idx>0?'margin-top:8px;':''}background:#ffffff;border:1px solid #eadcc2;border-radius:10px;">
+    <div style="font-size:14px;font-weight:800;color:#241910;">Demo ${pos}｜《${escapeHtml(title)}》</div>
+    ${meta?`<div style="margin-top:3px;font-size:12px;color:#6e5b43;">${escapeHtml(meta)}</div>`:''}
+    ${videoBadge}
+   </div>`;
+  }).join('')}
+ </div>`:'';
+
+ const tableHtml=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#fbf7ee;border:1px solid #eadcc2;border-radius:12px;">
+  ${rows.map(([label,val,strong],i)=>`<tr>
+   <td style="padding:9px 14px;${i>0?'border-top:1px solid #efe4cf;':''}font-size:13px;line-height:1.5;color:#6e5b43;width:34%;vertical-align:top;font-weight:600;">${escapeHtml(label)}</td>
+   <td style="padding:9px 14px;${i>0?'border-top:1px solid #efe4cf;':''}font-size:14px;line-height:1.55;color:#241910;font-weight:${strong?'700':'500'};vertical-align:top;word-break:break-word;">${escapeHtml(val)}</td>
+  </tr>`).join('')}
+ </table>`;
+
+ const subject=`Golden Himal Voice · 新選手報名通知｜${clean(stageName)||shortCode}（${shortCode}）`;
+ const textLines=[
+  `新選手報名進件：${clean(stageName)||shortCode}（${shortCode}）`,
+  ...rows.map(([l,v])=>`${l}：${v}`),
+  ...(demoList.length?['',`參賽作品（共 ${demoList.length} 支）：`,...demoList.map((d,i)=>`Demo ${d.position||i+1}：${clean(d.song_title)} / ${clean(d.original_artist)} / ${clean(d.song_language)} ${d.directStream?'[手機直傳影片，請至後台播放]':(safeHttpUrl(d.demo_url)||'')}`)]:[]),
+  '',`前往後台觀看影片、核准與評分：${backofficePage}`
+ ];
+
+ const html=`<!doctype html><html lang="zh-Hant"><body style="margin:0;padding:0;background:#f4efe6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#241910;">
+<div lang="zh-Hant" style="background:#f4efe6;padding:20px 12px;">
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e7dbc6;box-shadow:0 6px 24px rgba(43,24,16,0.08);">
+  <tr><td style="background:#2b1810;background:linear-gradient(135deg,#2b1810 0%,#4b2613 65%,#633719 100%);padding:20px 22px 18px;border-bottom:3px solid #d4a24c;">
+   <div style="font-size:11px;letter-spacing:1.8px;color:#e8c574;font-weight:700;text-transform:uppercase;margin:0 0 5px;">GOLDEN HIMAL PALACE · ORGANIZER DESK</div>
+   <div style="font-size:20px;font-weight:800;color:#fff8eb;line-height:1.3;margin:0;">Voice of Golden Himal 2027</div>
+  </td></tr>
+  <tr><td style="padding:20px 22px 18px;">
+   <div style="margin:0 0 12px;"><span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#fef5dd;border:1px solid #e8c87a;color:#7a5008;">🆕 新報名進件 · 待主辦核准</span></div>
+   <h1 style="margin:0 0 8px;font-size:20px;line-height:1.35;color:#241910;font-weight:800;">${escapeHtml(clean(stageName)||shortCode)} 已送出報名</h1>
+   <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#554434;">以下為此位選手的完整報名資料與參賽作品清單。請點下方按鈕進入後台播放影片、核准資格與評分。</p>
+   ${tableHtml}
+   ${demoCardsHtml}
+   <div style="margin:22px 0 8px;text-align:center;">
+    <a href="${backofficePage}" style="display:inline-block;padding:13px 28px;background:#b98324;background:linear-gradient(135deg,#c99432,#9e6b16);color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;border-radius:999px;letter-spacing:0.3px;">前往後台觀看影片與審核 →</a>
+   </div>
+  </td></tr>
+  <tr><td style="padding:14px 22px 18px;background:#faf6ee;border-top:1px solid #ece1ce;">
+   <p style="margin:0 0 6px;font-size:12px;line-height:1.55;color:#6c5a46;">提醒：為確保影片播放、評審紀錄與帳號安全，核准與評分統一於管理後台完成（登入狀態可保持 7 天，免頻繁重登）。</p>
+   <p style="margin:0;font-size:12px;line-height:1.55;color:#85725c;">Golden Himal Palace · 賽事管理自動通知信（請勿直接轉發含選手個資之信件）</p>
+  </td></tr>
+ </table>
+</div></body></html>`;
+
+ return {subject,text:textLines.join('\n'),html};
+}

@@ -1,10 +1,10 @@
 import {humanSignupSource,publicSignupReady,publicSignupChecklist,reservePublicSend} from './staging-public-signup.js';
 import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from './staging-staff-security.js';
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
-import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail} from './staging-mail.js';
+import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 import {siteTrafficStats,trafficOrigin} from './site-traffic.js';
 import {sign,rememberVerifiedMailbox} from './member-mail.js';
-import {verificationMail} from './member-mail-copy.js';
+import {verificationMail,organizerNewEntryMail} from './member-mail-copy.js';
 import {validVideoEntryLink} from '../public/performance-link.js';
 import {parseFiveDemos,fiveDemoReady,insertFiveDemos,replaceFiveDemos,attachFiveDemos,fiveDemoRehearsal} from './demo-five-2027.js';
 import {validSongLanguage} from './song-language.js';
@@ -316,7 +316,24 @@ async function applications(a,env,supplements){
  const personal=a.role==='member'?await attachMuseAudition(env,decorated):decorated;
  return json({ok:true,account:{id:a.id,role:a.role},applications:a.role==='member'?await attachFiveDemos(env,personal):personal,next_audition_round:nextRound,member_withdrawal_enabled:deletion.managed,account_erase_allowed:!protectedAccount&&!(reentry&&await hasRegistrationHistory(env.DB,a.id)),organizer_reentry_enabled:reentry,testOnly:true});
 }
-async function submitApplication(request,env,a){
+async function notifyOrganizersNewEntry(env,entry){
+ if(!verifiedResendSender(env)||!mailProviderReady(env))return;
+ const custom=emails(env,'STAGING_SUBMISSION_NOTIFY_EMAILS');
+ const rawList=custom.length?custom:[...emails(env,'STAGING_ORGANIZER_EMAILS'),String(env.STAGING_APPLICATION_REPLY_TO||'').trim().toLowerCase()];
+ const recipients=[...new Set(rawList.filter(emailAddress))];
+ if(!recipients.length)return;
+ const mail=organizerNewEntryMail(entry);
+ for(let i=0;i<recipients.length;i++){
+  try{
+   await sendTestEmail(env,{
+    from:env.STAGING_FROM_EMAIL,to:recipients[i],
+    replyTo:emailAddress(entry.contactEmail)?entry.contactEmail:env.STAGING_APPLICATION_REPLY_TO,
+    ...mail
+   },'ghv-new-entry/'+entry.applicationId+'/'+i);
+  }catch{}
+ }
+}
+async function submitApplication(request,env,a,ctx){
  if(!requireRole(a,'member'))return deny('member_only',403);
  if(!registrationWindow(env).testSubmissionsAllowed)return deny('registration_window_closed',403);
  const b=await bodyJSON(request,13500);if(!b)return deny('invalid_json');
@@ -417,6 +434,20 @@ async function submitApplication(request,env,a){
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=?').bind(a.id,b.round_code).first();
   if(existing||reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
   return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
+ }
+ if(typeof ctx?.waitUntil==='function'){
+  const locParts=[location.location?.province||location.legacyProvince,location.location?.location_detail,muse.profile?.city,muse.profile?.street_address].filter(Boolean);
+  const demoEntries=five.entries?.length
+   ?five.entries.map(e=>({position:e.position,song_title:e.song_title,original_artist:e.original_artist,song_language:e.song_language,song_key:e.song_key,demo_url:e.demo_url||'',directStream:!e.demo_url&&stream.statements.length>0}))
+   :[{position:1,song_title:values[2],original_artist:values[3],song_language:values[4],song_key:values[5],demo_url:url||'',directStream:!url&&stream.statements.length>0}];
+  ctx.waitUntil(notifyOrganizersNewEntry(env,{
+   applicationId:id,submittedAt:now,region:frontline.entry?.competition_region||'',
+   stageName:values[0],fullName:muse.profile?.full_name||'',birthDate:frontline.entry?.birth_date||'',
+   contactPhone:muse.profile?.contact_phone||'',contactEmail:muse.profile?.contact_email||a.email||'',
+   contactHandle:muse.profile?.contact_handle||'',locationText:locParts.join(' · '),
+   education:muse.profile?.educational_background||'',musicalTraining:muse.profile?.musical_training||'',
+   bio:muse.profile?.short_description||'',demos:demoEntries
+  }));
  }
  return json({ok:true,application_id:id,phase:'demo',status:'submitted',source:'cloudflare-d1-staging',testOnly:true,
   ...(frontline.entry?{frontline_2027:true,competition_region:frontline.entry.competition_region}:{}),
@@ -817,7 +848,7 @@ async function playStreamTest(request,env,a){
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+mainTitle+' · Golden Himal Voice</title><style>'+style+'</style><body>'+body+'</body></html>',{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-src https://"+host+"; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"}});
 }
 
-export async function handleE2E(request,env){
+export async function handleE2E(request,env,ctx){
  if(!configured(env)){
   if(new URL(request.url).pathname==='/api/e2e/request-code')otpTrace('configuration_blocked');
   return deny('e2e_not_configured',503);
@@ -937,7 +968,7 @@ export async function handleE2E(request,env){
     ...(approval?{approval_enabled:true}:{})},200,setRenewedStaffCookie?{'Set-Cookie':sessionCookie(a.role,a.token,STAFF_MAX_AGE)}:{});
   if(pathname==='/api/e2e/applications'&&!isPost)return await applications(a,env,supplements);
   if(pathname==='/api/e2e/applications'&&isPost){
-   const response=await submitApplication(request,env,a);
+   const response=await submitApplication(request,env,a,ctx);
    if(!response.ok){
     // Server-defined codes only: never log request bodies, identity, links or contacts.
     const {error}=await response.clone().json();
