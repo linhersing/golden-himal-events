@@ -74,11 +74,20 @@ export async function handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,o
   : "p.payment_status='simulated_paid'";
  if(path==='/api/e2e/approve-test-application'&&post&&approval){
   if(forbidden('organizer'))return forbidden('organizer');
+  const flSource=perVideo?await frontlineSource(db):null;
   const rosterGuard=perVideo?` AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r
-   JOIN ${await frontlineSource(db)} f ON f.competition_region=r.region
+   JOIN ${flSource} f ON f.competition_region=r.region
    WHERE f.application_id=p.id AND p.round_code='2027-01' AND p.phase='demo')`:'';
-  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,notice:id=>reviewNoticeState(env,id,'approved')},supplementGuard(supplements,'p',true)+rosterGuard+
-   (supplements?" AND (p.phase<>'demo' OR NULLIF(TRIM(p.demo_url),'') IS NOT NULL OR p.media_key IS NOT NULL)":''));
+  const hasFiveDemoTable=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_demo_2027_videos'").first());
+  const videoGuard=supplements?` AND (p.phase<>'demo' OR NULLIF(TRIM(p.demo_url),'') IS NOT NULL OR p.media_key IS NOT NULL${hasFiveDemoTable?" OR EXISTS(SELECT 1 FROM e2e_demo_2027_videos v WHERE v.application_id=p.id AND NULLIF(TRIM(v.demo_url),'') IS NOT NULL)":''})`:'';
+  const diagnose=async id=>{
+   if(perVideo&&await db.prepare(`SELECT 1 FROM e2e_applications p JOIN ${flSource} f ON f.application_id=p.id JOIN e2e_january_demo_test_rosters r ON r.region=f.competition_region WHERE p.id=? AND p.round_code='2027-01' AND p.phase='demo'`).bind(id).first())
+    return 'region_roster_closed';
+   if(supplements&&await db.prepare('SELECT 1 FROM e2e_test_video_supplements WHERE application_id=? AND submitted_at IS NULL').bind(id).first())
+    return 'video_supplement_pending_or_expired';
+   return 'demo_video_missing';
+  };
+  return approveTestApplication(request,db,a,{json,deny,NOW,bodyJSON,notice:id=>reviewNoticeState(env,id,'approved')},supplementGuard(supplements,'p',true)+rosterGuard+videoGuard,diagnose);
  }
  if(path==='/api/e2e/reject-test-application'&&post){
   if(forbidden('organizer'))return forbidden('organizer');

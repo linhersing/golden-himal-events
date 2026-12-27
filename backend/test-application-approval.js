@@ -13,7 +13,7 @@ export const approvalColumn=enabled=>enabled?`, CASE WHEN ${hasTestApproval('p')
 export const approvalGuard=(enabled,alias)=>enabled?` AND ${hasTestApproval(alias)}`:'';
 export const pendingGuard=(enabled,alias)=>enabled?` AND NOT ${hasTestApproval(alias)}`:'';
 
-export async function approveTestApplication(request,db,organizer,{json,deny,NOW,bodyJSON,notice},extraGuard=''){
+export async function approveTestApplication(request,db,organizer,{json,deny,NOW,bodyJSON,notice},extraGuard='',diagnose=null){
  const body=await bodyJSON(request);
  if(!body||Object.keys(body).length!==1||typeof body.application_id!=='string'||!body.application_id||body.application_id.length>100)
   return deny('invalid_application_id',422);
@@ -31,6 +31,9 @@ export async function approveTestApplication(request,db,organizer,{json,deny,NOW
  if(!existing)return deny('application_not_found',404);
  if(['withdrawn','rejected'].includes(existing.status))return deny('test_approval_not_allowed',409);
  if(existing.approval_state==='approved')return response({...approved,already:true});
- if(extraGuard)return deny('video_supplement_pending_or_expired',409);
+ if(extraGuard){
+  const reason=typeof diagnose==='function'?await diagnose(id):null;
+  return deny(reason||'video_supplement_pending_or_expired',409);
+ }
  return deny('test_approval_unavailable',503);
 }
