@@ -314,8 +314,8 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 
 /* Official Wedding Slogan Hero above Prize Card on /member#register (seamless transparent PNG) */
 .member-slogan-hero{
- margin:2px auto 8px;
- max-width:560px;
+ margin:0 auto 6px;
+ max-width:520px;
  padding:0;
  border:none;
  border-radius:0;
@@ -328,6 +328,12 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
  width:100%;
  height:auto;
  object-fit:contain;
+}
+@media(min-width:720px){
+ .member-slogan-hero{
+  max-width:560px;
+  margin:4px auto 10px;
+ }
 }
 
 /* Official QR-landing Prize Hero Card on /member#register (CSP-safe & locale-aware) */
@@ -1292,23 +1298,30 @@ body[data-page="member"] #member-panel .member-state strong{
  line-height:1.35;
 }
 body[data-page="member"] #member-panel .member-entry{
- background:linear-gradient(180deg,#fffefb 0%,#fdf8ee 100%);
- border:1px solid #e2cfa9;
- border-radius:16px;
- padding:16px;
- box-shadow:0 8px 22px -12px rgba(64,34,14,.16);
+ background:transparent;
+ border:none;
+ border-radius:0;
+ padding:0;
+ box-shadow:none;
 }
 body[data-page="member"] #member-panel .member-submitted-details{
- margin-top:14px;
- border:1px solid #e2cfa9;
- border-radius:14px;
- background:#fffdf9;
- padding:12px 14px;
+ margin-top:16px;
+ border:none;
+ border-top:1px solid rgba(208,168,94,.36);
+ border-radius:0;
+ background:transparent;
+ padding:12px 0 0;
 }
 body[data-page="member"] #member-panel .member-submitted-details > summary{
  font-family:Georgia,"Noto Serif TC","Noto Serif Devanagari",serif;
  font-size:1.02rem;
  color:#4d2a1b;
+ padding:2px 0;
+}
+body[data-page="member"] #member-panel .member-submitted-group{
+ margin-top:14px;
+ padding-top:12px;
+ border-top:1px solid rgba(208,168,94,.26);
 }
 body[data-page="member"] #member-panel .member-submitted-group h4{
  font-family:Georgia,"Noto Serif TC","Noto Serif Devanagari",serif;
@@ -1324,17 +1337,22 @@ body[data-page="member"] #member-panel .member-submitted-song{
  border-top:3px solid #b5843c;
  border-radius:14px;
  padding:12px;
- box-shadow:0 6px 16px -10px rgba(64,34,14,.18);
+ box-shadow:0 6px 16px -10px rgba(64,34,14,.16);
 }
 body[data-page="member"] #member-panel .member-submitted-song-head strong{
  color:#492618;
  font-size:.98rem;
 }
+body[data-page="member"] #member-panel .member-submitted-dl{
+ gap:0;
+ border-top:1px solid #ece0cc;
+}
 body[data-page="member"] #member-panel .member-submitted-row{
- background:#fffcf6;
- border:1px solid #ebe0cc;
- border-radius:10px;
- padding:10px 12px;
+ background:transparent;
+ border:none;
+ border-bottom:1px solid #ece0cc;
+ border-radius:0;
+ padding:10px 4px;
 }
 body[data-page="member"] #member-panel .member-submitted-row dt{
  color:#8c6a43;
@@ -1345,12 +1363,25 @@ body[data-page="member"] #member-panel .member-submitted-row dd{
  color:#342218;
  font-weight:600;
 }
+@media(min-width:720px){
+ body[data-page="member"] #member-panel .member-submitted-dl{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 24px;
+  border-top:none;
+ }
+ body[data-page="member"] #member-panel .member-submitted-row{
+  padding:10px 2px;
+ }
+}
 @media(max-width:640px){
  body[data-page="member"] #member-panel .panel.member-home{
-  width:calc(100% - 20px);
-  margin:4px 10px 16px;
-  padding:15px 14px 18px;
-  border-radius:18px;
+  width:100%;
+  margin:0 0 16px;
+  padding:16px 14px 20px;
+  border-radius:0;
+  border-left:none;
+  border-right:none;
+  box-shadow:none;
   box-sizing:border-box;
  }
  body[data-page="member"] #member-panel #member-welcome.member-welcome{
@@ -1361,6 +1392,13 @@ body[data-page="member"] #member-panel .member-submitted-row dd{
   width:52px;
   height:52px;
   font-size:1.2rem;
+ }
+ body[data-page="member"] #member-panel .member-submitted-song{
+  padding:10px;
+ }
+ body[data-page="member"] #member-panel .member-state-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
  }
 }
 
