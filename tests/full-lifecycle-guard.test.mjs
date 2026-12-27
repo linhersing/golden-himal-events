@@ -439,6 +439,10 @@ test('Gate 13: Backoffice friendlyError maps approval and roster error codes to 
  for(const code of ['region_roster_closed','video_supplement_pending_or_expired','demo_video_missing','january_roster_already_recorded']){
   assert.ok(staffErrorsSlice.includes(code+':'),`Backoffice friendlyError must map ${code}`);
  }
+ const backHtml=await readFile(new URL('../public/backoffice.html',import.meta.url),'utf8');
+ assert.equal((backHtml.match(/data-role-tab="/g)||[]).length,2,'Backoffice must keep exactly 2 data-role-tab buttons');
+ assert.ok(backHtml.includes('data-advancement-tab="advancement"'),'Backoffice must include dedicated 3rd advancement tab');
+ assert.ok(backHtml.includes('id="advancement-dashboard"'),'Backoffice must separate advancement roster into #advancement-dashboard');
 });
 
 
