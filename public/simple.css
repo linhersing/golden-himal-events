@@ -3377,19 +3377,19 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  border-color:#6c4217;
 }
 .judge-scored-by{
- display:inline-block;
- margin-top:3px;
- padding:2px 8px;
- border-radius:999px;
- background:#eef5ff;
- border:1px solid #c5daf7;
- color:#1d4e89;
- font-size:.76rem;
- font-weight:600;
- line-height:1.35;
+ display:block;
+ margin-top:4px;
+ padding:0;
+ border:none;
+ border-radius:0;
+ background:transparent;
+ color:#85705e;
+ font-size:.78rem;
+ font-weight:500;
+ line-height:1.4;
 }
 .judge-scored-by-detail{
- margin:0 0 12px;
+ margin:0 0 10px;
 }
 .advancement-intro{
  margin:0 0 14px;
