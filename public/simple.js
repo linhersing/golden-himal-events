@@ -1496,12 +1496,41 @@ async function renderMember(prefetched=null){
  if(receipt){
   const showReceipt=Boolean(hasEntries&&first&&!first.member_withdrawn&&first.status!=='withdrawn');
   receipt.hidden=!showReceipt;
+  receipt.classList.toggle('is-advanced',Boolean(showReceipt&&first.advanced_round1));
   if(showReceipt){
    const rc=memberDetailCopy();
    const idSpan=node('span',shortEntryCode(first.id),'member-receipt-id');idSpan.title=first.id;
    const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),idSpan);
-   const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
-   receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
+   if(first.advanced_round1){
+    const l=window.GHVLocale?.lang||'zh';
+    const isNe=l==='ne',isEn=l.startsWith('en');
+    const reg=first.advanced_region||first.competition_region||'A';
+    const area=isNe?(reg==='B'?'क्षेत्र B · भरतपुर (Bharatpur)':'क्षेत्र A · बुटवल (Butwal)'):isEn?(reg==='B'?'Area B · Bharatpur':'Area A · Butwal'):(reg==='B'?'B 區 · 婆羅多布爾（Bharatpur）':'A 區 · 布德沃爾（Butwal）');
+    const badge=node('span',isNe?'🏆 क्षेत्रीय पहिलो चरणमा छनोट':isEn?'🏆 Advanced to Regional Round 1':'🏆 恭喜晉級 2027 區域初賽', 'member-advance-badge');
+    const title=node('strong',isNe?'बधाई छ! तपाईं २०२७ क्षेत्रीय पहिलो चरण (Round 1) मा प्रवेश गर्नुभएको छ':isEn?'Congratulations! You Advanced to Live Regional Round 1 (2027)':'恭喜您通過線上海選，正式晉級 2027 實體區域初賽！');
+    const ul=node('ul',undefined,'member-advance-list');
+    const items=isNe?[
+     `प्रतियोगिता क्षेत्र: ${area}`,
+     'प्रस्तावित मिति: २०२७ फेब्रुअरी १२ (नेपाल समय; ठ्याक्कै समय र स्थान इमेलबाट सूचित गरिनेछ)',
+     '९० सेकेन्ड एकल गायन · पूर्णतः निःशुल्क · आधिकारिक T-shirt र NPR 10,000 भोजन भौचर (सर्त आयोजकअनुसार)',
+     'दर्ता जाँचका लागि मान्य परिचयपत्रको मूल प्रति अनिवार्य ल्याउनुहोला'
+    ]:isEn?[
+     `Competition Area: ${area}`,
+     'Planned Date: February 12, 2027 (Nepal time; exact venue & check-in time will be emailed)',
+     '90s live solo · 100% FREE entry · Official Golden Himal Palace T-shirt + planned NPR 10,000 dining voucher (terms TBA)',
+     'Bring your original valid ID (national ID, birth certificate, student ID, or work ID) to check in'
+    ]:[
+     `參賽賽區：${area}`,
+     '預定日期：2027 年 2 月 12 日（尼泊爾時間；確切報到時間與場地另行公告）',
+     '比賽方式與福利：現場 90 秒獨唱・全程免費・贈官方紀念 T-shirt 乙件（另規劃 NPR 10,000 餐飲折抵券，辦法以主辦公告為準）',
+     '現場報到必備：有效身分證明文件正本（身分證、出生證明、學生證或工作證擇一）'
+    ];
+    items.forEach(txt=>ul.append(node('li',txt)));
+    receipt.replaceChildren(badge,title,idLine,ul);
+   }else{
+    const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
+    receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
+   }
   }else receipt.replaceChildren();
  }
  const heading=document.querySelector('.page-heading'),intro=document.querySelector('.page-intro'),steps=document.querySelector('.steps');
@@ -1515,7 +1544,11 @@ async function renderMember(prefetched=null){
   const avatar=$('member-hero-avatar');avatar.replaceChildren();
   avatar.append(profileImage(first.photo_url_1)||node('span','✦'));
   $('member-state-data').textContent=mt('dataSaved');
-  $('member-state-payment').textContent=mt(entryReviewKey(first));
+  const advLabel=(()=>{
+   const l=window.GHVLocale?.lang||'zh';
+   return l==='ne'?'🏆 क्षेत्रीय पहिलो चरणमा छनोट':l.startsWith('en')?'🏆 Advanced to Round 1':'🏆 已晉級 2027 區域初賽';
+  })();
+  $('member-state-payment').textContent=first.advanced_round1?advLabel:mt(entryReviewKey(first));
   $('member-quick-edit').hidden=!memberCanEdit(first);
   $('member-quick-edit').onclick=()=>showEdit(first);
   const editReason=$('member-edit-lock-reason');
@@ -1531,7 +1564,12 @@ async function renderMember(prefetched=null){
   $('member-edit-lock-reason').hidden=true;
  }
  const done=$('test-completion');
- if(done){done.hidden=!first?.approval_state;done.textContent=first?.approval_state?mt(entryReviewKey(first)):'';}
+ if(done){
+  const l=window.GHVLocale?.lang||'zh';
+  const advDone=l==='ne'?'🏆 बधाई छ! क्षेत्रीय पहिलो चरणमा छनोट':l.startsWith('en')?'🏆 Advanced to Regional Round 1':'🏆 恭喜晉級 2027 區域初賽';
+  done.hidden=!first?.approval_state&&!first?.advanced_round1;
+  done.textContent=first?.advanced_round1?advDone:(first?.approval_state?mt(entryReviewKey(first)):'');
+ }
  $('step-login')?.classList.add('active');
  $('step-apply')?.classList.toggle('active',hasEntries);
  $('step-checkout')?.classList.toggle('active',hasEntries);
@@ -1943,36 +1981,7 @@ async function renderJanuaryRoster(){
      region.published_at?t('已晉級初賽','Advanced','उत्तीर्ण'):`${row.average} ${t('分','pts','अङ्क')}`,
      'advancement-badge is-pass'
     );
-    if(region.published_at&&!row.withdrawn){
-     const rowActs=node('div',undefined,'advancement-row-actions');
-     const resendOne=node('button',t('📨 重寄通知信','📨 Resend email','📨 इमेल पुनः पठाउनुहोस्'),'advancement-resend-one');
-     resendOne.type='button';
-     resendOne.onclick=()=>{
-      const msg=t(
-       `確定立即重寄「區域初賽錄取通知信」給 ${row.stage_name||'這位選手'}？`,
-       `Resend the Regional Round 1 advancement email to ${row.stage_name||'this contestant'} now?`,
-       `${row.stage_name||'यो सहभागी'} लाई क्षेत्रीय पहिलो चरणको इमेल फेरि पठाउने हो?`
-      );
-      if(!confirm(msg))return;
-      run(async()=>{
-       resendOne.disabled=true;
-       try{
-        const res=await api('january-test-roster',{region:region.region,action:'resend',application_id:row.application_id});
-        const sent=res?.email_summary?.sent||0;
-        const reason=res?.email_summary?.reason||'';
-        if(sent>0){
-         status(t(`✅ 已重寄錄取通知信給「${row.stage_name||'選手'}」（請至收件匣或垃圾郵件查看）。`,`✅ Advancement email resent to ${row.stage_name||'contestant'}.`,`✅ ${row.stage_name||'सहभागी'} लाई इमेल पुनः पठाइयो।`));
-        }else{
-         status(t(`⚠️ 未能寄出給「${row.stage_name||'選手'}」${reason?'（原因：'+reason+'）':''}，請確認該選手報名信箱或寄信設定。`,`⚠️ Could not send email to ${row.stage_name||'contestant'}${reason?' ('+reason+')':''}.`,`⚠️ इमेल पठाउन सकिएन${reason?' ('+reason+')':''}।`),true);
-        }
-       }finally{resendOne.disabled=false;}
-      });
-     };
-     rowActs.append(badge,resendOne);
-     item.append(info,rowActs);
-    }else{
-     item.append(info,badge);
-    }
+    item.append(info,badge);
     list.append(item);
    });
    card.append(list);
@@ -1982,55 +1991,6 @@ async function renderJanuaryRoster(){
 
   if(!region.published_at&&region.incomplete?.length){
    card.append(node('p',t(`尚有 ${region.incomplete.length} 位選手未評分。`,`${region.incomplete.length} contestant(s) not scored yet.`,`${region.incomplete.length} जनाको मूल्याङ्कन बाँकी छ।`),'minor'));
-  }
-
-  if(region.published_at&&rows.length){
-   const activeCount=rows.filter(r=>!r.withdrawn).length;
-   const foot=node('div',undefined,'advancement-footer-actions');
-   if(activeCount>0){
-    const resendAll=node('button',t(`📨 全部補寄通知信（共 ${activeCount} 位）`,`📨 Resend All (${activeCount})`,`📨 सबैलाई इमेल पुनः पठाउनुहोस् (${activeCount})`),'btn btn-soft');
-    resendAll.type='button';
-    resendAll.onclick=()=>{
-     const msg=t(
-      `確定補寄「區域初賽錄取通知信」給 ${region.region} 區全部 ${activeCount} 位晉級選手？`,
-      `Resend the advancement email to all ${activeCount} advancing contestant(s) in Area ${region.region}?`,
-      `क्षेत्र ${region.region} का सबै ${activeCount} उत्तीर्ण सहभागीलाई इमेल पुनः पठाउने हो?`
-     );
-     if(!confirm(msg))return;
-     run(async()=>{
-      resendAll.disabled=true;
-      try{
-       const res=await api('january-test-roster',{region:region.region,action:'resend'});
-       const sent=res?.email_summary?.sent||0,skipped=res?.email_summary?.skipped||0,reason=res?.email_summary?.reason||'';
-       status(t(
-        `✅ ${region.region} 區補寄完成：成功 ${sent} 封${skipped?`，略過 ${skipped} 封${reason?'（'+reason+'）':''}`:''}。`,
-        `✅ Area ${region.region} resend complete: ${sent} sent${skipped?`, ${skipped} skipped${reason?' ('+reason+')':''}`:''}.`,
-        `✅ क्षेत्र ${region.region} मा ${sent} इमेल पुनः पठाइयो${skipped?`, ${skipped} छुटे`:''}।`
-       ),sent===0);
-      }finally{resendAll.disabled=false;}
-     });
-    };
-    foot.append(resendAll);
-   }
-   if(region.can_reset){
-    const resetBtn=node('button',t('↩️ 收回名單（重新測試）','↩️ Reset List (TEST)','↩️ सूची रिसेट (परीक्षण)'),'btn btn-soft');
-    resetBtn.type='button';
-    resetBtn.onclick=()=>{
-     const msg=t(
-      `確定收回 ${region.region} 區的測試晉級名單？\n\n說明：已寄出的 Gmail 無法從對方信箱收回，但收回後名單會解除鎖定，方便您重新勾選選手與再次測試寄信流程。（正式開賽後此功能會自動停用）`,
-      `Reset the TEST advancement list for Area ${region.region}? Already-sent emails cannot be recalled from Gmail, but unlocking lets you re-select and re-test. (Disabled in official mode.)`,
-      `क्षेत्र ${region.region} को परीक्षण सूची रिसेट गर्ने हो? पठाइसकेको इमेल फिर्ता हुँदैन, तर पुनः परीक्षण गर्न मिल्छ।`
-     );
-     if(!confirm(msg))return;
-     run(async()=>{
-      await api('january-test-roster',{region:region.region,action:'reset'});
-      status(t(`↩️ 已收回 ${region.region} 區測試名單，現在可以重新勾選選手並送出測試。`,`↩️ Area ${region.region} TEST list unlocked for re-testing.`,`↩️ क्षेत्र ${region.region} को परीक्षण सूची रिसेट भयो।`));
-      await renderJanuaryRoster();
-     });
-    };
-    foot.append(resetBtn);
-   }
-   if(foot.childElementCount)card.append(foot);
   }
 
   if(!region.published_at&&rows.length){

@@ -3262,35 +3262,27 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  font-size:1.05rem;
  font-weight:800;
 }
-.advancement-row-actions{
- display:flex;
- align-items:center;
- gap:8px;
- flex-wrap:wrap;
- justify-content:flex-end;
+.member-receipt-banner.is-advanced{
+ background:linear-gradient(135deg,#fff9ea 0%,#fef0c8 100%)!important;
+ border:2px solid #c99432!important;
+ box-shadow:0 6px 20px rgba(158,107,22,.16);
 }
-.advancement-resend-one{
- padding:5px 10px;
- font-size:.82rem;
- font-weight:700;
+.member-advance-badge{
+ display:inline-block;
+ padding:4px 12px;
  border-radius:999px;
- border:1px solid #d4a24c;
- background:#fffaf0;
- color:#6c4208;
- cursor:pointer;
+ background:#2b1810;
+ color:#f7d582;
+ font-size:.82rem;
+ font-weight:800;
+ margin-bottom:6px;
 }
-.advancement-resend-one:hover{background:#fdf0d5}
-.advancement-resend-one:disabled{opacity:.6;cursor:wait}
-.advancement-footer-actions{
- display:flex;
- flex-wrap:wrap;
- gap:10px;
- margin-top:12px;
- padding-top:12px;
- border-top:1px solid #eadcc4;
-}
-.advancement-footer-actions .btn{
- flex:1 1 180px;
+.member-advance-list{
+ margin:8px 0 4px;
+ padding-left:18px;
+ font-size:.9rem;
+ line-height:1.55;
+ color:#3c2512;
 }
 .judge-roster-card{
  display:flex;
