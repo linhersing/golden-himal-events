@@ -1681,7 +1681,7 @@ function showEdit(a){
  cancel.onclick=()=>{holder.replaceChildren();holder.hidden=true;};
  buttons.append(save,cancel);form.append(buttons);
  form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
-  const payload={application_id:a.id,...formValues(form)};
+  const payload={application_id:a.id,locale:window.GHVLocale?.lang||'en',...formValues(form)};
   payload.song_language=songLanguageValue(form.querySelector('[name="song_language"]'));
   let verifiedDemoEntries=null;
   if(fiveDemoEnabled&&(!fiveDemoJanuaryOnly||a.round_code==='2027-01')){
@@ -3531,7 +3531,7 @@ const application=$('application-form'),details=$('application-details'),start=$
    const norm=application.elements.birth_date._normalizeBirth(v.birth_date);
    if(norm?.iso)v.birth_date=norm.iso;
   }
-  const data={...v,frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
+  const data={...v,locale:window.GHVLocale?.lang||'en',frontline_2027:frontlineFormEnabled,video_confirmed:application.querySelector('[name=video_confirmed]')?.checked===true,profile_consent:application.querySelector('[name=profile_consent]')?.checked===true,adult_confirmed:application.querySelector('[name=adult_confirmed]').checked,student_confirmed:application.querySelector('[name=student_confirmed]').checked,nonreligious_song_ack:application.querySelector('[name=nonreligious_song_ack]')?.checked===true,no_exclusive_contract:application.querySelector('[name=no_exclusive_contract]').checked};
   for(const key of Object.keys(data))if(/^demo_[2-5]_(title|artist|language|url)$/.test(key))delete data[key];
   if(multiAllowed)data.demo_entries=selectedDemos;
   if(streamReceipts.length){data.stream_receipts=streamReceipts;data.demo_url=selectedDemos[0].demo_url;}

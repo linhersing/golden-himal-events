@@ -145,12 +145,16 @@ async function notifyAdvancingContestants(env,db,region,selected){
    if(!to){skipped++;continue;}
    let locale='en';
    try{
-    const mailRow=await db.prepare('SELECT locale FROM e2e_member_review_mail WHERE application_id=? ORDER BY queued_at DESC LIMIT 1').bind(row.application_id).first();
-    if(mailRow?.locale)locale=mailRow.locale;
+    const boxRow=await db.prepare('SELECT m.locale FROM e2e_applications p JOIN e2e_member_mailboxes m ON m.account_id=p.account_id WHERE p.id=?').bind(row.application_id).first();
+    if(boxRow?.locale)locale=boxRow.locale;
     else{
-     const appRow=await db.prepare('SELECT song_language FROM e2e_applications WHERE id=?').bind(row.application_id).first();
-     if(appRow?.song_language==='Chinese')locale='zh';
-     else if(appRow?.song_language==='Nepali')locale='ne';
+     const mailRow=await db.prepare('SELECT locale FROM e2e_member_review_mail WHERE application_id=? ORDER BY queued_at DESC LIMIT 1').bind(row.application_id).first();
+     if(mailRow?.locale)locale=mailRow.locale;
+     else{
+      const appRow=await db.prepare('SELECT song_language FROM e2e_applications WHERE id=?').bind(row.application_id).first();
+      if(appRow?.song_language==='Chinese')locale='zh';
+      else if(appRow?.song_language==='Nepali')locale='ne';
+     }
     }
    }catch{}
    await sendTestEmail(env,{

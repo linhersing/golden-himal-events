@@ -3,7 +3,7 @@ import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from '
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
 import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 import {siteTrafficStats,trafficOrigin} from './site-traffic.js';
-import {sign,rememberVerifiedMailbox} from './member-mail.js';
+import {sign,rememberVerifiedMailbox,rememberMemberLocale} from './member-mail.js';
 import {verificationMail,organizerNewEntryMail} from './member-mail-copy.js';
 import {validVideoEntryLink} from '../public/performance-link.js';
 import {parseFiveDemos,fiveDemoReady,insertFiveDemos,replaceFiveDemos,attachFiveDemos,fiveDemoRehearsal} from './demo-five-2027.js';
@@ -435,6 +435,7 @@ async function submitApplication(request,env,a,ctx){
   if(existing||reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
   return deny(frontline.entry?'frontline_database_error':profile?'profile_database_error':'duplicate_round_or_database_rejected',frontline.entry||profile?503:409);
  }
+ if(['zh','en','ne'].includes(b.locale)){try{await rememberMemberLocale(env,a.id,b.locale)}catch{}}
  if(typeof ctx?.waitUntil==='function'){
   const locParts=[location.location?.province||location.legacyProvince,location.location?.location_detail,muse.profile?.city,muse.profile?.street_address].filter(Boolean);
   const demoEntries=five.entries?.length
@@ -461,7 +462,7 @@ async function updateApplication(request,env,a,supplements){
  const b=await bodyJSON(request,13500);if(!b)return deny('invalid_json');
  const profileFields=['gender','photo_url_1','photo_url_2','photo_url_3','profile_consent'];
  const locationFields=['province','location_detail','location_basis'];
- const allowed=['application_id','stage_name','song_title','original_artist','song_language','demo_url','affiliation','song_key',...locationFields,...profileFields,...MUSE_FIELDS,'demo_entries'];
+ const allowed=['application_id','locale','stage_name','song_title','original_artist','song_language','demo_url','affiliation','song_key',...locationFields,...profileFields,...MUSE_FIELDS,'demo_entries'];
  if(Object.keys(b).some(k=>!allowed.includes(k)))return deny('update_fields_only',422);
  const id=String(b.application_id||'');
  const values=['stage_name','song_title','original_artist','demo_url'].map(k=>typeof b[k]==='string'?b[k].trim():'');
@@ -540,6 +541,7 @@ async function updateApplication(request,env,a,supplements){
   }
  }catch{return deny(editingLocation?'location_storage_unavailable':editingProfile?'profile_database_error':'update_locked',editingLocation||editingProfile?503:409)}
  if(!affected)return deny('update_locked',409);
+ if(['zh','en','ne'].includes(b.locale)){try{await rememberMemberLocale(env,a.id,b.locale)}catch{}}
  const result=await selectApplication(env.DB,id,a.id);
  return json({ok:true,application_id:result.id,stage_name:result.stage_name,song_title:result.song_title,original_artist:result.original_artist,song_language:result.song_language,demo_url:result.demo_url,testOnly:true});
 }
