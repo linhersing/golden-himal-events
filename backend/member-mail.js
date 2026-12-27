@@ -58,6 +58,9 @@ async function recipient(env,id,kind){
  }
  return null;
 }
+export async function verifiedMemberEmail(env,id){
+ try{return await recipient(env,id,'approved')}catch{return null}
+}
 async function canInviteNextAudition(env,id,now){
  const closing=env.STAGING_SECOND_AUDITION_CLOSES_AT;
  // The legacy April switch alone does not establish an announced second audition.
