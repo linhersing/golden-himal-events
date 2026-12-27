@@ -95,12 +95,12 @@ export async function submitJanuaryScore(request,env,reviewer,context){
  if(env.GHV_REGISTRATION_WINDOW_MODE!=='testing'&&await ownsApplication(env,reviewer,owner.account_id))return deny('self_review_disallowed',403);
  const panel=januaryDemoPanel(env);
  const maxJudges=panel===1?2:panel;
+ const rosterClosedGuard=env.GHV_REGISTRATION_WINDOW_MODE==='testing'?'':' AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r WHERE r.region=f.competition_region)';
  const result=await db.prepare(`INSERT INTO e2e_demo_2027_scores(application_id,position,reviewer_id,technique,interpretation,created_at)
   SELECT p.id,v.position,?,?,?,? FROM e2e_applications p
   JOIN e2e_demo_2027_videos v ON v.application_id=p.id
   LEFT JOIN ${await frontlineSource(db)} f ON f.application_id=p.id
-  WHERE p.id=? AND p.account_id=? AND v.position=? AND ${januaryDemoEligible('p')}
-  AND NOT EXISTS(SELECT 1 FROM e2e_january_demo_test_rosters r WHERE r.region=f.competition_region)
+  WHERE p.id=? AND p.account_id=? AND v.position=? AND ${januaryDemoEligible('p')}${rosterClosedGuard}
   AND (SELECT COUNT(*) FROM e2e_demo_2027_scores s WHERE s.application_id=p.id AND s.position=v.position)<?
   ON CONFLICT(application_id,position,reviewer_id) DO NOTHING`)
   .bind(reviewer.id,b.technique,b.interpretation,NOW(),b.application_id,owner.account_id,b.position,maxJudges).run();
@@ -177,22 +177,50 @@ export async function januaryRoster(request,env,organizer,context){
  if(!earlierOnlineJudging(env))return context.deny('frontline_results_required',409);
  const {json,deny,NOW,bodyJSON}=context;
  const post=request.method==='POST',db=env.DB;
+ const testingMode=env.GHV_REGISTRATION_WINDOW_MODE==='testing';
  const scores=applicantScores(await frontlineSource(db));
  const signature=`SELECT COALESCE(group_concat(id||':'||position||':'||judges||':'||points,'|'),'') FROM (${scores})`;
  const body=post?await bodyJSON(request):null;
  const regions=post?[body?.region]:['A','B'];
  if(regions.some(region=>!['A','B'].includes(region)))return deny('invalid_region',422);
+ if(post&&body?.action==='reopen'){
+  if(!testingMode)return deny('january_roster_already_recorded',409);
+  const region=regions[0];
+  await db.prepare('DELETE FROM e2e_january_demo_test_rosters WHERE region=?').bind(region).run();
+  return json({ok:true,region,reopened:true,testOnly:true});
+ }
  const results=[];
  for(const region of regions){
   const seats=limitFor(env,region),panel=januaryDemoPanel(env);
   const stored=await db.prepare('SELECT roster,published_at,seat_limit FROM e2e_january_demo_test_rosters WHERE region=?').bind(region).first();
   if(stored){
-   if(post)return deny('january_roster_already_recorded',409);
    const selected=JSON.parse(stored.roster);
+   if(post){
+    if(!testingMode)return deny('january_roster_already_recorded',409);
+    const manualIds=Array.isArray(body?.selected_ids)?new Set(body.selected_ids.map(String)):null;
+    if(!manualIds?.size)return deny('january_roster_already_recorded',409);
+    const rows=(await db.prepare(scores).bind(region).all()).results||[];
+    const {ranked}=rank(rows,panel);
+    const existingIds=new Set(selected.map(r=>r.application_id));
+    const newlySelected=ranked.filter(r=>manualIds.has(r.application_id)&&!existingIds.has(r.application_id));
+    if(!newlySelected.length)return deny('no_candidates',422);
+    const merged=[...selected,...newlySelected];
+    await db.prepare('UPDATE e2e_january_demo_test_rosters SET roster=?,organizer_id=?,published_at=? WHERE region=?')
+     .bind(JSON.stringify(merged),organizer.id,NOW(),region).run();
+    const email_summary=body?.send_email===true?await notifyAdvancingContestants(env,db,region,newlySelected):null;
+    return json({ok:true,region,selected:merged,added:newlySelected,...(email_summary?{email_summary}:{}),testOnly:true},201);
+   }
    // Never rewrite the historical roster; annotate withdrawn entries at read time.
    const withdrawn=await db.prepare(`SELECT p.id FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status='withdrawn'`).bind(stored.roster).all();
    const ids=new Set((withdrawn.results||[]).map(r=>r.id));
-   results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at});continue;
+   let extra={};
+   if(testingMode){
+    const rows=(await db.prepare(scores).bind(region).all()).results||[];
+    const {ranked,incomplete}=rank(rows,panel);
+    const existingIds=new Set(selected.map(r=>r.application_id));
+    extra={testing_reopen_allowed:true,unconfirmed_ranked:ranked.filter(r=>!existingIds.has(r.application_id)),incomplete};
+   }
+   results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at,...extra});continue;
   }
   const rows=(await db.prepare(scores).bind(region).all()).results||[];
   const {ranked,incomplete}=rank(rows,panel);

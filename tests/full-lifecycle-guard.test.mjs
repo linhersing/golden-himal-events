@@ -246,12 +246,44 @@ test('Gate 1–6: Full competition lifecycle (submit -> dual organizer mail -> a
  assert.equal(ownAfter.advanced_round1,true,'Contestant homepage must show Round 1 advancement');
  assert.equal(ownAfter.advanced_region,'A');
 
- // 6. Late contestant submits in already-locked Area A -> approval must diagnose 'region_roster_closed' (NOT supplement error)
+ // 6A. In testing mode, a new contestant in Area A can STILL be approved, scored, and incrementally promoted
+ // without deleting previously promoted test contestants (and only the newly added contestant receives advancement mail).
  const subLate=await call('applications','singer_late',sampleEntry({stageName:'LateA',region:'A',locale:'zh',demoCount:1}));
  assert.equal(subLate.status,201);
- const apprLate=await call('approve-test-application','organizer1',{application_id:subLate.data.application_id});
- assert.equal(apprLate.status,409);
- assert.equal(apprLate.data.error,'region_roster_closed','Closed region must report exact region_roster_closed code');
+ const appLate=subLate.data.application_id;
+ const apprLate=await call('approve-test-application','organizer1',{application_id:appLate});
+ assert.equal(apprLate.status,200,'Testing mode must allow approving new contestants even when an earlier test roster exists');
+ const scLate=await call('january-video-score','judge1',{application_id:appLate,position:1,technique:55,interpretation:37,no_conflict:true});
+ assert.equal(scLate.status,201,'Testing mode must allow scoring new contestants even when an earlier test roster exists');
+ const rosterMid=await call('january-test-roster','organizer1');
+ const regAMid=rosterMid.data.regions.find(r=>r.region==='A');
+ assert.equal(regAMid.testing_reopen_allowed,true);
+ assert.ok(regAMid.unconfirmed_ranked.some(r=>r.application_id===appLate),'Newly scored contestant must appear in unconfirmed_ranked');
+ const emailsBeforeAdd=sentEmails.length;
+ const advLate=await call('january-test-roster','organizer1',{region:'A',selected_ids:[appLate],send_email:true});
+ assert.equal(advLate.status,201,JSON.stringify(advLate.data));
+ assert.equal(advLate.data.email_summary?.sent,1,'Incremental testing promotion must email only the newly added contestant');
+ const newAdvMails=sentEmails.slice(emailsBeforeAdd);
+ assert.equal(newAdvMails.length,1);
+ assert.equal(newAdvMails[0].to,'singer_late@example.invalid');
+ const lateApps=await call('applications','singer_late');
+ assert.equal(lateApps.data.applications.find(a=>a.id===appLate)?.advanced_round1,true);
+
+ // 6B. In official mode, a closed region MUST strictly block late approvals with exact 'region_roster_closed' and disallow reopen
+ const subOfficialLate=await call('applications','singer_en',sampleEntry({stageName:'OfficialLateA',region:'A',locale:'en',demoCount:1}));
+ assert.equal(subOfficialLate.status,201);
+ env.GHV_REGISTRATION_WINDOW_MODE='official';
+ const apprOfficialLate=await call('approve-test-application','organizer1',{application_id:subOfficialLate.data.application_id});
+ assert.equal(apprOfficialLate.status,409);
+ assert.equal(apprOfficialLate.data.error,'region_roster_closed','Official closed region must report exact region_roster_closed code');
+ const reopenOfficial=await call('january-test-roster','organizer1',{region:'A',action:'reopen'});
+ assert.equal(reopenOfficial.status,409,'Official mode must reject roster reopen');
+
+ // 6C. Switching back to testing mode allows explicit reopen of the test roster
+ env.GHV_REGISTRATION_WINDOW_MODE='testing';
+ const reopenTest=await call('january-test-roster','organizer1',{region:'A',action:'reopen'});
+ assert.equal(reopenTest.status,200);
+ assert.equal(reopenTest.data.reopened,true);
 });
 
 test('Gate 3B & 3C: 48-hour supplement (Nepali) and rejection with reason (English) work cleanly without regressions',async t=>{
@@ -398,4 +430,15 @@ test('Gate 12: Core frontend scripts pass syntax verification with zero errors',
   execFileSync(process.execPath,['--check',file],{stdio:'pipe'});
  }
 });
+
+test('Gate 13: Backoffice friendlyError maps approval and roster error codes to Chinese messages',async()=>{
+ const simpleJs=await readFile(new URL('../public/simple.js',import.meta.url),'utf8');
+ const staffErrorsIdx=simpleJs.indexOf('online_judging_frontline_managed:');
+ assert.ok(staffErrorsIdx>0,'Backoffice errors map must exist');
+ const staffErrorsSlice=simpleJs.slice(staffErrorsIdx,staffErrorsIdx+1800);
+ for(const code of ['region_roster_closed','video_supplement_pending_or_expired','demo_video_missing','january_roster_already_recorded']){
+  assert.ok(staffErrorsSlice.includes(code+':'),`Backoffice friendlyError must map ${code}`);
+ }
+});
+
 
