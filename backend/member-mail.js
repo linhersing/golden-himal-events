@@ -26,6 +26,10 @@ export async function rememberVerifiedMailbox(env,id,email,locale){
  await env.DB.prepare("INSERT INTO e2e_member_mailboxes(account_id,address_ciphertext,locale) SELECT id,?,? FROM e2e_accounts WHERE id=? AND role='member' AND verified_at IS NOT NULL ON CONFLICT(account_id) DO UPDATE SET address_ciphertext=excluded.address_ciphertext,locale=excluded.locale")
   .bind(encode(iv)+'.'+encode(bytes),mailLocale(locale),id).run();
 }
+export async function rememberMemberLocale(env,id,locale){
+ if(!enabled(env)||!['zh','en','ne'].includes(locale))return;
+ await env.DB.prepare('UPDATE e2e_member_mailboxes SET locale=? WHERE account_id=?').bind(locale,id).run();
+}
 async function recipient(env,id,kind){
  if(kind==='supplement'){
   const open=await env.DB.prepare('SELECT 1 FROM e2e_test_video_supplements WHERE application_id=? AND submitted_at IS NULL').bind(id).first();
