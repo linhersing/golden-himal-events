@@ -312,21 +312,22 @@ body[data-page=member] #new-application-callout.start-callout{padding:.15rem 0;m
 #entry-confirmation strong {overflow-wrap:anywhere;max-width:100%;user-select:all}
 #entry-confirmation button {margin-top:10px;min-height:48px}
 
-/* Official Wedding Slogan Hero above Prize Card on /member#register */
+/* Official Wedding Slogan Hero above Prize Card on /member#register (seamless transparent PNG) */
 .member-slogan-hero{
- margin:8px 0 12px;
- border-radius:18px;
- overflow:hidden;
- background:#fdf9f2;
- border:1px solid rgba(214,178,108,.62);
- box-shadow:0 12px 28px -12px rgba(72,36,16,.24);
+ margin:2px auto 8px;
+ max-width:560px;
+ padding:0;
+ border:none;
+ border-radius:0;
+ background:transparent;
+ box-shadow:none;
  line-height:0;
 }
 .member-slogan-hero img{
  display:block;
  width:100%;
  height:auto;
- object-fit:cover;
+ object-fit:contain;
 }
 
 /* Official QR-landing Prize Hero Card on /member#register (CSP-safe & locale-aware) */
