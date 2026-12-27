@@ -277,7 +277,7 @@ export default {
       // Do not mix new applicant/OTP data with the legacy synthetic D1 fixture.
       // E2E_DB auto-provisions separately from the existing ghv-staging DB.
       if(!env.E2E_DB)return failure('e2e_database_not_bound',503);
-      return handleE2E(request,{...env,DB:env.E2E_DB});
+      return handleE2E(request,{...env,DB:env.E2E_DB},ctx);
     }
     if(pathname.startsWith('/api/staging/management/'))return handleManagement(request,env,ctx);
     if(pathname.startsWith('/api/staging/practice/'))return handlePractice(request,env);
