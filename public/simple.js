@@ -471,7 +471,7 @@ function friendlyError(e){
  return errors[e?.message]||mt('errUnknown');
  }
 
- const errors={online_judging_frontline_managed:'本關由前線自行評選，不使用線上評分。',frontline_results_required:'本關由前線提供晉級結果，平台不再要求線上評分。',admin_registration_conflict:'這筆報名已有更新，請確認目前資料後再試。',admin_registration_protected:'已有評分或晉級紀錄，這筆報名已鎖定。',admin_registration_readback_unavailable:'無法確認是否已儲存，請先重新查詢。',staff_human_check_unavailable:'工作人員真人驗證暫時無法使用，請稍後重試。',human_check_required:'請重新完成真人驗證，再寄送驗證碼。',staff_reauthentication_required:'請先在工作人員入口重新驗證登入。',self_review_disallowed:'同一信箱不能評自己的參賽作品，請由其他獨立評審評分。',too_many_code_requests:'驗證信已達次數限制，請稍候再試；登入後切換已授權身分不必重新寄信。',e2e_not_configured:'目前尚未開通 Email 驗證服務，無法登入。正式系統需先完成寄信設定。',test_email_service_unavailable:'寄信服務目前不可使用，請稍後或確認平台設定。',not_on_test_allowlist:'此 Email 尚未獲授權，目前只接受受邀帳號。',expired_or_invalid_code:'驗證碼錯誤或已過期，請重新取得。',login_required:'登入已逾時，請重新登入後台。',organizer_only:'這個帳號不是主辦單位，無權查看管理資料。',reviewer_only:'這個帳號不是評審，無權打分。',member_only:'此帳號並非會員。',update_locked:'這筆資料已進入審核或模擬繳費階段，無法直接修改。',delete_locked:'這筆資料已進入評審或後續流程，無法直接刪除。',invalid_demo_url:'請輸入有效的公開作品連結。',annual_category_locked:'年度組別已鎖定。',already_scored_or_unavailable:'你已評過這位選手，不能重複給分。'};return errors[e?.message]||('目前無法完成操作（'+(e?.message||'連線失敗')+'）。')}
+ const errors={online_judging_frontline_managed:'本關由前線自行評選，不使用線上評分。',frontline_results_required:'本關由前線提供晉級結果，平台不再要求線上評分。',region_roster_closed:'該賽區已確認晉級名單並封榜，無法再核准該區新報名。',video_supplement_pending_or_expired:'此選手正在等待 48 小時補件（或補件已逾期），無法直接核准。',demo_video_missing:'此選手尚未提供有效參賽影片，無法核准。',january_roster_already_recorded:'該賽區已完成晉級名單確認。',admin_registration_conflict:'這筆報名已有更新，請確認目前資料後再試。',admin_registration_protected:'已有評分或晉級紀錄，這筆報名已鎖定。',admin_registration_readback_unavailable:'無法確認是否已儲存，請先重新查詢。',staff_human_check_unavailable:'工作人員真人驗證暫時無法使用，請稍後重試。',human_check_required:'請重新完成真人驗證，再寄送驗證碼。',staff_reauthentication_required:'請先在工作人員入口重新驗證登入。',self_review_disallowed:'同一信箱不能評自己的參賽作品，請由其他獨立評審評分。',too_many_code_requests:'驗證信已達次數限制，請稍候再試；登入後切換已授權身分不必重新寄信。',e2e_not_configured:'目前尚未開通 Email 驗證服務，無法登入。正式系統需先完成寄信設定。',test_email_service_unavailable:'寄信服務目前不可使用，請稍後或確認平台設定。',not_on_test_allowlist:'此 Email 尚未獲授權，目前只接受受邀帳號。',expired_or_invalid_code:'驗證碼錯誤或已過期，請重新取得。',login_required:'登入已逾時，請重新登入後台。',organizer_only:'這個帳號不是主辦單位，無權查看管理資料。',reviewer_only:'這個帳號不是評審，無權打分。',member_only:'此帳號並非會員。',update_locked:'這筆資料已進入審核或模擬繳費階段，無法直接修改。',delete_locked:'這筆資料已進入評審或後續流程，無法直接刪除。',invalid_demo_url:'請輸入有效的公開作品連結。',annual_category_locked:'年度組別已鎖定。',already_scored_or_unavailable:'你已評過這位選手，不能重複給分。'};return errors[e?.message]||('目前無法完成操作（'+(e?.message||'連線失敗')+'）。')}
 async function api(path,body){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),18000);
  try{
@@ -2026,6 +2026,70 @@ async function renderJanuaryRoster(){
     });
    };
    card.append(submit);
+  }
+  if(region.published_at&&Array.isArray(region.unconfirmed_ranked)&&region.unconfirmed_ranked.length){
+   card.append(node('p',t('測試模式 · 新評分選手（可直接追加晉級並寄信）','Test mode · Newly scored contestants','परीक्षण मोड · नयाँ मूल्याङ्कन गरिएका सहभागी'),'minor'));
+   const extraList=node('div',undefined,'advancement-list');
+   const extraCbs=[];
+   region.unconfirmed_ranked.forEach((row,idx)=>{
+    const item=node('label',undefined,'advancement-row is-checkable');
+    const cb=document.createElement('input');
+    cb.type='checkbox';
+    cb.className='advancement-check';
+    cb.value=row.application_id;
+    cb.checked=true;
+    extraCbs.push(cb);
+    item.append(cb);
+    const info=node('div',undefined,'advancement-info');
+    info.append(node('strong',`+${idx+1} `+(row.stage_name||sw('選手'))));
+    info.append(node('span',`Demo ${row.position} · ${row.average} ${t('分','pts','अङ्क')}`,'minor'));
+    item.append(info,node('span',`${row.average} ${t('分','pts','अङ्क')}`,'advancement-badge is-pass'));
+    extraList.append(item);
+   });
+   card.append(extraList);
+   const addBtn=node('button','','btn btn-primary advancement-submit');
+   addBtn.type='button';
+   const syncAdd=()=>{
+    const picked=extraCbs.filter(cb=>cb.checked).length;
+    addBtn.disabled=picked===0;
+    addBtn.textContent=t(`追加確認晉級並寄發通知信（已選 ${picked} 位）`,`Add & Email Selected (${picked})`,`थप ${picked} जनालाई पुष्टि र इमेल पठाउनुहोस्`);
+   };
+   extraCbs.forEach(cb=>cb.addEventListener('change',syncAdd));
+   syncAdd();
+   addBtn.onclick=()=>{
+    const ids=extraCbs.filter(cb=>cb.checked).map(cb=>cb.value);
+    if(!ids.length)return;
+    const msg=t(
+     `確定追加這 ${ids.length} 位選手晉級 ${region.region} 區初賽，並立即寄出錄取通知信？`,
+     `Add these ${ids.length} contestant(s) to Area ${region.region} Round 1 and email them immediately?`,
+     `यी ${ids.length} जनालाई क्षेत्र ${region.region} मा थप गरी इमेल पठाउने हो?`
+    );
+    if(confirm(msg))run(async()=>{
+     const res=await api('january-test-roster',{region:region.region,selected_ids:ids,send_email:true});
+     const sent=res?.email_summary?.sent||0,skipped=res?.email_summary?.skipped||0,reason=res?.email_summary?.reason||'';
+     status(t(
+      `✅ 已追加 ${ids.length} 位選手晉級 ${region.region} 區，已寄出 ${sent} 封錄取通知信${skipped?`（略過 ${skipped} 封${reason?'：'+reason:''}）`:''}。`,
+      `✅ Added ${ids.length} to Area ${region.region} (${sent} emails sent${skipped?`, ${skipped} skipped${reason?': '+reason:''}`:''}).`,
+      `✅ क्षेत्र ${region.region} मा ${ids.length} जना थप गरियो (${sent} इमेल पठाइयो)।`
+     ),sent===0&&ids.length>0);
+     await renderJanuaryRoster();
+    });
+   };
+   card.append(addBtn);
+  }
+  if(region.published_at&&region.testing_reopen_allowed){
+   const reopenBtn=node('button',t('解除測試封榜（重測用）','Reopen Test Roster','परीक्षण सूची पुनः खोल्नुहोस्'),'btn btn-soft');
+   reopenBtn.type='button';
+   reopenBtn.style.marginTop='8px';
+   reopenBtn.onclick=()=>{
+    if(!confirm(t(`確定解除 ${region.region} 區的測試封榜？已寄出的信件不受影響，解除後可重新勾選測試。`,`Reopen Area ${region.region} test roster?`,`क्षेत्र ${region.region} को परीक्षण सूची पुनः खोल्ने हो?`)))return;
+    run(async()=>{
+     await api('january-test-roster',{region:region.region,action:'reopen'});
+     status(t(`已解除 ${region.region} 區測試封榜，可重新核准、評分與確認晉級。`,`Area ${region.region} test roster reopened.`,`क्षेत्र ${region.region} पुनः खोलियो।`));
+     await renderJanuaryRoster();
+    });
+   };
+   card.append(reopenBtn);
   }
   grid.append(card);
  }
