@@ -295,6 +295,7 @@ const staff=page==='back',prefix=staff?'back':'member';
 let streamMemberUI=null;
 let busy=false,challenge=null,role=staff?'organizer':'member',account=null,profileEnabled=false,frontlineFormEnabled=false,museFormEnabled=false,fiveDemoEnabled=false,fiveDemoJanuaryOnly=false,eligibilityUploadEnabled=false;
 let staffJudgingPolicy={mode:'final_only'};
+let staffView='role';
 const statusBox=$(prefix+'-status');
 let staffSessionDeadline=0,staffSessionTimer=null;
 function resetStaffSessionTimer(){
@@ -845,10 +846,32 @@ function setupFrontlineForm(enabled,birthDateMax){
 function applyStaffJudgingPolicy(value){
  if(value?.judging_policy)staffJudgingPolicy=value.judging_policy.mode==='all_stages_test'?{mode:'all_stages_test'}:{mode:'final_only'};
  const legacy=staffJudgingPolicy.mode==='all_stages_test',notice=$('staff-judging-notice');
+ if(!legacy&&staffView==='advancement')staffView='role';
  if(notice){
   const l=window.GHVLocale?.lang||'zh';
-  const legacyText=l==='ne'?'आयोजकले स्वीकृत गरेका सहभागी मात्र यहाँ देखिन्छन्। अंक: प्रविधि 0–60 + भाव 0–40 (उच्चतम डेमो स्वतः छानिन्छ)।':l.startsWith('en')?'Only organizer-approved contestants appear here. Scoring: Technique 0–60 + Expression 0–40 (highest Demo auto-selected).':'僅顯示主辦方「已核准」的選手。評分標準：技巧 0–60 ＋ 情感 0–40，多支作品自動取最高分。';
-  notice.dataset.staffText=legacy?'僅顯示主辦方「已核准」的選手。評分標準：技巧 0–60 ＋ 情感 0–40，多支作品自動取最高分。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
+  const isEn=l.startsWith('en'),isNe=l==='ne';
+  const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
+  let legacyText='';
+  if(staffView==='advancement'){
+   legacyText=t(
+    '第 3 步｜晉級名單：檢視 A 區／B 區評分結果，勾選晉級「2/12 區域初賽」選手並寄發錄取通知信。',
+    'Step 3 · Advancing List: Review Area A & B scores, select contestants advancing to Feb 12 Regional Round 1, and send notifications.',
+    'चरण ३ · उत्तीर्ण सूची: क्षेत्र A र B को नतिजा हेरी फेब्रुअरी १२ क्षेत्रीय पहिलो चरणका लागि छनोट गरी इमेल पठाउनुहोस्।'
+   );
+  }else if(role==='organizer'){
+   legacyText=t(
+    '第 1 步｜主辦審核：檢查報名資料與影片，決定「核准」、「48 小時補件」或「不核准」；核准後即送入第 2 步評審打分。',
+    'Step 1 · Organizer Review: Verify registration details and videos to Approve, request a 48h supplement, or Reject. Approved entries move to Step 2 Judging.',
+    'चरण १ · आयोजक समीक्षा: दर्ता विवरण र भिडियो जाँच गरी स्वीकृत, ४८ घण्टा पूरक वा अस्वीकृत गर्नुहोस्।'
+   );
+  }else{
+   legacyText=t(
+    '第 2 步｜評審打分：僅顯示已核准選手。評分標準：技巧 0–60 ＋ 情感 0–40，多支作品自動取最高分；評完請至第 3 步確認晉級。',
+    'Step 2 · Judging: Only approved contestants appear here. Scoring: Technique 0–60 + Expression 0–40 (highest Demo auto-selected). Confirm advancing singers in Step 3.',
+    'चरण २ · मूल्याङ्कन: स्वीकृत सहभागी मात्र यहाँ देखिन्छन्। अंक: प्रविधि 0–60 + भाव 0–40 (उच्चतम डेमो स्वतः छानिन्छ)।'
+   );
+  }
+  notice.dataset.staffText=legacy?legacyText:'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
   notice.textContent=legacy?legacyText:sw(notice.dataset.staffText);
  }
  const stat=$('scores-count')?.closest('.dash-stat');if(stat)stat.hidden=!legacy;
@@ -857,8 +880,33 @@ function applyStaffJudgingPolicy(value){
 }
 function staffTabs(){
  const roles=account?.available_roles||[account?.role];
- document.querySelector('.role-tabs')?.toggleAttribute('hidden',!account);
- document.querySelectorAll('[data-role-tab]').forEach(b=>{b.hidden=!roles.includes(b.dataset.roleTab);b.classList.toggle('active',b.dataset.roleTab===role);if(b.dataset.roleTab==='reviewer'){b.removeAttribute('data-t');b.dataset.staffText=staffJudgingPolicy.mode==='all_stages_test'?'評審':'決賽評審（TEST）';b.textContent=sw(b.dataset.staffText)}});
+ const legacy=staffJudgingPolicy.mode==='all_stages_test';
+ const isAdv=legacy&&staffView==='advancement';
+ const l=window.GHVLocale?.lang||'zh';
+ const isEn=l.startsWith('en'),isNe=l==='ne';
+ const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
+ const tabsWrap=document.querySelector('.role-tabs');
+ tabsWrap?.toggleAttribute('hidden',!account);
+ tabsWrap?.classList.toggle('has-advancement-tab',Boolean(account&&legacy));
+ document.querySelectorAll('[data-role-tab]').forEach(b=>{
+  const tabRole=b.dataset.roleTab;
+  b.hidden=!roles.includes(tabRole);
+  b.classList.toggle('active',!isAdv&&tabRole===role);
+  if(tabRole==='organizer'){
+   if(legacy){b.removeAttribute('data-t');b.textContent=t('① 主辦審核','1. Review','१. समीक्षा');}
+   else{b.dataset.staffText='主辦方';b.textContent=sw('主辦方');}
+  }else if(tabRole==='reviewer'){
+   b.removeAttribute('data-t');
+   if(legacy){b.textContent=t('② 評審打分','2. Judging','२. मूल्याङ्कन');}
+   else{b.dataset.staffText='決賽評審（TEST）';b.textContent=sw(b.dataset.staffText);}
+  }
+ });
+ const advTab=document.querySelector('[data-advancement-tab="advancement"]');
+ if(advTab){
+  advTab.hidden=!(account&&legacy);
+  advTab.classList.toggle('active',isAdv);
+  advTab.textContent=t('③ 晉級名單','3. Advancing','३. उत्तीर्ण');
+ }
 }
 // An authenticated member may still have a transient application-list failure.
 // Keep the verified session, let them type a local draft, but prevent an
@@ -1170,9 +1218,39 @@ const change=$(staff?'back-change':'change-mail');change?.addEventListener('clic
   mailForm.elements.email.focus();
  }
 });
-$(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
+$(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;staffView='role';authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
 }
-async function dashboard(){if(!account)return;if(staff){if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}
+async function renderAdvancementView(){
+ const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),january=$('january-roster-tools'),panel=$('january-test-roster');
+ if(org)org.hidden=true;
+ if(judge)judge.hidden=true;
+ if(!adv||!january||!panel)return;
+ const enabled=staffJudgingPolicy.mode==='all_stages_test';
+ adv.hidden=!enabled;
+ january.hidden=!enabled;
+ if(!enabled)return;
+ const l=window.GHVLocale?.lang||'zh';
+ const isEn=l.startsWith('en'),isNe=l==='ne';
+ const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
+ const eyebrow=$('advancement-eyebrow'),title=$('advancement-page-title'),refreshBtn=$('advancement-refresh-btn');
+ if(eyebrow)eyebrow.textContent=t('STEP 3 · 晉級核定與通知','STEP 3 · ADVANCEMENT & NOTIFICATIONS','चरण ३ · उत्तीर्ण पुष्टि र सूचना');
+ if(title)title.textContent=t('🏆 海選晉級名單（A 區／B 區）','🏆 Audition Advancing List (Area A & B)','🏆 छनोट उत्तीर्ण सूची (क्षेत्र A र B)');
+ if(refreshBtn)refreshBtn.textContent=t('重新整理名單','Refresh List','सूची ताजा गर्नुहोस्');
+ const canConfirm=Array.isArray(account?.available_roles)&&account.available_roles.includes('organizer');
+ if(canConfirm){
+  await renderJanuaryRoster();
+ }else{
+  panel.replaceChildren(node('p',
+   t(
+    '所有評審完成評分後，系統會自動彙整最高分 Demo 與平均分，由具備主辦權限的負責人在此核定 A 區／B 區前 50 名晉級名單並寄發通知信。',
+    'Once judges finish scoring, the system aggregates the highest-scoring Demo and averages. Staff with organizer permission confirm the Area A & B advancing list here.',
+    'सबै निर्णायकले मूल्याङ्कन पूरा गरेपछि आयोजकले यहाँबाट क्षेत्र A र B का उत्तीर्ण सूची पुष्टि गरी इमेल पठाउनेछन्।'
+   ),
+   'minor'
+  ));
+ }
+}
+async function dashboard(){if(!account)return;if(staff){if(staffView==='advancement'&&staffJudgingPolicy.mode==='all_stages_test'){clearAdminRegistrations();await renderAdvancementView();}else if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}
 function memberCanEdit(a){
  if(a.status==='withdrawn'||a.status==='rejected')return false;
  return a.can_edit===true||a.can_edit===1||a.can_edit==='1'||
@@ -2525,7 +2603,7 @@ function setupStreamDiagnostics(apps,openEntry){
 async function renderOrganizer(){
  clearStaffWorkspace();
  const dashboard=$('organizer-dashboard');
- dashboard.hidden=false;$('judge-dashboard').hidden=true;
+ dashboard.hidden=false;$('judge-dashboard').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;
  paintOrganizerOverview(null);$('organizer-overview-error').hidden=true;
  let v;
  try{v=await api('organizer-queue?view=workbench')}
@@ -3223,7 +3301,7 @@ async function renderOrganizer(){
 async function renderJudge(){
  clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();clearStreamDiagnostics();window.GHVPaidServices?.clear();window.GHVSheetViewer?.clear();
  $('organizer-correction-list').replaceChildren();
- $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;
+ $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;
  const v=await api('reviewer-queue?view=workbench');
  applyStaffJudgingPolicy(v);staffTabs();
  const queue=(v.queue||[]).filter(entry=>staffJudgingPolicy.mode==='all_stages_test'||entry.phase==='final');
@@ -3645,24 +3723,7 @@ async function renderJudge(){
   if(bottomSeq)content.append(bottomSeq);
  }
  function refreshJudgeAdvancement(){
-  const january=$('january-roster-tools'),panel=$('january-test-roster');
-  if(!january||!panel)return;
-  const enabled=staffJudgingPolicy.mode==='all_stages_test';
-  january.hidden=!enabled;
-  if(!enabled)return;
-  january.open=true;
-  const canConfirm=Array.isArray(account?.available_roles)&&account.available_roles.includes('organizer');
-  if(canConfirm){
-   run(renderJanuaryRoster);
-  }else{
-   const l=window.GHVLocale?.lang||'zh';
-   panel.replaceChildren(node('p',
-    l==='ne'?'सबै निर्णायकले मूल्याङ्कन पूरा गरेपछि आयोजकले यहाँबाट क्षेत्र A र B का शीर्ष ५० उत्तीर्ण सूची पुष्टि गर्नेछन्।':
-    l.startsWith('en')?'Once all judges finish scoring, the organizer confirms the Area A & B Top 50 advancement roster here.':
-    '所有評審完成評分後，系統會自動彙整最高分 Demo 與平均分，由具備主辦權限的負責人在此核定 A 區／B 區前 50 名晉級名單。',
-    'minor'
-   ));
-  }
+  if(staffView==='advancement')run(renderAdvancementView);
  }
  const judgeActor=account.id;
  function judgeEntryScoreMeta(entryId){
@@ -4028,8 +4089,35 @@ const application=$('application-form'),details=$('application-details'),start=$
  // The #register deep link is handled by the same always-visible registration section.
  loadSession();
 }else if(page==='back'){
- window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}});
- setupAuth();staffTabs();document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.roleTab;if(next===role||!account)return;run(async()=>{const v=await api('switch-role',{role:next});const updated=await api('me');account=updated.account||v.account;role=account.role;trackStaffSession(updated);staffTabs();await dashboard();status('已切換為'+(role==='organizer'?'主辦方':'評審')+'。')})}));loadSession();
+ window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){if(staffView==='advancement')run(renderAdvancementView);else{window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}}});
+ setupAuth();staffTabs();
+ document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{
+  const next=button.dataset.roleTab;
+  if(!account)return;
+  if(next===role&&staffView==='role')return;
+  run(async()=>{
+   staffView='role';
+   if(next!==role){
+    const v=await api('switch-role',{role:next});
+    const updated=await api('me');
+    account=updated.account||v.account;role=account.role;trackStaffSession(updated);
+   }
+   applyStaffJudgingPolicy();staffTabs();await dashboard();
+   const l=window.GHVLocale?.lang||'zh';
+   status(l==='ne'?(role==='organizer'?'आयोजक समीक्षामा सारियो।':'मूल्याङ्कनमा सारियो।'):l.startsWith('en')?(role==='organizer'?'Switched to Organizer Review.':'Switched to Judging.'):('已切換為'+(role==='organizer'?'主辦審核':'評審打分')+'。'));
+  });
+ }));
+ document.querySelector('[data-advancement-tab="advancement"]')?.addEventListener('click',()=>{
+  if(!account||staffJudgingPolicy.mode!=='all_stages_test'||staffView==='advancement')return;
+  run(async()=>{
+   staffView='advancement';
+   applyStaffJudgingPolicy();staffTabs();await dashboard();
+   const l=window.GHVLocale?.lang||'zh';
+   status(l==='ne'?'उत्तीर्ण सूचीमा सारियो।':l.startsWith('en')?'Switched to Advancing List.':'已切換為海選晉級名單。');
+  });
+ });
+ $('advancement-refresh-btn')?.addEventListener('click',()=>{if(account)run(renderAdvancementView)});
+ loadSession();
  for(const button of document.querySelectorAll('[data-staff-excel]')){
   button.addEventListener('click',()=>downloadStaffExcel(button.dataset.staffExcel,button));
  }

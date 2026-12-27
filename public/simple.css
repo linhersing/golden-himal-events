@@ -3587,6 +3587,62 @@ body[data-page="back"] .staff-song-split .staff-video-toolbar .organizer-record-
  min-height:48px;
  font-weight:800;
 }
+body[data-page="back"] .role-tabs.has-advancement-tab{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ margin:10px 0 14px;
+}
+body[data-page="back"] .role-tabs.has-advancement-tab button{
+ min-height:48px;
+ padding:8px 10px;
+ font-size:.92rem;
+ font-weight:800;
+ white-space:nowrap;
+ text-align:center;
+ transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+}
+body[data-page="back"] .role-tabs.has-advancement-tab button[data-advancement-tab]{
+ border-color:#c8a464;
+ color:#6b461e;
+ background:#fffaf0;
+}
+body[data-page="back"] .role-tabs.has-advancement-tab button[data-advancement-tab].active{
+ background:linear-gradient(135deg,#7a4a24 0%,#5f342c 100%);
+ border-color:#5f342c;
+ color:#fff;
+ box-shadow:0 6px 16px rgba(95,52,44,.22);
+}
+@media(max-width:440px){
+ body[data-page="back"] .role-tabs.has-advancement-tab{
+  gap:6px;
+ }
+ body[data-page="back"] .role-tabs.has-advancement-tab button{
+  padding:8px 6px;
+  font-size:.82rem;
+ }
+}
+.advancement-page-head{
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+ margin-bottom:14px;
+ padding-bottom:12px;
+ border-bottom:1px solid #eadcc9;
+}
+.advancement-page-head h2{
+ margin:4px 0 0;
+ font-size:1.25rem;
+ color:#49362d;
+}
+.advancement-page-head .btn{
+ min-height:42px;
+ padding:8px 14px;
+ font-size:.86rem;
+}
+
 
 
 
