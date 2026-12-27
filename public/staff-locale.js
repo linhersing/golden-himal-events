@@ -222,6 +222,7 @@ const words={
  '台風':['Stage presence','मञ्च प्रस्तुति'],
  '儀容':['Appearance','वेशभूषा'],
  '我確認此次評分沒有利益衝突。':['I confirm I have no conflict of interest.','यस मूल्याङ्कनमा मेरो स्वार्थको द्वन्द्व छैन।'],
+ '我與這位選手沒有親屬或利益關係，保證公正評分。':['I have no personal or family ties with this contestant and will score fairly.','मसँग यस प्रतियोगीको कुनै पारिवारिक वा व्यक्तिगत स्वार्थ छैन र निष्पक्ष मूल्याङ्कन गर्छु।'],
  '儲存評分':['Save score','अङ्क सुरक्षित गर्नुहोस्'],
  '正在儲存…':['Saving…','सुरक्षित हुँदैछ…'],
  '已儲存':['Score saved','अङ्क सुरक्षित भयो'],

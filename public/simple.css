@@ -2901,6 +2901,60 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  font-size:1.05rem;
  font-weight:800;
 }
+.judge-batch-submit-card{
+ margin:18px 0 14px;
+ padding:18px;
+ border-radius:16px;
+ background:linear-gradient(180deg,#fffaf0 0%,#fdf4e1 100%);
+ border:2px solid #c99432;
+ box-shadow:0 6px 20px rgba(133,89,20,.12);
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+}
+.judge-batch-submit-title{
+ margin:0;
+ font-size:1.08rem;
+ font-weight:800;
+ color:#4d2d1d;
+}
+.judge-batch-submit-summary{
+ margin:0;
+ padding:10px 12px;
+ border-radius:10px;
+ background:#ffffff;
+ border:1px solid #e6d4b2;
+ color:#5c3d16;
+ font-size:.96rem;
+ font-weight:700;
+}
+.judge-batch-submit-summary.is-ready{
+ background:#eef8f1;
+ border-color:#72b88d;
+ color:#14522d;
+}
+.judge-batch-submit-card .check{
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
+ font-size:.98rem;
+ font-weight:700;
+ color:#2b1810;
+ cursor:pointer;
+}
+.judge-batch-submit-card input[type=checkbox]{
+ width:22px;
+ height:22px;
+ flex:0 0 22px;
+ margin-top:2px;
+ accent-color:#9e6b16;
+}
+.judge-batch-submit-card .judge-score-submit{
+ width:100%;
+ min-height:50px;
+ font-size:1.05rem;
+ font-weight:800;
+}
 .judge-roster-card{
  display:flex;
  flex-direction:column;
