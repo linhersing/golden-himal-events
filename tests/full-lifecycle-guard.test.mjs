@@ -314,3 +314,88 @@ test('Gate 7: member.html and backoffice.html keep identical simple.js and simpl
  assert.ok(mCss&&bCss,'Both HTML pages must include versioned simple.css');
  assert.equal(mCss,bCss,'member.html and backoffice.html simple.css?v= must match');
 });
+
+test('Gate 8–11: Eligibility bounds (18+, <=5 Demos, no duplicate), edit-before/lock-after approval, reviewer PII isolation, and self-withdrawal',async t=>{
+ const {call,sampleEntry}=await createFixture(t);
+
+ // Gate 8A: Under-18 contestant must be rejected
+ const under18=await call('applications','singer_en',{...sampleEntry({stageName:'TooYoung',region:'A',locale:'en',demoCount:1}),birth_date:'2015-01-01'});
+ assert.equal(under18.status,422);
+ assert.equal(under18.data.error,'age_below_18');
+
+ // Gate 8B: More than 5 Demos must be rejected
+ const tooMany=await call('applications','singer_en',sampleEntry({stageName:'SixDemos',region:'A',locale:'en',demoCount:6}));
+ assert.equal(tooMany.status,422);
+ assert.equal(tooMany.data.error,'invalid_demo_count');
+
+ // Gate 9A: Valid submission -> editable BEFORE approval -> duplicate in same round blocked
+ const sub=await call('applications','singer_en',sampleEntry({stageName:'EditMe',region:'A',locale:'en',demoCount:1}));
+ assert.equal(sub.status,201,JSON.stringify(sub.data));
+ const appId=sub.data.application_id;
+
+ const dup=await call('applications','singer_en',sampleEntry({stageName:'EditMeDup',region:'A',locale:'en',demoCount:1}));
+ assert.equal(dup.status,409);
+
+ const editBefore=await call('update-application','singer_en',{
+  application_id:appId,locale:'zh',stage_name:'EditMeUpdated',
+  song_title:'Updated Song',original_artist:'Updated Artist',song_language:'Chinese',
+  demo_url:'https://youtu.be/UpdatedDemo1'
+ });
+ assert.equal(editBefore.status,200,JSON.stringify(editBefore.data));
+ assert.equal(editBefore.data.stage_name,'EditMeUpdated');
+
+ // Gate 9B: After organizer approval, contestant can NO LONGER edit
+ const appr=await call('approve-test-application','organizer1',{application_id:appId});
+ assert.equal(appr.status,200);
+ const editAfter=await call('update-application','singer_en',{
+  application_id:appId,stage_name:'SneakySwap',
+  song_title:'Sneaky Song',original_artist:'Sneaky Artist',song_language:'Chinese',
+  demo_url:'https://youtu.be/SneakyDemo1'
+ });
+ assert.equal(editAfter.status,409);
+ assert.equal(editAfter.data.error,'update_locked');
+
+ // Gate 10: Reviewer queue & online sheet export MUST NEVER leak private PII; Organizer export DOES include it
+ const revQueue=await call('reviewer-queue?view=workbench','judge1');
+ assert.equal(revQueue.status,200);
+ const revJson=JSON.stringify(revQueue.data);
+ assert.ok(!revJson.includes('+977 9801112233'),'reviewer-queue must never leak phone');
+ assert.ok(!revJson.includes('form-only@example.invalid'),'reviewer-queue must never leak contact email');
+ assert.ok(!revJson.includes('Main St 1'),'reviewer-queue must never leak street address');
+
+ const revSheet=await call('reviewer-export?format=json&lang=zh','judge1',{});
+ assert.equal(revSheet.status,200,JSON.stringify(revSheet.data));
+ const revSheetJson=JSON.stringify(revSheet.data);
+ assert.ok(revSheetJson.includes('EditMeUpdated'),'reviewer sheet must include approved stage name');
+ assert.ok(!revSheetJson.includes('+977 9801112233'),'reviewer sheet must never leak phone');
+ assert.ok(!revSheetJson.includes('form-only@example.invalid'),'reviewer sheet must never leak contact email');
+
+ const orgSheet=await call('organizer-export?format=json&lang=zh','organizer1',{});
+ assert.equal(orgSheet.status,200,JSON.stringify(orgSheet.data));
+ assert.ok(JSON.stringify(orgSheet.data).includes('+977 9801112233'),'organizer sheet must include full contact details');
+
+ // Gate 11: Contestant voluntary withdrawal locks entry from approval
+ const subW=await call('applications','singer_ne',sampleEntry({stageName:'WithdrawMe',region:'B',locale:'ne',demoCount:1}));
+ assert.equal(subW.status,201);
+ const wd=await call('withdraw-entry','singer_ne',{application_id:subW.data.application_id});
+ assert.equal(wd.status,200,JSON.stringify(wd.data));
+ const apprW=await call('approve-test-application','organizer1',{application_id:subW.data.application_id});
+ assert.equal(apprW.status,409);
+ assert.equal(apprW.data.error,'test_approval_not_allowed');
+});
+
+test('Gate 12: Core frontend scripts pass syntax verification with zero errors',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const files=[
+  'public/simple.js',
+  'public/organizer-sheet-viewer.js',
+  'public/page-locale.js',
+  'public/staff-locale.js',
+  'public/stream-upload-TEST.js',
+  'public/stream-member-TEST.js'
+ ];
+ for(const file of files){
+  execFileSync(process.execPath,['--check',file],{stdio:'pipe'});
+ }
+});
+
