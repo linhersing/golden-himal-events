@@ -1,0 +1,21 @@
+name: Full-Lifecycle Regression Guard
+
+on:
+  push:
+    branches: [codex/initial-site, main]
+  pull_request:
+
+jobs:
+  lifecycle-guard:
+    name: Verify full contest lifecycle (submit, mail, review, score, advance, privacy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run full competition lifecycle guard + build + privacy scan
+        run: pnpm verify:lifecycle
