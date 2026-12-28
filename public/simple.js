@@ -325,29 +325,32 @@ if(page==='announcements'){
   renderRegionCards();
 
   const nextBox=escEl('aside',undefined,'ann-next-guide');
-  nextBox.append(
-   escEl('h3',t('📅 下一階段報到與比賽須知','📅 Next Stage Check-In & Event Info','📅 अर्को चरण र उपस्थिति जानकारी')),
-   escEl('ul',undefined,'ann-next-list')
-  );
-  const ul=nextBox.querySelector('ul');
-  const notes=[
-   t('實體區域初賽預定日期：2027 年 2 月 12 日（尼泊爾時間；確切時間與大專院校場地將以官方 Email 與此公告欄通知）。','Regional Round 1 target date: February 12, 2027 (Nepal Time; exact check-in time and venue will be emailed and posted here).','क्षेत्रीय पहिलो चरण: २०२७ फेब्रुअरी १२ (नेपाल समय; यकिन समय र स्थान इमेल र यही सूचनामा प्रकाशित गरिनेछ)।'),
-   t('全程免費參賽，並致贈 Golden Himal Palace 官方紀念 T-shirt 乙件（另規劃每張 NPR 10,000 餐飲折抵券，依主辦公告為準）。','Free participation plus an official Golden Himal Palace T-shirt (and NPR 10,000 dining voucher plan per official rules).','पूर्ण रूपमा निःशुल्क सहभागिता तथा आधिकारिक Golden Himal Palace टी-सर्ट प्रदान गरिनेछ।'),
-   t('現場報到請務必攜帶有效身分證明文件正本（身分證、出生證明、學生證或工作證擇一）核對身分。','Please bring an original valid ID (citizenship, birth certificate, student ID, or work ID) for on-site verification.','स्थानीय दर्ताका लागि सक्कल परिचयपत्र अनिवार्य साथमा ल्याउनुहोस्।'),
-   t('對結果有異議者，請於公布後 48 小時內檢附具體事證寄至 goldenhimalpalace@gmail.com。','Any formal appeal with evidence must be submitted within 48 hours of publication to goldenhimalpalace@gmail.com.','नतिजासम्बन्धी दाबी-विरोध ४८ घण्टाभित्र प्रमाणसहित goldenhimalpalace@gmail.com मा पठाउनुहोस्।')
+  nextBox.append(escEl('h3',t('下一階段 · 報到須知','Next Stage · Check-In','अर्को चरण · उपस्थिति')));
+  const rows=[
+   ['📅',t('2027/2/12','Feb 12, 2027','२०२७ फेब्रुअरी १२'),t('實體區域初賽（尼泊爾時間）。確切時間與場地以 Email 及本公告欄通知。','Regional Round 1 (Nepal Time). Exact time and venue by Email and on this board.','क्षेत्रीय पहिलो चरण। यकिन समय र स्थान इमेल र यहाँ सूचित गरिनेछ।')],
+   ['🎁',t('全程免費','Free to enter','निःशुल्क'),t('贈官方紀念 T-shirt 乙件；另規劃 NPR 10,000 餐飲折抵券（依主辦公告）。','Official T-shirt included; NPR 10,000 dining voucher planned (per organizer notice).','आधिकारिक टी-सर्ट; NPR १०,००० खाना भाउचर योजना।')],
+   ['🪪',t('攜帶證件正本','Bring original ID','सक्कल परिचयपत्र'),t('身分證、出生證明、學生證或工作證，擇一。','Citizenship, birth certificate, student or work ID — any one.','नागरिकता, जन्मदर्ता, विद्यार्थी वा कार्य परिचयपत्र मध्ये एक।')],
+   ['✉️',t('48 小時內申訴','Appeal in 48 hours','४८ घण्टाभित्र उजुरी'),t('公布後 48 小時內，附具體事證寄 goldenhimalpalace@gmail.com。','Within 48 hours of publication, send evidence to goldenhimalpalace@gmail.com.','प्रकाशनपछि ४८ घण्टाभित्र प्रमाणसहित goldenhimalpalace@gmail.com मा पठाउनुहोस्।')]
   ];
-  for(const line of notes)ul.append(escEl('li',line));
+  const list=escEl('div',undefined,'ann-next-rows');
+  for(const [icon,head,body] of rows){
+   const row=escEl('div',undefined,'ann-next-row');
+   const copy=escEl('div',undefined,'ann-next-copy');
+   copy.append(escEl('strong',head),escEl('span',body));
+   row.append(escEl('span',icon,'ann-next-icon'),copy);
+   list.append(row);
+  }
+  nextBox.append(list);
   board.append(nextBox);
 
   const privacyBox=escEl('aside',undefined,'ann-privacy-notice');
-  privacyBox.append(
-   escEl('strong',t('🛡️ 個資保護與官方防詐聲明','🛡️ Privacy & Anti-Scam Notice','🛡️ गोपनीयता र ठगीविरुद्धको सूचना')),
-   escEl('p',t(
-    '為保護選手隱私並防範詐騙，本公開公告欄僅顯示「報名短碼」與選手自填之「演出名稱／藝名」，絕不公開身分證真實姓名、電話、Email、地址或評審分數。2/12 區域初賽全程免費，主辦方絕不會私下致電要求匯款，請認明官方網站與 goldenhimalpalace@gmail.com。',
-    'To protect contestant privacy and prevent scams, this public board displays ONLY the short entry code and chosen stage name—never legal ID names, phone numbers, emails, addresses, or numeric scores. Round 1 (Feb 12) is 100% free; organizers will never request wire transfers.',
-    'सहभागीको गोपनीयता र सुरक्षाका लागि यहाँ दर्ता कोड र प्रस्तुति नाम मात्र देखाइएको छ; फोन, इमेल, ठेगाना वा अङ्क कहिल्यै सार्वजनिक गरिँदैन। पहिलो चरण निःशुल्क छ; कसैलाई रकम नपठाउनुहोस्।'
-   ))
-  );
+  privacyBox.append(escEl('strong',t('🛡️ 個資保護 · 官方防詐','🛡️ Privacy · Anti-Scam','🛡️ गोपनीयता · ठगीविरुद्ध')));
+  const chips=escEl('div',undefined,'ann-chip-row');
+  for(const [ok,txt] of [
+   [true,t('報名短碼','Entry code','दर्ता कोड')],[true,t('演出名稱／藝名','Stage name','प्रस्तुति नाम')],
+   [false,t('真實姓名','Legal name','वास्तविक नाम')],[false,t('電話 · Email · 地址','Phone · Email · Address','फोन · इमेल · ठेगाना')],[false,t('評審分數','Scores','अङ्क')]
+  ])chips.append(escEl('span',(ok?'✓ ':'✕ ')+txt,'ann-chip '+(ok?'is-yes':'is-no')));
+  privacyBox.append(chips,escEl('p',t('主辦方絕不會私下致電要求匯款。請認明官方網站與 goldenhimalpalace@gmail.com。','We never call to ask for money. Trust only the official site and goldenhimalpalace@gmail.com.','आयोजकले कहिल्यै रकम माग्दैन। आधिकारिक साइट र goldenhimalpalace@gmail.com मात्र विश्वास गर्नुहोस्।'),'ann-privacy-line'));
   board.append(privacyBox);
  }
  window.addEventListener('ghv:languagechange',()=>{if(cachedData)paintAnnouncements();});
@@ -1007,7 +1010,7 @@ function applyStaffJudgingPolicy(value){
   notice.dataset.staffText=legacy?legacyText:'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
   notice.textContent=legacy?legacyText:sw(notice.dataset.staffText);
  }
- const stat=$('scores-count')?.closest('.dash-stat');if(stat)stat.hidden=!legacy;
+ 
  for(const option of $('organizer-status')?.options||[])if(['scored','unscored'].includes(option.value)){option.hidden=!legacy;option.disabled=!legacy;if(!legacy&&option.selected)$('organizer-status').value=''}
  const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
 }
@@ -3242,7 +3245,6 @@ async function renderOrganizer(){
  }
  function paint(){
   paintOrganizerOverview(overview);
-  $('scores-count').textContent=String(overview?.scores??'—');
   const ui=rosterUiCopy();
   const sortLbl=$('organizer-sort-label');
   if(sortLbl)sortLbl.textContent=ui.sortLabel;
