@@ -1088,7 +1088,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
   eligibilityUploadEnabled=v.eligibility_upload_enabled===true;
   const nationwide=v.nepal_locations_enabled===true,location=$('entrant-location-detail'),field=location.querySelector('input');
-  location.hidden=!nationwide;field.disabled=!nationwide;field.required=nationwide;
+  location.hidden=!nationwide;field.disabled=!nationwide;field.required=false;
   const note=$('province-note');note.dataset.l=nationwide?'provinceHelp':'provincePending';note.textContent=mt(note.dataset.l);
   for(const option of $('application-form').elements.province.options){
    option.disabled=!nationwide&&!['bagmati','gandaki'].includes(option.value);option.hidden=option.disabled;
