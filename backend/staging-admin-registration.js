@@ -206,7 +206,17 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
    const stmts=[];
    for(const tbl of appChildTables)stmts.push(db.prepare(`DELETE FROM ${tbl} WHERE application_id IN (${ph(ids.length)})`).bind(...ids));
    if(tables.has('e2e_january_demo_test_rosters')){
-    stmts.push(db.prepare(`DELETE FROM e2e_january_demo_test_rosters WHERE EXISTS(SELECT 1 FROM json_each(roster) j WHERE json_extract(j.value,'$.application_id') IN (${ph(ids.length)}))`).bind(...ids));
+    try{
+     const idSet=new Set(ids);
+     const rRows=(await db.prepare('SELECT region,roster FROM e2e_january_demo_test_rosters').all()).results||[];
+     for(const r of rRows){
+      const parsed=JSON.parse(r.roster||'[]');
+      const kept=parsed.filter(item=>!idSet.has(String(item?.application_id||'')));
+      if(kept.length===parsed.length)continue;
+      if(kept.length)stmts.push(db.prepare('UPDATE e2e_january_demo_test_rosters SET roster=? WHERE region=?').bind(JSON.stringify(kept),r.region));
+      else stmts.push(db.prepare('DELETE FROM e2e_january_demo_test_rosters WHERE region=?').bind(r.region));
+     }
+    }catch{}
    }
    stmts.push(db.prepare('DROP TRIGGER IF EXISTS e2e_managed_registration_preserve_delete'));
    stmts.push(db.prepare(`DELETE FROM e2e_applications WHERE id IN (${ph(ids.length)})`).bind(...ids));

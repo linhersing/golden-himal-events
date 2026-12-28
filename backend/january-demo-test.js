@@ -213,14 +213,22 @@ export async function januaryRoster(request,env,organizer,context){
    // Never rewrite the historical roster; annotate withdrawn entries at read time.
    const withdrawn=await db.prepare(`SELECT p.id FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status='withdrawn'`).bind(stored.roster).all();
    const ids=new Set((withdrawn.results||[]).map(r=>r.id));
+   let visibleSelected=selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row);
    let extra={};
    if(testingMode){
+    const hasControls=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_registration_controls'").first());
+    const liveSql=hasControls
+     ?`SELECT p.id,p.stage_name FROM e2e_applications p LEFT JOIN e2e_registration_controls c ON c.application_id=p.id JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected') AND (c.state IS NULL OR c.state='active')`
+     :`SELECT p.id,p.stage_name FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected')`;
+    const liveRows=(await db.prepare(liveSql).bind(stored.roster).all()).results||[];
+    const liveMap=new Map(liveRows.map(r=>[String(r.id),r.stage_name]));
+    visibleSelected=selected.filter(row=>liveMap.has(String(row.application_id))).map(row=>({...row,stage_name:liveMap.get(String(row.application_id))||row.stage_name}));
     const rows=(await db.prepare(scores).bind(region).all()).results||[];
     const {ranked,incomplete}=rank(rows,panel);
-    const existingIds=new Set(selected.map(r=>r.application_id));
+    const existingIds=new Set(visibleSelected.map(r=>r.application_id));
     extra={testing_reopen_allowed:true,unconfirmed_ranked:ranked.filter(r=>!existingIds.has(r.application_id)),incomplete};
    }
-   results.push({region,seats:stored.seat_limit,panel,selected:selected.map(row=>ids.has(row.application_id)?{...row,withdrawn:true}:row),published_at:stored.published_at,...extra});continue;
+   results.push({region,seats:stored.seat_limit,panel,selected:visibleSelected,published_at:stored.published_at,...extra});continue;
   }
   const rows=(await db.prepare(scores).bind(region).all()).results||[];
   const {ranked,incomplete}=rank(rows,panel);
@@ -240,4 +248,38 @@ export async function januaryRoster(request,env,organizer,context){
   return json({ok:true,region,selected,...(email_summary?{email_summary}:{}),testOnly:true},201);
  }
  return json({ok:true,regions:results,testOnly:true});
+}
+
+const shortPublicCode=id=>{const s=String(id||'').trim();return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)?'GHV-'+s.slice(0,8).toUpperCase():s.slice(0,12).toUpperCase();};
+
+// Public read-only announcement feed: STRICT zero-PII allowlist (short code + chosen stage_name only).
+// Automatically excludes contestants moved to the Recycle Bin, disabled, withdrawn, rejected, or purged.
+export async function publicAnnouncements(env){
+ const db=env.DB;
+ const regions=[];
+ try{
+  const hasRoster=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_january_demo_test_rosters'").first();
+  if(!hasRoster)return regions;
+  const rows=(await db.prepare('SELECT region,roster,published_at FROM e2e_january_demo_test_rosters ORDER BY region ASC').all()).results||[];
+  if(!rows.length)return regions;
+  const hasControls=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_registration_controls'").first());
+  const liveSql=hasControls
+   ?`SELECT p.id,p.stage_name FROM e2e_applications p LEFT JOIN e2e_registration_controls c ON c.application_id=p.id JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected') AND (c.state IS NULL OR c.state='active')`
+   :`SELECT p.id,p.stage_name FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected')`;
+  for(const row of rows){
+   const liveRows=(await db.prepare(liveSql).bind(row.roster||'[]').all()).results||[];
+   if(!liveRows.length)continue;
+   const seen=new Set();
+   const entrants=[];
+   for(const r of liveRows){
+    const id=String(r.id||'');
+    if(!id||seen.has(id))continue;
+    seen.add(id);
+    entrants.push({code:shortPublicCode(id),stage_name:String(r.stage_name||'').trim()});
+   }
+   entrants.sort((a,b)=>a.code.localeCompare(b.code));
+   regions.push({region:row.region,published_at:row.published_at,count:entrants.length,entrants});
+  }
+ }catch{}
+ return regions;
 }
