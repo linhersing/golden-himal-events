@@ -1421,7 +1421,7 @@ function drawMemberSupplement(box,a){
  box.append(localized('p',{pending:'supplementPending',expired:'supplementExpired',submitted:'supplementSubmitted'}[state],'helper-banner'));
  if(state!=='pending')return;
  const deadline=node('p',supplementDeadline(a),'minor');
- box.append(deadline,localized('p','supplementEditScope','minor'),localized('p','supplementReplaceHelp','minor'),localized('p','supplementOpenAccessHint','minor'));
+ box.append(deadline,localized('p','supplementEditScope','minor'),localized('p','supplementReplaceHelp','minor'),localized('p','supplementShortLinkHint','minor'));
  const form=node('form',undefined,'form-grid');
  form.dataset.editing='true';
  deadline.dataset.supplementDeadline=a.video_supplement_deadline;
