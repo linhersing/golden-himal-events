@@ -52,7 +52,7 @@ test('mobile organizer preview packs search and filters into one line and two-co
    await expect(summary.locator('#'+id)).toBeVisible();
    await expect(summary.locator('#'+id)).toHaveText('0');
   }
-  await expect(page.locator('#scores-count').locator('..')).toBeHidden();
+  await expect(page.locator('#scores-count')).toHaveCount(0);
   await expect(page.locator('#organizer-status option[value=scored]')).toHaveAttribute('hidden','');
   expect(await page.locator('#organizer-status option[value=scored]').evaluate(el=>el.disabled)).toBe(true);
   if(width<=600)await page.locator('#organizer-roster-open').click();

@@ -273,7 +273,7 @@ test('current final-only policy hides all earlier scorecards and preserves the f
  }
 });
 test('current organizer policy keeps20registrations and takes down score-driven January tools and filters',async({page})=>{
- await finalOnlyPolicy(page,'organizer');await page.setViewportSize({width:390,height:844});await page.goto('/backoffice.html');await expect(page.locator('#organizer-count')).toContainText('20');await expect(page.locator('#january-roster-tools')).toBeHidden();await expect(page.locator('#scores-count').locator('..')).toBeHidden();await expect(page.locator('#organizer-status option[value=scored]')).toHaveJSProperty('disabled',true);await expect(page.locator('#admin-apps .organizer-record-open')).toHaveCount(12);
+ await finalOnlyPolicy(page,'organizer');await page.setViewportSize({width:390,height:844});await page.goto('/backoffice.html');await expect(page.locator('#organizer-count')).toContainText('20');await expect(page.locator('#january-roster-tools')).toBeHidden();await expect(page.locator('#scores-count')).toHaveCount(0);await expect(page.locator('#organizer-status option[value=scored]')).toHaveJSProperty('disabled',true);await expect(page.locator('#admin-apps .organizer-record-open')).toHaveCount(12);
  await page.locator('.staff-languages [data-lang=en]').click();await expect(page.locator('#staff-judging-notice')).toContainText('frontline');await page.locator('.staff-languages [data-lang=ne]').click();await expect(page.locator('#staff-judging-notice')).toContainText('प्लेटफर्म बाहिर');await page.screenshot({path:'test-results/ghv-final-only/organizer-mobile.png',fullPage:true});
 });
 test('old reviewer URL follows final-only policy instead of displaying earlier-stage scorecards',async({page})=>{
