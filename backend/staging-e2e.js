@@ -25,6 +25,7 @@ import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from '
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {staffVideoDiagnostics,describeVideo} from './stream-video-diagnostics-TEST.js';
 import {buildOrganizerPaidServicesReport} from './organizer-paid-services.js';
+import {publicAnnouncements} from './january-demo-test.js';
 /* Golden Himal Voice: real D1-backed, test-only acceptance API.
  * Invited staff and an opt-in, protected self-service path for test singers.
  * No official entries, actual payments, or exposed R2 URLs.
@@ -881,6 +882,11 @@ export async function handleE2E(request,env,ctx){
  if(!['GET','POST'].includes(request.method))return deny('method_not_allowed',405);
  try{
   if(pathname==='/api/e2e/registration-window'&&!isPost)return json({ok:true,...registrationWindow(env)},200,{'Cache-Control':'no-store'});
+  if(pathname==='/api/e2e/public-announcements'&&!isPost){
+   const win=registrationWindow(env);
+   const regions=await publicAnnouncements(env);
+   return json({ok:true,mode:win.mode,regions},200,{'Cache-Control':'no-store'});
+  }
   if(pathname==='/api/e2e/staff-login-config'&&!isPost)return json({ok:true,testOnly:true,...await staffLoginConfig(env)});
   if(pathname==='/api/e2e/signup-config'&&!isPost){
    const ready=await publicSignupReady(env)&&registrationWindow(env).testSubmissionsAllowed;

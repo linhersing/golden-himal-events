@@ -232,7 +232,137 @@ if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const save
  return;
 }
 if(page==='news'){setupRuleNavigation();return;}
-if(page==='announcements')return;
+if(page==='announcements'){
+ const board=$('announcements-board'),empty=$('announcements-empty-state');
+ if(!board)return;
+ let cachedData=null,searchQuery='';
+ const escEl=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined&&txt!==null)x.textContent=String(txt);if(cls)x.className=cls;return x;};
+ function formatPubDate(ts,l){
+  const n=Number(ts||0);if(!n)return '';
+  try{
+   const d=new Date(n>1e12?n:n*1000);
+   return d.toLocaleDateString(l==='ne'?'ne-NP':l.startsWith('en')?'en-US':'zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Kathmandu'});
+  }catch{return ''}
+ }
+ function paintAnnouncements(){
+  const l=window.GHVLocale?.lang||document.documentElement.lang||'zh';
+  const isEn=l.startsWith('en'),isNe=l==='ne';
+  const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
+  const regions=Array.isArray(cachedData?.regions)?cachedData.regions.filter(r=>Array.isArray(r.entrants)&&r.entrants.length):[];
+  if(!regions.length){
+   board.hidden=true;board.replaceChildren();
+   if(empty)empty.hidden=false;
+   return;
+  }
+  if(empty)empty.hidden=true;
+  board.hidden=false;
+  board.replaceChildren();
+  const isTesting=cachedData?.mode==='testing';
+  const totalCount=regions.reduce((s,r)=>s+r.entrants.length,0);
+  const latestPub=regions.reduce((m,r)=>Math.max(m,Number(r.published_at||0)),0);
+  const dateText=formatPubDate(latestPub,l);
+
+  const hero=escEl('header',undefined,'ann-honor-hero');
+  const topRow=escEl('div',undefined,'ann-honor-top');
+  topRow.append(escEl('span',isTesting?t('測試預覽名單 · TEST','TEST PREVIEW LIST','परीक्षण पूर्वावलोकन सूची'):t('官方正式公布 · OFFICIAL','OFFICIAL ANNOUNCEMENT','आधिकारिक घोषणा'),'ann-mode-pill'+(isTesting?' is-test':'')));
+  if(dateText)topRow.append(escEl('span',t('更新日期：','Updated: ','अद्यावधिक: ')+dateText,'ann-date-tag'));
+  hero.append(topRow);
+  hero.append(
+   escEl('h2',t('🏆 2027 區域初賽入選名單','🏆 2027 Regional Round 1 Advancing List','🏆 २०२७ क्षेत्रीय पहिलो चरण उत्तीर्ण सूची')),
+   escEl('p',t(
+    `恭喜以下共 ${totalCount} 位歌手通過線上海選，晉級 2027 年 2 月 12 日實體區域初賽！本名單按報名編號排序（不公開評審分數與個人隱私資料）。`,
+    `Congratulations to the ${totalCount} singer(s) advancing from online auditions to the Feb 12, 2027 Regional Round 1! Listed by entry code (scores and private details are never published).`,
+    `अनलाइन छनोटबाट २०२७ फेब्रुअरी १२ को क्षेत्रीय पहिलो चरणमा उत्तीर्ण हुनुभएका ${totalCount} जना गायक/गायिकालाई हार्दिक बधाई! (अङ्क र व्यक्तिगत विवरण गोप्य राखिएको छ।)`
+   ),'ann-honor-sub')
+  );
+  const searchWrap=escEl('div',undefined,'ann-search-wrap');
+  const searchInput=document.createElement('input');
+  searchInput.type='search';
+  searchInput.className='ann-search-input';
+  searchInput.value=searchQuery;
+  searchInput.placeholder=t('🔍 搜尋演出名稱／藝名或報名編號（如 GHV-）…','🔍 Search stage name or entry code (e.g. GHV-)…','🔍 प्रस्तुति नाम वा दर्ता कोड (GHV-) खोज्नुहोस्…');
+  searchInput.setAttribute('aria-label',searchInput.placeholder);
+  searchInput.addEventListener('input',()=>{searchQuery=searchInput.value;renderRegionCards();});
+  searchWrap.append(searchInput);
+  hero.append(searchWrap);
+  board.append(hero);
+
+  const regionsHost=escEl('div',undefined,'ann-regions-host');
+  board.append(regionsHost);
+
+  function renderRegionCards(){
+   regionsHost.replaceChildren();
+   const q=searchQuery.trim().toLowerCase();
+   let matchedTotal=0;
+   for(const reg of regions){
+    const filtered=q?reg.entrants.filter(e=>e.stage_name.toLowerCase().includes(q)||e.code.toLowerCase().includes(q)):reg.entrants;
+    if(q&&!filtered.length)continue;
+    matchedTotal+=filtered.length;
+    const card=escEl('section',undefined,'ann-region-card');
+    const head=escEl('div',undefined,'ann-region-head');
+    const regTitle=reg.region==='A'?t('A 區 · 布德沃爾（Butwal）','Area A · Butwal','क्षेत्र A · बुटवल'):t('B 區 · 婆羅多布爾（Bharatpur）','Area B · Bharatpur','क्षेत्र B · भरतपुर');
+    head.append(
+     escEl('h3',regTitle),
+     escEl('span',t(`共 ${filtered.length} 位入選`,`${filtered.length} advancing`,`${filtered.length} जना उत्तीर्ण`),'ann-count-pill')
+    );
+    card.append(head);
+    const grid=escEl('ol',undefined,'ann-entrant-grid');
+    for(const item of filtered){
+     const li=escEl('li',undefined,'ann-entrant-tile');
+     const info=escEl('div',undefined,'ann-entrant-info');
+     info.append(
+      escEl('span',item.code,'ann-entrant-code'),
+      escEl('strong',item.stage_name,'ann-entrant-name')
+     );
+     li.append(info,escEl('span',t('✨ 晉級初賽','✨ Advanced','✨ उत्तीर्ण'),'ann-entrant-badge'));
+     grid.append(li);
+    }
+    card.append(grid);
+    regionsHost.append(card);
+   }
+   if(q&&matchedTotal===0){
+    regionsHost.append(escEl('p',t('找不到符合此名稱或編號的入選者，請確認輸入字元是否正確。','No matching advancing contestant found. Please check your spelling or entry code.','यो नाम वा कोडसँग मिल्ने उत्तीर्ण सहभागी भेटिएन।'),'ann-no-match'));
+   }
+  }
+  renderRegionCards();
+
+  const nextBox=escEl('aside',undefined,'ann-next-guide');
+  nextBox.append(
+   escEl('h3',t('📅 下一階段報到與比賽須知','📅 Next Stage Check-In & Event Info','📅 अर्को चरण र उपस्थिति जानकारी')),
+   escEl('ul',undefined,'ann-next-list')
+  );
+  const ul=nextBox.querySelector('ul');
+  const notes=[
+   t('實體區域初賽預定日期：2027 年 2 月 12 日（尼泊爾時間；確切時間與大專院校場地將以官方 Email 與此公告欄通知）。','Regional Round 1 target date: February 12, 2027 (Nepal Time; exact check-in time and venue will be emailed and posted here).','क्षेत्रीय पहिलो चरण: २०२७ फेब्रुअरी १२ (नेपाल समय; यकिन समय र स्थान इमेल र यही सूचनामा प्रकाशित गरिनेछ)।'),
+   t('全程免費參賽，並致贈 Golden Himal Palace 官方紀念 T-shirt 乙件（另規劃每張 NPR 10,000 餐飲折抵券，依主辦公告為準）。','Free participation plus an official Golden Himal Palace T-shirt (and NPR 10,000 dining voucher plan per official rules).','पूर्ण रूपमा निःशुल्क सहभागिता तथा आधिकारिक Golden Himal Palace टी-सर्ट प्रदान गरिनेछ।'),
+   t('現場報到請務必攜帶有效身分證明文件正本（身分證、出生證明、學生證或工作證擇一）核對身分。','Please bring an original valid ID (citizenship, birth certificate, student ID, or work ID) for on-site verification.','स्थानीय दर्ताका लागि सक्कल परिचयपत्र अनिवार्य साथमा ल्याउनुहोस्।'),
+   t('對結果有異議者，請於公布後 48 小時內檢附具體事證寄至 goldenhimalpalace@gmail.com。','Any formal appeal with evidence must be submitted within 48 hours of publication to goldenhimalpalace@gmail.com.','नतिजासम्बन्धी दाबी-विरोध ४८ घण्टाभित्र प्रमाणसहित goldenhimalpalace@gmail.com मा पठाउनुहोस्।')
+  ];
+  for(const line of notes)ul.append(escEl('li',line));
+  board.append(nextBox);
+
+  const privacyBox=escEl('aside',undefined,'ann-privacy-notice');
+  privacyBox.append(
+   escEl('strong',t('🛡️ 個資保護與官方防詐聲明','🛡️ Privacy & Anti-Scam Notice','🛡️ गोपनीयता र ठगीविरुद्धको सूचना')),
+   escEl('p',t(
+    '為保護選手隱私並防範詐騙，本公開公告欄僅顯示「報名短碼」與選手自填之「演出名稱／藝名」，絕不公開身分證真實姓名、電話、Email、地址或評審分數。2/12 區域初賽全程免費，主辦方絕不會私下致電要求匯款，請認明官方網站與 goldenhimalpalace@gmail.com。',
+    'To protect contestant privacy and prevent scams, this public board displays ONLY the short entry code and chosen stage name—never legal ID names, phone numbers, emails, addresses, or numeric scores. Round 1 (Feb 12) is 100% free; organizers will never request wire transfers.',
+    'सहभागीको गोपनीयता र सुरक्षाका लागि यहाँ दर्ता कोड र प्रस्तुति नाम मात्र देखाइएको छ; फोन, इमेल, ठेगाना वा अङ्क कहिल्यै सार्वजनिक गरिँदैन। पहिलो चरण निःशुल्क छ; कसैलाई रकम नपठाउनुहोस्।'
+   ))
+  );
+  board.append(privacyBox);
+ }
+ window.addEventListener('ghv:languagechange',()=>{if(cachedData)paintAnnouncements();});
+ (async()=>{
+  try{
+   const r=await fetch('/api/e2e/public-announcements',{cache:'no-store'});
+   if(!r.ok)return;
+   const d=await r.json();
+   if(d?.ok){cachedData=d;paintAnnouncements();}
+  }catch{}
+ })();
+ return;
+}
 const node=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined&&txt!==null)x.textContent=String(txt);if(cls)x.className=cls;return x};
 const safeLink=(url)=>{try{const u=new URL(url);return u.protocol==='https:'?u.href:null}catch{return null}};
 const formValues=form=>Object.fromEntries(new FormData(form));

@@ -41,7 +41,9 @@ async function createFixture(t){
  const DB={
   prepare(sql){
    let args=[];
+   const isSelect=/^\s*select\b/i.test(sql);
    return {
+    _isSelect:isSelect,
     bind(...values){args=values;return this;},
     first(){return raw.prepare(sql).get(...args)||null;},
     all(){return {results:raw.prepare(sql).all(...args)};},
@@ -50,7 +52,7 @@ async function createFixture(t){
   },
   batch(statements){
    raw.exec('BEGIN');
-   try{const results=statements.map(s=>s.run());raw.exec('COMMIT');return results;}
+   try{const results=statements.map(s=>s._isSelect?s.all():s.run());raw.exec('COMMIT');return results;}
    catch(err){raw.exec('ROLLBACK');throw err;}
   }
  };
@@ -444,5 +446,86 @@ test('Gate 13: Backoffice friendlyError maps approval and roster error codes to 
  assert.ok(backHtml.includes('data-advancement-tab="advancement"'),'Backoffice must include dedicated 3rd advancement tab');
  assert.ok(backHtml.includes('id="advancement-dashboard"'),'Backoffice must separate advancement roster into #advancement-dashboard');
 });
+
+test('Gate 14: Public announcements board enforces zero-PII privacy and real-time sync with Recycle Bin, Restore, and Surgical Purge',async t=>{
+ const {call,sampleEntry}=await createFixture(t);
+
+ // 1. Empty state before any promotion
+ const before=await call('public-announcements',null);
+ assert.equal(before.status,200);
+ assert.deepEqual(before.data.regions,[]);
+
+ // 2. Register, approve, score, and promote 2 contestants in Area A
+ const sub1=await call('applications','singer_zh',sampleEntry({stageName:'StarHonor',region:'A',locale:'zh',contactEmail:'secret1@example.invalid',demoCount:1}));
+ const sub2=await call('applications','singer_late',sampleEntry({stageName:'TrashTestSinger',region:'A',locale:'zh',contactEmail:'secret2@example.invalid',demoCount:1}));
+ assert.equal(sub1.status,201);assert.equal(sub2.status,201);
+ const id1=sub1.data.application_id,id2=sub2.data.application_id;
+ assert.equal((await call('approve-test-application','organizer1',{application_id:id1})).status,200);
+ assert.equal((await call('approve-test-application','organizer1',{application_id:id2})).status,200);
+ assert.equal((await call('january-video-score','judge1',{application_id:id1,position:1,technique:55,interpretation:36,no_conflict:true})).status,201);
+ assert.equal((await call('january-video-score','judge1',{application_id:id2,position:1,technique:52,interpretation:34,no_conflict:true})).status,201);
+ assert.equal((await call('january-test-roster','organizer1',{region:'A',selected_ids:[id1,id2],send_email:false})).status,201);
+
+ // 3. Public announcements immediately lists BOTH with ONLY short code + stage_name and ZERO PII / ZERO scores
+ const pub1=await call('public-announcements',null);
+ assert.equal(pub1.status,200);
+ assert.equal(pub1.data.regions.length,1);
+ const pubA=pub1.data.regions[0];
+ assert.equal(pubA.region,'A');
+ assert.equal(pubA.entrants.length,2);
+ const pubRaw=JSON.stringify(pub1.data);
+ assert.ok(pubRaw.includes('StarHonor')&&pubRaw.includes('TrashTestSinger'));
+ for(const forbidden of ['Legal Name','+977','secret1@example.invalid','secret2@example.invalid','Main St 1',id1,id2,'91','86','average','points']){
+  assert.ok(!pubRaw.includes(forbidden),`Public announcements must NEVER leak sensitive data: ${forbidden}`);
+ }
+ for(const item of pubA.entrants){
+  assert.deepEqual(Object.keys(item).sort(),['code','stage_name']);
+  assert.match(item.code,/^GHV-[0-9A-F]{8}$/);
+ }
+
+ // 4. Move contestant #2 to Recycle Bin -> IMMEDIATELY disappears from public announcements AND Tab 3
+ const regList=await call('organizer-registrations?state=all','organizer1');
+ const rec2=regList.data.registrations.find(r=>r.id===id2);
+ assert.ok(rec2);
+ const del2=await call('organizer-registration-action','organizer1',{id:id2,action:'delete',version:rec2.version,updated_at:rec2.updated_at,force:true});
+ assert.equal(del2.status,200,JSON.stringify(del2.data));
+
+ const pubAfterTrash=await call('public-announcements',null);
+ assert.equal(pubAfterTrash.data.regions.length,1);
+ assert.equal(pubAfterTrash.data.regions[0].entrants.length,1);
+ assert.equal(pubAfterTrash.data.regions[0].entrants[0].stage_name,'StarHonor');
+
+ const tab3AfterTrash=await call('january-test-roster','organizer1');
+ const tab3A=tab3AfterTrash.data.regions.find(r=>r.region==='A');
+ assert.equal(tab3A.selected.length,1,'Tab 3 in testing mode must also hide recycled contestant');
+ assert.equal(tab3A.selected[0].application_id,id1);
+
+ // 5. Restore contestant #2 from Recycle Bin -> cleanly reappears
+ const regList2=await call('organizer-registrations?state=deleted','organizer1');
+ const delRec2=regList2.data.registrations.find(r=>r.id===id2);
+ const rest2=await call('organizer-registration-action','organizer1',{id:id2,action:'restore',version:delRec2.version,updated_at:delRec2.updated_at,force:true});
+ assert.equal(rest2.status,200,JSON.stringify(rest2.data));
+ const pubAfterRestore=await call('public-announcements',null);
+ assert.equal(pubAfterRestore.data.regions[0].entrants.length,2,'Restored contestant must reappear on announcements board');
+
+ // 6. Move contestant #2 back to Recycle Bin and PERMANENTLY PURGE -> ONLY #2 is removed; #1 remains intact!
+ const regList3=await call('organizer-registrations?state=all','organizer1');
+ const rec2Again=regList3.data.registrations.find(r=>r.id===id2);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:id2,action:'delete',version:rec2Again.version,updated_at:rec2Again.updated_at,force:true})).status,200);
+ const purge2=await call('organizer-registration-purge','organizer1',{ids:[id2]});
+ assert.equal(purge2.status,200,JSON.stringify(purge2.data));
+ const pubAfterPurge=await call('public-announcements',null);
+ assert.equal(pubAfterPurge.data.regions.length,1,'Surgical purge of one contestant must NOT wipe other promoted contestants');
+ assert.equal(pubAfterPurge.data.regions[0].entrants.length,1);
+ assert.equal(pubAfterPurge.data.regions[0].entrants[0].stage_name,'StarHonor');
+
+ // 7. Move remaining contestant #1 to Recycle Bin -> public announcements reverts to empty regions: []
+ const regList4=await call('organizer-registrations?state=all','organizer1');
+ const rec1=regList4.data.registrations.find(r=>r.id===id1);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:id1,action:'delete',version:rec1.version,updated_at:rec1.updated_at,force:true})).status,200);
+ const pubEmpty=await call('public-announcements',null);
+ assert.deepEqual(pubEmpty.data.regions,[],'When all promoted contestants are recycled, public announcements must revert to empty state');
+});
+
 
 
