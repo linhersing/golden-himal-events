@@ -527,5 +527,60 @@ test('Gate 14: Public announcements board enforces zero-PII privacy and real-tim
  assert.deepEqual(pubEmpty.data.regions,[],'When all promoted contestants are recycled, public announcements must revert to empty state');
 });
 
+test('Gate 15: All optional form fields are truly optional in ZH, EN, and NE (labels, frontend required flags, and blank-optional backend submission)',async t=>{
+ const vm=await import('node:vm');
+ const [localeCode,simpleJs,memberHtml]=await Promise.all([
+  readFile(new URL('../public/page-locale.js',import.meta.url),'utf8'),
+  readFile(new URL('../public/simple.js',import.meta.url),'utf8'),
+  readFile(new URL('../public/member.html',import.meta.url),'utf8')
+ ]);
+ // 1. Verify all optional field labels across ZH, EN, NE have NO '*' and explicitly mark Optional / 選填 / ऐच्छिक
+ const sandbox={
+  window:{location:{search:'',pathname:'/member.html'},addEventListener(){},dispatchEvent(){}},
+  document:{documentElement:{lang:'en'},body:{dataset:{page:'member'}},querySelectorAll(){return []},querySelector(){return null},getElementById(){return null}},
+  localStorage:{getItem(){return null},setItem(){}},
+  navigator:{language:'en'},CustomEvent:function(){},URLSearchParams
+ };
+ sandbox.globalThis=sandbox;
+ vm.runInNewContext(localeCode.replace(/window\.GHVLocale\s*=/,'globalThis.__texts=texts;window.GHVLocale='),sandbox);
+ const T=sandbox.__texts;
+ const optionalKeys=['museContact','museEducation','mergedEducation','museDescription','museTraining','locationDetail','museCity','museStreet','songKey'];
+ for(const key of optionalKeys){
+  for(const [lang,marker] of [['zh','選填'],['en','optional'],['ne','ऐच्छिक']]){
+   const label=String(T[lang]?.[key]||'');
+   assert.ok(label.length>0,`Missing ${lang}.${key}`);
+   assert.ok(!/[*＊]/.test(label),`Optional label ${lang}.${key} must NOT contain asterisk: ${label}`);
+   assert.ok(label.toLowerCase().includes(marker),`Optional label ${lang}.${key} must indicate optional (${marker}): ${label}`);
+  }
+ }
+ // 2. Verify neither member.html nor simple.js marks any optional field as required
+ assert.ok(!simpleJs.includes('field.required=nationwide'),'simple.js must NOT force location_detail required');
+ for(const name of ['contact_handle','educational_background','short_description','musical_training','location_detail','city','street_address','song_key']){
+  const rx=new RegExp(`name="${name}"[^>]*\\brequired\\b`);
+  assert.ok(!rx.test(memberHtml),`member.html must NOT put required attribute on optional field ${name}`);
+ }
+ // 3. Real end-to-end backend submission with ALL 8 optional fields left completely blank across EN, ZH, NE (including Bagmati omitted location_detail)
+ const {call,sampleEntry}=await createFixture(t);
+ for(const [singer,locale,province,omitLoc] of [
+  ['singer_en','en','bagmati',true],
+  ['singer_zh','zh','lumbini',false],
+  ['singer_ne','ne','gandaki',true]
+ ]){
+  const entry=sampleEntry({stageName:'OptBlank_'+locale,region:'A',locale,demoCount:1});
+  entry.province=province;
+  entry.contact_handle='';
+  entry.educational_background='';
+  entry.short_description='';
+  entry.musical_training='';
+  entry.city='';
+  entry.street_address='';
+  entry.song_key='';
+  if(omitLoc)delete entry.location_detail;else entry.location_detail='';
+  const res=await call('applications',singer,entry);
+  assert.equal(res.status,201,`Blank optional fields must succeed for locale=${locale} province=${province}: ${JSON.stringify(res.data)}`);
+ }
+});
+
+
 
 

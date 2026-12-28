@@ -382,7 +382,7 @@ async function submitApplication(request,env,a,ctx){
  if(priorRegion&&priorRegion.competition_region!==frontline.entry.competition_region)
   return deny('competition_region_locked',409);
 
- const location=parseLocation(b);
+ const location=parseLocation(age?{...b,location_detail:b.location_detail??''}:b);
  if(location.error)return deny(location.error,location.status);
  if(age&&!location.location)return deny('invalid_location_detail',422);
  if(location.location&&!await entrantLocationsReady(env.DB))return deny('location_storage_unavailable',503);
