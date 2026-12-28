@@ -9,6 +9,7 @@ import {registrationWindow} from './registration-window.js';
 import {drainReviewMail} from './member-mail.js';
 import {monitorSecurity} from './security-monitor.js';
 import {handleSiteTraffic,pruneSiteTraffic} from './site-traffic.js';
+import {streamSupplementReady,streamSupplementSchema} from './stream-intake-route-TEST.js';
 import {runStreamV2Cron} from './stream-cleanup-cron-TEST.js';
 /*
  * Golden Himal Voice — SAFE STAGING SMOKE TEST ONLY.
@@ -213,6 +214,9 @@ async function handleE2EReadiness(request,env){
  const ready=databaseBound&&schemaReady&&(linkMode||mediaBound)&&emailConfigured&&senderSet&&allowlistSet&&secretSet&&otpEnabled;
  const staffReady=databaseBound&&staffSchemaReady&&staffHumanCheckReady&&organizerInvites&&reviewerInvites&&emailConfigured&&senderSet&&secretSet&&otpEnabled;
  const dualRoleReady=staffReady&&dualRoleInviteConfigured;
+ const supplementDb={...env,DB:env.E2E_DB};
+ const supplementUploadSchemaReady=databaseBound&&await streamSupplementSchema(supplementDb.DB);
+ const supplementDirectUploadReady=supplementUploadSchemaReady&&await streamSupplementReady(supplementDb,{role:'member'});
  return json({
   ok:true,testOnly:true,readiness:ready?'READY_FOR_INVITED_OTP_TEST':'BLOCKED',
   submissionMode:linkMode?'external_links':'private_uploads',privateMediaRequired:!linkMode,
@@ -224,7 +228,8 @@ async function handleE2EReadiness(request,env){
   resources:{databaseBound,schemaReady,privateMediaBound:mediaBound,emailBound,emailServiceConfigured:emailConfigured,
    senderConfigured:senderSet,memberAllowlistConfigured:allowlistSet,
    identitySecretConfigured:secretSet,explicitTestModeEnabled:otpEnabled,
-   profileTableReady,profileFeatureEnabled,profileUsable:profileTableReady&&profileFeatureEnabled},
+   profileTableReady,profileFeatureEnabled,profileUsable:profileTableReady&&profileFeatureEnabled,
+   supplementUploadSchemaReady,supplementDirectUploadReady},
   note:'Read-only capability flags. READY does not prove an email was delivered, a record saved, or a file uploaded.'
  });
 }

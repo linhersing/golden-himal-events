@@ -62,7 +62,9 @@ async function request(body){
 }
 export function mountStreamMember(form,{api=request,transfer=transferStreamFile,revealThrough=()=>{},locale=()=>window.GHVLocale?.lang||document.documentElement.lang||'en',supplementId=null}={}){
  const sendRequest=supplementId?body=>api({...body,supplement_application_id:supplementId}):api;
- const cards=[];let enabled=false,owner=null,working=false,version=1,recovering=false,recoverFailed=false,recoveryEpoch=0;
+ const cards=[];
+ const hasDirectDraft=c=>c.direct&&(!supplementId||Boolean(c.selected||c.intent||c.attempted||c.fileProblem));
+ let enabled=false,owner=null,working=false,version=1,recovering=false,recoverFailed=false,recoveryEpoch=0;
  const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return {...COPY[lang],...(version===2?V2_COPY[lang]:{}),...FAIL[lang],...MODES[lang],...(version===2?{...REVIEW[lang],...MANAGE[lang]}:{})}};
  for(let position=1;position<=5;position++){
   const url=form.querySelector('[name="'+(position===1?'demo_url':'demo_'+position+'_url')+'"]');if(!url)continue;
@@ -244,7 +246,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    uploadHint.hidden=true;
    content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!supplementId&&!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
-   file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
+   file.setCustomValidity(hasDirectDraft(c)&&c.state!=='ready'?t.pending:'');
    file.disabled=recovering||recoverFailed||!c.direct||c.active||!!c.intent||c.attempted||working;
    const local=String(locale());pickButton.textContent=local.startsWith('zh')?'＋ 選擇我的影片':local==='ne'?'＋ मेरो भिडियो छान्नुहोस्':'＋ Choose my video';
    if(version===2&&c.fileProblem)pickButton.textContent=fileHelp.pickAgain;
@@ -382,7 +384,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   draw();url.required=!supplementId&&position===1; // preserve existing hidden extra slots until enabled
  }
  function refreshPending(){
-  const pending=recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready');
+  const pending=recovering||recoverFailed||cards.some(c=>hasDirectDraft(c)&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready');
   const busy=recovering||cards.some(c=>c.direct&&!c.box.hidden&&(c.active||c.state==='sending'||c.state==='processing'||c.state==='restoredWaiting'||c.state==='deleteBusy'));
   form.dataset.streamPending=String(pending);
   form.dataset.streamUploading=String(busy);
@@ -455,8 +457,8 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
  const guardUnload=event=>{if(cards.some(c=>c.active)){event.preventDefault();event.returnValue=''}};
  window.addEventListener('beforeunload',guardUnload);
  return {
-  configure(value,accountId,requestedVersion=1){const changed=owner!==accountId||version!==requestedVersion||enabled!==(value===true);if(changed){recoveryEpoch++;recovering=false;recoverFailed=false;cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0]&&!supplementId)cards[0].direct=true}enabled=value===true;refresh();if(changed)recover()},
-  receipts(){return cards.filter(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)).map(c=>{if(c.state!=='ready'||!c.intent)throw Error('stream_video_not_ready');return {position:c.position,intent_id:c.intent.id,...(version===2?{version:2}:{})}})},
+  configure(value,accountId,requestedVersion=1){const changed=owner!==accountId||version!==requestedVersion||enabled!==(value===true);if(changed){recoveryEpoch++;recovering=false;recoverFailed=false;cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0])cards[0].direct=true}enabled=value===true;refresh();if(changed)recover()},
+  receipts(){return cards.filter(c=>hasDirectDraft(c)&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)).map(c=>{if(c.state!=='ready'||!c.intent)throw Error('stream_video_not_ready');return {position:c.position,intent_id:c.intent.id,...(version===2?{version:2}:{})}})},
   dispose(){
    this.clear();
    window.removeEventListener('ghv:languagechange',refresh);

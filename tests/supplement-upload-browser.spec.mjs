@@ -59,11 +59,36 @@ test('a phone file uploads privately during a correction and needs no public URL
  await page.goto('/member.html?lang=en');
  const form=page.locator('#entries form').filter({has:page.locator('select[name=song_key]')});
  const card=form.locator('.stream-member-card');
- await card.locator('input[value=file]').check();
+ await expect(card.locator('.stream-pick-button')).toBeVisible();
  await card.locator('input[type=file]').setInputFiles({name:'fixture.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(4096)});
  await expect(card.locator('.stream-member-status')).toHaveAttribute('data-state','ready',{timeout:12000});
  expect(uploadedBytes).toBe(4096);
  await expect(form.locator('[name=demo_url]')).toBeDisabled();
  await form.locator('button[type=submit]').click();
  await expect.poll(()=>requestBody).toEqual({application_id:'fixture',stream_receipts:[{position:1,intent_id:'new-video',version:2}]});
+});
+
+test('the default file picker does not require replacing an existing video to correct the song key',async({page})=>{
+ const entry={id:'fixture',round_code:'2027-01',phase:'demo',status:'submitted',approval_state:'pending',
+  song_key:'C major',demo_url:'https://youtu.be/fixture',video_supplement_state:'pending',video_supplement_deadline:1820000000};
+ let submitted;
+ await page.route('**/api/e2e/**',async route=>{
+  const key=new URL(route.request().url()).pathname.split('/').pop();
+  let result={ok:true};
+  if(key==='me')Object.assign(result,{account:{id:'member',role:'member'},stream_supplement_enabled:true});
+  if(key==='applications')result.applications=[entry];
+  if(key==='stream-intake-test')result.items=[];
+  if(key==='submit-video-supplement'){
+   submitted=route.request().postDataJSON();
+   entry.video_supplement_state='submitted';
+   Object.assign(result,{application_id:entry.id,testOnly:true});
+  }
+  await route.fulfill({json:result});
+ });
+ await page.goto('/member.html?lang=en');
+ const form=page.locator('#entries form').filter({has:page.locator('select[name=song_key]')});
+ await expect(form.locator('.stream-pick-button')).toBeEnabled();
+ await form.locator('select[name=song_key]').selectOption('D minor');
+ await form.locator('button[type=submit]').click();
+ await expect.poll(()=>submitted).toEqual({application_id:'fixture',song_key:'D minor'});
 });

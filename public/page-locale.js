@@ -725,6 +725,9 @@ Object.assign(texts.ne,{"supplementEditScope": "समयसीमाभित�
 Object.assign(texts.zh,{supplementKeepKey:'保留原調性',supplementStageName:'藝名',supplementOccupation:'職業',supplementSongTitle:'歌名',supplementArtist:'原唱',supplementWaitForVideo:'請先等候影片上傳及處理完成，再送出補件。',supplementUploadLoadError:'暫時無法載入影片上傳，請重新整理後重試。'});
 Object.assign(texts.en,{supplementKeepKey:'Keep existing key',supplementStageName:'Stage name',supplementOccupation:'Occupation',supplementSongTitle:'Song title',supplementArtist:'Original performer',supplementWaitForVideo:'Wait for the upload and video processing to finish before submitting.',supplementUploadLoadError:'Video upload could not load. Refresh the page and try again.'});
 Object.assign(texts.ne,{supplementKeepKey:'पहिलेकै सुर राख्नुहोस्',supplementStageName:'मञ्चको नाम',supplementOccupation:'पेशा',supplementSongTitle:'गीतको शीर्षक',supplementArtist:'मूल कलाकार',supplementWaitForVideo:'संशोधन पठाउनुअघि भिडियो अपलोड र प्रक्रिया पूरा हुन दिनुहोस्।',supplementUploadLoadError:'भिडियो अपलोड खोल्न सकिएन। पृष्ठ पुनः लोड गरेर फेरि प्रयास गर्नुहोस्।'});
+Object.assign(texts.zh,{supplementUploadUnavailable:'目前無法直接上傳補件影片。請聯絡主辦單位確認補件方式與期限。'});
+Object.assign(texts.en,{supplementUploadUnavailable:'Direct upload is unavailable right now. Contact the organizer to confirm how to submit your video and the deadline.'});
+Object.assign(texts.ne,{supplementUploadUnavailable:'अहिले भिडियो सिधै अपलोड गर्न सकिँदैन। भिडियो बुझाउने तरिका र समयसीमाबारे आयोजकसँग सम्पर्क गर्नुहोस्।'});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});

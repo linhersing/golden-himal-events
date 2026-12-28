@@ -44,6 +44,10 @@ async function verify() {
     assert(asset===await readFile('public/'+file,'utf8'),'Waiting for '+file);
   }
   console.log('Official mobile assets match the release');
+  const {resources}=JSON.parse(await read('/api/staging/e2e-readiness'));
+  assert(resources?.supplementUploadSchemaReady,'Waiting for the official 48-hour upload schema');
+  assert(resources.supplementDirectUploadReady,'Waiting for official direct upload availability');
+  console.log('The official 48-hour direct upload capability is enabled');
 }
 for(let attempt=0;;attempt++){
   try{await verify();break}

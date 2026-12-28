@@ -34,7 +34,7 @@ const words={
   },
   nextAudition:'歡迎準備好後再報名參加下一梯次。',
   supplement:'請在 48 小時內補件',supplementBadge:'⚠ 需於 48 小時內補件',
-  supplementBody:'主辦請你在 48 小時內補正報名作品。請登入報名專區，按頁面指示更正作品資料。',
+  supplementBody:'主辦已開放 48 小時補件。請登入報名專區補交或更換影片，也可更正補件頁列出的欄位。請在截止前送出。',
   due:'補件截止（尼泊爾時間）',
   advanceBadge:'🏆 恭喜晉級實體區域初賽'
  },
@@ -68,7 +68,7 @@ const words={
   },
   nextAudition:'You are welcome to apply for the next audition round when you are ready.',
   supplement:'Please update your entry within 48 hours',supplementBadge:'⚠ 48-Hour Correction Needed',
-  supplementBody:'The organizer has requested a correction to your entry within 48 hours. Sign in and follow the instructions to update your work.',
+  supplementBody:'The organizer has given you 48 hours to submit corrections. Sign in to add or replace a video or update the fields listed on the correction page. Submit before the deadline.',
   due:'Correction deadline (Nepal time)',
   advanceBadge:'🏆 Advanced to Live Regional Round 1'
  },
@@ -102,7 +102,7 @@ const words={
   },
   nextAudition:'तयारी पूरा भएपछि अर्को चरणको अडिसनका लागि फेरि आवेदन दिन सक्नुहुन्छ।',
   supplement:'४८ घण्टाभित्र आवेदन सच्याउनुहोस्',supplementBadge:'⚠ ४८ घण्टाभित्र सच्याउनुहोस्',
-  supplementBody:'आयोजकले तपाईंको आवेदनमा बुझाएको प्रस्तुति ४८ घण्टाभित्र सच्याउन अनुरोध गरेका छन्। वेबसाइटमा लगइन गरेर त्यहाँका निर्देशन पालना गर्नुहोस्।',
+  supplementBody:'आयोजकले संशोधनका लागि ४८ घण्टाको समय दिएका छन्। लगइन गरेर भिडियो थप्नुहोस् वा बदल्नुहोस्, वा संशोधन पृष्ठमा देखाइएका विवरण सच्याउनुहोस्। समयसीमाभित्र बुझाउनुहोस्।',
   due:'सच्याउने अन्तिम समय (नेपालको समय)',
   advanceBadge:'🏆 क्षेत्रीय पहिलो चरणमा छनोट'
  }
