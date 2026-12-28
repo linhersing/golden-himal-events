@@ -7,15 +7,15 @@ const fail=error=>({ok:false,error});
 const idOK=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v);
 const uidOK=v=>typeof v==='string'&&/^[a-f0-9]{32}$/i.test(v);
 const changed=r=>r?.meta?.changes===1;
-export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>crypto.randomUUID(),budgetLimitSeconds=P.pilotBudgetSeconds}){
+export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,supplementId=null,supplementSchema=false,newId=()=>crypto.randomUUID(),budgetLimitSeconds=P.pilotBudgetSeconds}){
  const ledger=makeV2Ledger(db);
- async function row(actor,id){if(actor?.role!=='member'||!idOK(actor.id)||!idOK(id))return null;const r=await db.prepare('SELECT * FROM '+T+' WHERE id=? AND account_id=?').bind(id,actor.id).first();return r&&await authorizeSlot(actor,r.round_code,r.position)?r:null}
+ async function row(actor,id){if(actor?.role!=='member'||!idOK(actor.id)||!idOK(id))return null;const r=await db.prepare('SELECT * FROM '+T+' WHERE id=? AND account_id=?').bind(id,actor.id).first();return r&&(r.supplement_application_id??null)===supplementId&&await authorizeSlot(actor,r.round_code,r.position)?r:null}
  async function start(actor,b){
   if(b.round_code!=='2027-01'||!await authorizeSlot(actor,b.round_code,b.position))return fail('not_available');
   const file=sourceFileHint({name:'original.'+String(b.extension||''),bytes:b.bytes});if(!file.ok)return file;
   const usage=await provider.storageUsage();if(!usage?.ok||!Number.isSafeInteger(usage.paidSeconds)||!Number.isSafeInteger(usage.occupiedSeconds)||usage.occupiedSeconds<0){const reason=String(usage?.reason||'');console.warn(JSON.stringify({event:'stream_v2_start_rejected',stage:'capacity_read',reason:/^provider_(?:http_[1-5][0-9]{2}|invalid_usage|invalid_response|unavailable)$/.test(reason)?reason:'invalid_usage'}));return fail('usage_unavailable');}
   const now=clock(),id=newId();
-  const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true,budgetLimitSeconds});if(!reserve.ok)return reserve;
+  const reserve=await ledger.reserve({actor,id,requestKey:b.request_key,position:b.position,name:'original.'+file.extension,bytes:file.bytes,now,availableSeconds:usage.paidSeconds-usage.occupiedSeconds,authorized:true,budgetLimitSeconds,supplementId});if(!reserve.ok)return reserve;
   const expiresAt=new Date((now+7200)*1000).toISOString();let r;
   try{r=await provider.provisionTus({plan:{ok:true,uploadLength:file.bytes,reservationSeconds:390,expiresAt,displayName:'GHV-TEST-Demo'+b.position+'-'+id},reservationConfirmed:true,nowSeconds:now,originalV2:true})}catch{}
   if(!r?.ok||!uidOK(r.uid)||typeof r.uploadURL!=='string'){await db.prepare("UPDATE "+T+" SET state='source_ambiguous' WHERE id=? AND state='source_provisioning'").bind(id).run();return fail('provider_reconciliation_required')}
@@ -91,7 +91,7 @@ export function makeV2Intake({db,provider,clipper,authorizeSlot,clock,newId=()=>
  }
  async function list(actor,round){
   if(actor?.role!=='member'||!idOK(actor.id)||round!=='2027-01')return fail('not_available');
-  const rows=await db.prepare("SELECT id,position,state,next_check_at FROM "+T+" WHERE account_id=? AND round_code=? AND state!='deleted' AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test r WHERE r.source_id="+T+".id) ORDER BY position").bind(actor.id,round).all();
+  const rows=await db.prepare("SELECT id,position,state,next_check_at FROM "+T+" WHERE account_id=? AND round_code=? AND state!='deleted' "+(supplementSchema?"AND supplement_application_id IS ? ":"")+"AND NOT EXISTS(SELECT 1 FROM e2e_stream_receipts_v2_test r WHERE r.source_id="+T+".id) ORDER BY position").bind(actor.id,round,...(supplementSchema?[supplementId]:[])).all();
   const items=[];for(const r of rows.results||[]){if(await authorizeSlot(actor,round,r.position))items.push({id:r.id,position:r.position,state:r.next_check_at===-1?'delete_pending':r.state})}
   return {ok:true,items};
  }

@@ -20,8 +20,8 @@ import {handleAdminRegistration,handleOrganizerContact,managedEraseAvailable,dra
 import {handleCorrectionRoute} from './member-corrections.js';
 import {registrationWindow} from './registration-window.js';
 import {reentryEnabled,reentrySchema,organizerRecycled,identityMatch,blockingSql,blocked,archiveRecycled,historySql,hasRegistrationHistory} from './registration-reentry.js';
-import {handleStreamTestIntake,streamMemberReady,streamV2Ready} from './stream-intake-route-TEST.js';
-import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink} from './stream-submission-TEST.js';
+import {handleStreamTestIntake,streamMemberReady,streamV2Ready,streamSupplementReady} from './stream-intake-route-TEST.js';
+import {prepareStreamSubmission,streamPlaybackReceipt,externalStreamLink,streamPlaybackURL} from './stream-submission-TEST.js';
 import {makeStreamTestAdapter} from './stream-provider-TEST.js';
 import {staffVideoDiagnostics,describeVideo} from './stream-video-diagnostics-TEST.js';
 import {buildOrganizerPaidServicesReport} from './organizer-paid-services.js';
@@ -980,13 +980,14 @@ export async function handleE2E(request,env,ctx){
   if(approval&&!await approvalSchemaReady(env))return deny('test_approval_schema_unavailable',503);
    const supplements=await videoSupplementsReady(env,approval);
    if(supplements&&isPost&&['/api/e2e/request-video-supplement','/api/e2e/submit-video-supplement'].includes(pathname))
-    return await handleVideoSupplement(pathname,request,env,a,{json,deny,NOW,bodyJSON});
+    return await handleVideoSupplement(pathname,request,env,a,{json,deny,NOW,bodyJSON,streamSupplementReady,streamPlaybackURL,externalStreamLink});
   if(!a.email&&['/api/e2e/finalists','/api/e2e/test-vote'].includes(pathname))return deny('not_on_test_allowlist',403);
    const v2=await handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,ownsApplication,attachProfiles,approval,supplements});
   if(v2)return v2;
    if(pathname==='/api/e2e/me'&&!isPost)return json({ok:true,account:publicAccount(a,env),judging_policy:onlineJudgingPolicy(env),session_expires_at:a.sessionExpiresAt,session_expires_in_seconds:Math.max(0,a.sessionExpiresAt-NOW()),profile_enabled:await profileReady(env),testOnly:true,
     ...(await streamMemberReady(env,a)?{stream_video_enabled:true}:{}),
     ...(await streamV2Ready(env,a)?{stream_video_version:2}:{}),
+    ...(await streamSupplementReady(env,a)?{stream_supplement_enabled:true}:{}),
     ...(a.role==='member'&&await entrantLocationsReady(env.DB)?{nepal_locations_enabled:true}:{}),
     ...(a.role==='member'&&(agePolicyEnabled(env)||env.STAGING_FRONTLINE_2027_ENABLED==='true')&&await entrantLocationsReady(env.DB)&&await frontline2027Ready(env.DB)?{frontline_form_enabled:true}:{}),
     ...(a.role==='member'&&agePolicyEnabled(env)?{birth_date_max:maximumBirthDate()}:{}),

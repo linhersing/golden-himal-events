@@ -475,9 +475,10 @@ test('Gate 14: Public announcements board enforces zero-PII privacy and real-tim
  assert.equal(pubA.entrants.length,2);
  const pubRaw=JSON.stringify(pub1.data);
  assert.ok(pubRaw.includes('StarHonor')&&pubRaw.includes('TrashTestSinger'));
- for(const forbidden of ['Legal Name','+977','secret1@example.invalid','secret2@example.invalid','Main St 1',id1,id2,'91','86','average','points']){
+ for(const forbidden of ['Legal Name','+977','secret1@example.invalid','secret2@example.invalid','Main St 1',id1,id2,'average','points']){
   assert.ok(!pubRaw.includes(forbidden),`Public announcements must NEVER leak sensitive data: ${forbidden}`);
  }
+ // Scores are excluded by the field allowlist. A short entry code can contain the same digits as a score.
  for(const item of pubA.entrants){
   assert.deepEqual(Object.keys(item).sort(),['code','stage_name']);
   assert.match(item.code,/^GHV-[0-9A-F]{8}$/);

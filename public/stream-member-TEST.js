@@ -60,7 +60,8 @@ async function request(body){
   return j;
  }finally{clearTimeout(timer)}
 }
-export function mountStreamMember(form,{api=request,transfer=transferStreamFile,revealThrough=()=>{},locale=()=>window.GHVLocale?.lang||document.documentElement.lang||'en'}={}){
+export function mountStreamMember(form,{api=request,transfer=transferStreamFile,revealThrough=()=>{},locale=()=>window.GHVLocale?.lang||document.documentElement.lang||'en',supplementId=null}={}){
+ const sendRequest=supplementId?body=>api({...body,supplement_application_id:supplementId}):api;
  const cards=[];let enabled=false,owner=null,working=false,version=1,recovering=false,recoverFailed=false,recoveryEpoch=0;
  const tr=()=>{const lang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';return {...COPY[lang],...(version===2?V2_COPY[lang]:{}),...FAIL[lang],...MODES[lang],...(version===2?{...REVIEW[lang],...MANAGE[lang]}:{})}};
  for(let position=1;position<=5;position++){
@@ -80,7 +81,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const stageBar=el('ol',null,'stream-stage-bar');
   const stageItems=[0,1,2,3].map(()=>{const li=el('li',null,'stream-stage-item');stageBar.append(li);return li});
   const nextStep=el('p',null,'stream-next-step');nextStep.setAttribute('aria-live','polite');
-  const fileLabel=el('div',null,'stream-file-label'),fileText=el('span'),file=el('input');file.type='file';file.accept='video/mp4,video/quicktime,.mp4,.mov';const pickButton=el('button',null,'btn btn-primary stream-pick-button'),pickedName=el('span',null,'stream-picked-name');pickButton.type='button';file.tabIndex=-1;file.id='stream-file-'+position;file.setAttribute('aria-labelledby','stream-file-label-'+position);fileText.id='stream-file-label-'+position;fileLabel.append(fileText,file,pickButton,pickedName);pickButton.addEventListener('click',e=>{e.preventDefault();if(!file.disabled)file.click()});
+  const fileLabel=el('div',null,'stream-file-label'),fileText=el('span'),file=el('input');file.type='file';file.accept='video/mp4,video/quicktime,.mp4,.mov';const pickButton=el('button',null,'btn btn-primary stream-pick-button'),pickedName=el('span',null,'stream-picked-name');pickButton.type='button';file.tabIndex=-1;file.id='stream-file-'+(supplementId?supplementId+'-':'')+position;fileText.id=file.id+'-label';file.setAttribute('aria-labelledby',fileText.id);fileLabel.append(fileText,file,pickButton,pickedName);pickButton.addEventListener('click',e=>{e.preventDefault();if(!file.disabled)file.click()});
   const actions=el('div',null,'stream-member-actions'),send=el('button',null,'btn btn-primary'),check=el('button',null,'btn btn-soft');send.type=check.type='button';actions.append(send,check);
   const progress=el('progress');progress.max=100;progress.value=0;progress.setAttribute('aria-label','Upload progress');const percent=el('span','0%','stream-percent');
   const meter=el('div',null,'stream-meter');meter.append(progress,percent);const uploadHint=el('p',null,'stream-member-hint');uploadHint.hidden=true;
@@ -152,7 +153,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    previewButton.textContent=t.preview||'';previewButton.disabled=working||c.previewLoading;
    reviewHint.hidden=!showRetryPreview&&!c.previewLoading;
    reviewHint.textContent=showRetryPreview?(t.preview_unavailable||''):(c.previewLoading?({zh:'正在載入影片預覽…',en:'Loading video preview…',ne:'भिडियो पूर्वावलोकन लोड हुँदैछ…'}[locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en']):'');
-   frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct||version===2;fileText.textContent=t.fileStep;fileText.hidden=true;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;fallback.hidden=true;
+   frame.title=t.preview||'';file.accept=version===2?'video/*,'+[...supported].map(x=>'.'+x).join(','):'video/mp4,video/quicktime,.mp4,.mov';trimBox.hidden=c.state!=='trim';trimText.textContent=t.trimLabel||'';trimButton.textContent=t.trimButton||'';trimStart.max=Math.max(0,Math.floor(c.duration)-90);trimButton.disabled=working;updateTrimSummary();title.textContent=supplementId?'Demo '+position+' · '+t.title:t.title;hint.textContent=t.hint;legend.textContent=t.method;phone.heading.textContent=t.phone;phone.detail.textContent=t.phoneHelp;linkChoice.heading.textContent=t.linkMode;linkChoice.detail.textContent=t.linkHelp;for(const [choice,selected] of [[phone,c.direct],[linkChoice,!c.direct]]){choice.radio.checked=selected;choice.radio.disabled=working||recovering||!enabled||(version===2&&!!c.intent&&!selected);choice.wrap.dataset.locked=String(version===2&&!!c.intent&&!selected);choice.wrap.dataset.selected=String(selected);choice.selected.textContent=t.selected;choice.selected.hidden=!selected}linkStep.textContent=t.linkStep;linkStep.hidden=c.direct;hint.hidden=!c.direct||version===2;fileText.textContent=t.fileStep;fileText.hidden=true;send.textContent=c.intent?t.retry:t.sendStep;check.textContent=t.check;fallback.textContent=t.fallback;fallback.hidden=true;
    const fileLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en',fileHelp=FILE_HELP[fileLang];
    const rawHelp=version===2&&c.fileProblem?fileHelp[c.fileProblem]:null;
    const formattedHelp=typeof rawHelp==='function'?(c.fileProblem==='tooShort'?rawHelp(c.localSeconds):rawHelp(formatClock(c.localSeconds))):rawHelp;
@@ -241,7 +242,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    pasteUrlBtn.hidden=c.direct;
    pasteUrlBtn.textContent={zh:'📋 貼上影片網址',en:'📋 Paste video link',ne:'📋 भिडियो लिङ्क पेस्ट गर्नुहोस्'}[helpLang];
    uploadHint.hidden=true;
-   content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!c.direct;
+   content.hidden=!c.direct;label.hidden=c.direct;url.disabled=c.direct;url.required=!supplementId&&!c.direct;
    // A separate file input validity guard prevents leaving the song step before verified.
    file.setCustomValidity(c.direct&&c.state!=='ready'?t.pending:'');
    file.disabled=recovering||recoverFailed||!c.direct||c.active||!!c.intent||c.attempted||working;
@@ -277,7 +278,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    const targetIntent=c.intent;
    c.previewLoading=true;c.failure=c.failure==='preview_unavailable'?null:c.failure;repaint();
    try{
-    const j=await api({action:'preview',version:2,id:targetIntent.id});
+    const j=await sendRequest({action:'preview',version:2,id:targetIntent.id});
     if(c.intent!==targetIntent)return;
     const u=new URL(j.previewURL);
     if(j.id!==targetIntent.id||!['original','final'].includes(j.kind)||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||!/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(u.hostname)||!/^\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\/iframe$/.test(u.pathname))throw Error('preview_unavailable');
@@ -294,7 +295,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
     const hadIntent=Boolean(c.intent);
     const uploadStartedAt=Date.now();
     c.pollStep=0;
-    if(!c.intent){c.attempted=true;const result=await api({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(session.signal.aborted)return;if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
+    if(!c.intent){c.attempted=true;const result=await sendRequest({action:'start',round_code:form.elements.round_code.value,position,bytes:f.size,mime:f.type,...(version===2?{version:2,extension:ext(f),request_key:crypto.randomUUID()}:{})});if(session.signal.aborted)return;if(typeof result.id!=='string'||typeof result.uploadURL!=='string')throw Error('invalid_intent');c.intent={id:result.id,uploadURL:result.uploadURL};}
     await transfer({file:f,uploadURL:c.intent.uploadURL,signal:session.signal,originalV2:version===2,freshIntent:!hadIntent,
      onProgress(sent,total){
       if(session.signal.aborted)return;
@@ -356,7 +357,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   async function checkStatus(){
    const intent=c.intent;
    let j;
-   try{j=await api({action:'check',id:intent.id,...(version===2?{version:2}:{})})}
+   try{j=await sendRequest({action:'check',id:intent.id,...(version===2?{version:2}:{})})}
    catch(error){if(c.intent!==intent)return;throw error}
    if(c.intent!==intent)return;
    if(j.id!==intent.id)throw Error('readback_mismatch');
@@ -365,11 +366,11 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const pollDelays=[1500,2000,3000,5000];
   function poll(delay){clearTimeout(c.timer);if(version!==2||!['processing','checkPending','restoredWaiting'].includes(c.state)||!c.intent)return;const waitMs=Number.isFinite(delay)?delay:pollDelays[Math.min(c.pollStep||0,pollDelays.length-1)];c.pollStep=(c.pollStep||0)+1;c.timer=setTimeout(async()=>{if(working||recovering){poll();return}working=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}},waitMs)}
   previewButton.addEventListener('click',()=>{c.previewLoaded=false;loadPreview()});
-  trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await api({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
+  trimButton.addEventListener('click',async()=>{const start=clampTrimStart(trimStart.value);trimStart.value=String(start);if(working||version!==2||c.state!=='trim'||!Number.isInteger(start)||start<0||start+90>c.duration)return;working=true;repaint();try{const j=await sendRequest({action:'trim',version:2,id:c.intent.id,start,end:start+90,confirmed:true});if(j.state!=='processing')throw Error('clip_failed');c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');c.failure=null;c.state='processing'}catch(e){checkFailure(e)}finally{working=false;repaint();poll()}});
   async function remove(replace){
    if(working||recovering||version!==2||!c.intent||!window.confirm(tr()[replace?'replaceConfirm':'deleteConfirm']))return;
    clearTimeout(c.timer);working=true;c.failure=null;c.state='deleteBusy';c.previewLoaded=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');repaint();
-   try{const j=await api({action:'delete',version:2,id:c.intent.id,confirmed:true});if(j.id!==c.intent.id||j.state!=='deleted')throw Error('delete_pending');c.reset();c.direct=true;c.state='deleted';}
+   try{const j=await sendRequest({action:'delete',version:2,id:c.intent.id,confirmed:true});if(j.id!==c.intent.id||j.state!=='deleted')throw Error('delete_pending');c.reset();c.direct=true;c.state='deleted';}
    catch(e){c.state='delete_pending';c.failure=e?.message==='delete_reconciliation_required'?'delete_reconciliation_required':null}
    finally{working=false;repaint();if(replace&&c.state==='deleted')pickButton.focus()}
   }
@@ -378,7 +379,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   send.addEventListener('click',()=>startUpload());
   check.addEventListener('click',async()=>{if(working||recovering||!c.intent)return;working=true;c.active=true;repaint();try{await checkStatus()}catch(e){checkFailure(e)}finally{working=false;c.active=false;repaint();poll();if(['ready','trim'].includes(c.state))loadPreview()}});
   c.reset=()=>{clearTimeout(c.timer);c.controller?.abort();c.active=false;c.pickSeq++;c.direct=false;c.intent=null;c.selected=null;c.fileProblem=null;c.rejectedName='';c.localSeconds=0;c.attempted=false;c.failure=null;c.duration=0;c.transferred=false;c.previewLoaded=false;c.previewLoading=false;c.previewURL='';delete box.dataset.previewUrl;frame.hidden=true;frame.removeAttribute('src');trimStart.value='0';trimRange.value='0';trimRange.max='0';c.state='idle';file.value='';progress.value=0;percent.textContent='0%';draw()};
-  draw();url.required=position===1; // preserve existing hidden extra slots until enabled
+  draw();url.required=!supplementId&&position===1; // preserve existing hidden extra slots until enabled
  }
  function refreshPending(){
   const pending=recovering||recoverFailed||cards.some(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)&&c.state!=='ready');
@@ -417,7 +418,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   }
  }
  function refresh(){
-  document.body.dataset.streamMemberReady=String(enabled&&form.elements.round_code.value==='2027-01');
+  if(!supplementId)document.body.dataset.streamMemberReady=String(enabled&&form.elements.round_code.value==='2027-01');
   for(const c of cards){
    const show=enabled&&form.elements.round_code.value==='2027-01';
    c.box.hidden=!show;
@@ -430,7 +431,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   if(!enabled||version!==2||form.elements.round_code.value!=='2027-01'||recovering||working)return;
   const epoch=++recoveryEpoch,restoredPositions=[];recovering=true;recoverFailed=false;cards.forEach(c=>c.draw());refreshPending();
   try{
-   const result=await api({action:'list',version:2,round_code:'2027-01'});
+   const result=await sendRequest({action:'list',version:2,round_code:'2027-01'});
    if(epoch!==recoveryEpoch||form.elements.round_code.value!=='2027-01')return;
    if(!Array.isArray(result.items))throw Error('restore_failed');
    const drafts=new Map(result.items.map(item=>[item.position,item]));
@@ -451,10 +452,16 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
  form.addEventListener('reset',()=>{cards.forEach(c=>c.reset());refresh();recover()});
  form.addEventListener('click',event=>{const b=event.target.closest('[data-demo-remove]');if(b){const p=Number(b.dataset.demoRemove);for(const c of cards.filter(v=>v.position===p))c.reset();refresh()}});
  window.addEventListener('ghv:languagechange',refresh);
- window.addEventListener('beforeunload',event=>{if(cards.some(c=>c.active)){event.preventDefault();event.returnValue=''}});
+ const guardUnload=event=>{if(cards.some(c=>c.active)){event.preventDefault();event.returnValue=''}};
+ window.addEventListener('beforeunload',guardUnload);
  return {
-  configure(value,accountId,requestedVersion=1){const changed=owner!==accountId||version!==requestedVersion||enabled!==(value===true);if(changed){recoveryEpoch++;recovering=false;recoverFailed=false;cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0])cards[0].direct=true}enabled=value===true;refresh();if(changed)recover()},
+  configure(value,accountId,requestedVersion=1){const changed=owner!==accountId||version!==requestedVersion||enabled!==(value===true);if(changed){recoveryEpoch++;recovering=false;recoverFailed=false;cards.forEach(c=>c.reset());owner=accountId;version=requestedVersion===2?2:1;if(value===true&&cards[0]&&!supplementId)cards[0].direct=true}enabled=value===true;refresh();if(changed)recover()},
   receipts(){return cards.filter(c=>c.direct&&!c.box.hidden&&(c.position===1||!c.url.closest('fieldset')?.hidden)).map(c=>{if(c.state!=='ready'||!c.intent)throw Error('stream_video_not_ready');return {position:c.position,intent_id:c.intent.id,...(version===2?{version:2}:{})}})},
+  dispose(){
+   this.clear();
+   window.removeEventListener('ghv:languagechange',refresh);
+   window.removeEventListener('beforeunload',guardUnload);
+  },
   clear(){recoveryEpoch++;recovering=false;recoverFailed=false;enabled=false;owner=null;cards.forEach(c=>c.reset());refresh()}
  };
 }

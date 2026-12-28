@@ -9,7 +9,7 @@ const fail=error=>({ok:false,error});
 const changed=r=>r?.meta?.changes===1;
 export function makeV2Ledger(db){
  if(!db)return null;
- async function reserve({actor,id,requestKey,position,name,bytes,now,availableSeconds,authorized,budgetLimitSeconds=SOURCE_POLICY.pilotBudgetSeconds}={}){
+ async function reserve({actor,id,requestKey,position,name,bytes,now,availableSeconds,authorized,supplementId=null,budgetLimitSeconds=SOURCE_POLICY.pilotBudgetSeconds}={}){
   if(authorized!==true||actor?.role!=='member'||!validId(actor.id)||!validId(id)||!validId(requestKey)||!Number.isInteger(position)||position<1||position>5||!Number.isSafeInteger(now)||now<0||now>253402299799-7200)return fail('not_available');
   const file=sourceFileHint({name,bytes});if(!file.ok)return file;
   const plan=planSourceReservation({availableSeconds,localReservedSeconds:0,budgetLimitSeconds});if(!plan.ok)return plan;
@@ -18,13 +18,13 @@ export function makeV2Ledger(db){
   try{
    await db.prepare(`UPDATE ${T} SET state='deleted',reserved_seconds=0 WHERE account_id=? AND state IN ('source_provisioning','source_issued') AND (expires_at<=? OR created_at<=?)`).bind(actor.id,now,now-600).run();
   }catch{}
-  const runReserve=()=>db.prepare(`INSERT OR IGNORE INTO ${T}(id,account_id,round_code,position,request_key,created_at,expires_at,original_bytes,format_hint,reserved_seconds,state)
-   SELECT ?,?,'2027-01',?,?,?,?,?, ?,390,'source_provisioning'
+  const runReserve=()=>db.prepare(`INSERT OR IGNORE INTO ${T}(id,account_id,round_code,position,request_key,created_at,expires_at,original_bytes,format_hint,reserved_seconds,state${supplementId?',supplement_application_id':''})
+   SELECT ?,?,'2027-01',?,?,?,?,?, ?,390,'source_provisioning'${supplementId?',?':''}
    WHERE COALESCE((SELECT SUM(CASE WHEN state IN ('ready','source_ready') AND COALESCE(final_seconds,source_seconds) IS NOT NULL AND (clip_uid IS NULL OR next_check_at=-2) THEN CAST(COALESCE(final_seconds,source_seconds)+0.999999 AS INTEGER) ELSE reserved_seconds END) FROM ${T} WHERE state!='deleted'),0)+COALESCE((SELECT SUM(reserved_seconds) FROM e2e_stream_intents_test WHERE state!='deleted'),0)+390<=?
-   AND NOT EXISTS(SELECT 1 FROM e2e_stream_intents_test WHERE account_id=? AND round_code='2027-01' AND position=? AND state!='deleted')
+   ${supplementId?'':"AND NOT EXISTS(SELECT 1 FROM e2e_stream_intents_test WHERE account_id=? AND round_code='2027-01' AND position=? AND state!='deleted')"}
    AND NOT EXISTS(SELECT 1 FROM e2e_stream_intents_test WHERE account_id=? AND state NOT IN ('ready','deleted'))
    AND (SELECT COUNT(*) FROM ${T} WHERE account_id=? AND created_at>=?)+(SELECT COUNT(*) FROM e2e_stream_intents_test WHERE account_id=? AND created_at>=?)<15`)
-   .bind(id,actor.id,position,requestKey,now,now+7200,bytes,file.extension,budget,actor.id,position,actor.id,actor.id,now-86400,actor.id,now-86400).run();
+   .bind(id,actor.id,position,requestKey,now,now+7200,bytes,file.extension,...(supplementId?[supplementId]:[]),budget,...(supplementId?[]:[actor.id,position]),actor.id,actor.id,now-86400,actor.id,now-86400).run();
   let r=await runReserve();
   if(!changed(r)){
    try{

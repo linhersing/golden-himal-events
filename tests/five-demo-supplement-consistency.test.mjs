@@ -4,6 +4,7 @@ import {createHmac} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {handleE2E} from '../backend/staging-e2e.js';
+import {streamPlaybackReceipt} from '../backend/stream-submission-TEST.js';
 
 const host='https://example.invalid';
 const demos=Array.from({length:5},(_,i)=>({song_title:`TEST Song ${i+1}`,original_artist:`TEST Artist ${i+1}`,
@@ -187,4 +188,66 @@ test('missing demo opens 48 hours, blocks approval and preserves the window for 
  assert.equal(f.window().submitted_at,null);
  assert.equal((await f.submit({demo_url:correction.demo_url})).status,200);
  assert.equal((await approve()).status,200);
+});
+
+test('private supplement replaces the selected receipts after processing and keeps the other Demos',async t=>{
+ const f=await fixture(t),before=f.videos();
+ for(const file of ['1029_stream_intents_TEST_ONLY.sql','1030_stream_sources_v2_TEST_ONLY.sql','1032_stream_supplement_scope_TEST_ONLY.sql'])
+  f.db.exec(await readFile(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ Object.assign(f.env,{STAGING_STREAM_INTAKE_TEST_ENABLED:'true',STAGING_STREAM_REGISTRATION_TEST_ENABLED:'true',
+  STAGING_STREAM_V2_TEST_ENABLED:'true',STAGING_STREAM_OPEN_TO_ALL_MEMBERS:'true',
+  STAGING_STREAM_ACCOUNT_ID:'a'.repeat(32),STAGING_STREAM_API_TOKEN:'fixture',
+  STAGING_STREAM_PLAYER_HOST:'customer-fixture.cloudflarestream.com'});
+ const oldUid='b'.repeat(32),mainUid='c'.repeat(32),extraUid='d'.repeat(32);
+ const playback=position=>host+'/api/e2e/stream-playback-test?application='+f.id+'&position='+position;
+ f.db.prepare(`INSERT INTO e2e_stream_sources_v2_test
+  (id,account_id,round_code,position,request_key,created_at,expires_at,original_bytes,format_hint,reserved_seconds,state,source_uid,source_seconds,final_seconds)
+  VALUES('original','owner','2027-01',1,'original',1,2,1000,'mp4',390,'ready',?,70,70)`).run(oldUid);
+ f.db.prepare("INSERT INTO e2e_stream_receipts_v2_test VALUES(?,1,'original','owner','2027-01')").run(f.id);
+ f.db.prepare('UPDATE e2e_applications SET demo_url=? WHERE id=?').run(playback(1),f.id);
+ f.db.prepare('UPDATE e2e_demo_2027_videos SET demo_url=? WHERE application_id=? AND position=1').run(playback(1),f.id);
+ let providerReady=false,uid=mainUid;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(String(url).endsWith('/storage-usage'))return Response.json({success:true,result:{totalStorageMinutes:0,totalStorageMinutesLimit:200}});
+  if(String(url).endsWith('?direct_user=true'))return new Response(null,{status:201,
+   headers:{'stream-media-id':uid,location:'https://upload.videodelivery.net/fixture'}});
+  if(options.method==='GET')return Response.json({success:true,result:{uid:String(url).split('/').pop(),
+   requireSignedURLs:true,duration:70,status:{state:providerReady?'ready':'processing'},readyToStream:providerReady}});
+  throw Error('Unexpected provider call');
+ });
+ const intake=(body,actor='owner')=>f.call('stream-intake-test',actor,{version:2,round_code:'2027-01',supplement_application_id:f.id,...body});
+ const start=position=>intake({action:'start',position,extension:'mp4',bytes:1000,request_key:'replacement-'+position});
+ assert.equal((await start(1)).status,409);
+ assert.equal((await f.request()).status,200);
+ const replacement=await start(1);
+ assert.equal(replacement.status,200,JSON.stringify(replacement.data));
+ const first={version:2,position:1,intent_id:replacement.data.id};
+ assert.equal((await intake({action:'check',id:first.intent_id},'other')).status,409);
+ assert.equal((await f.submit({stream_receipts:[first]})).status,409);
+ assert.equal(f.window().submitted_at,null);
+ assert.equal(f.db.prepare('SELECT source_id FROM e2e_stream_receipts_v2_test WHERE application_id=? AND position=1').get(f.id).source_id,'original');
+ providerReady=true;
+ assert.equal((await intake({action:'check',id:first.intent_id})).data.state,'ready');
+ uid=extraUid;
+ const extra=await start(3);
+ assert.equal(extra.status,200,JSON.stringify(extra.data));
+ const third={version:2,position:3,intent_id:extra.data.id};
+ assert.equal((await intake({action:'check',id:third.intent_id})).data.state,'ready');
+ assert.deepEqual((await intake({action:'list'})).data.items.map(item=>item.position),[1,3]);
+ const lookup=position=>streamPlaybackReceipt(f.env.DB,{id:'owner',role:'member'},f.id,position,host,
+  (actor,app)=>actor.id===app.account_id);
+ assert.equal((await lookup(1)).uid,oldUid);
+ f.clock.now+=172800000;
+ assert.equal((await f.submit({stream_receipts:[first,third]})).status,409);
+ assert.equal((await lookup(1)).uid,oldUid);
+ f.clock.now-=172800000;
+ assert.equal((await f.submit({song_key:'D minor',stream_receipts:[first,third]})).status,200);
+ assert.equal(f.saved().song_key,'D minor');
+ assert.equal((await lookup(1)).uid,mainUid);
+ assert.equal((await lookup(3)).uid,extraUid);
+ assert.equal(f.videos()[2].demo_url,playback(3));
+ assert.deepEqual([f.videos()[1],...f.videos().slice(3)],[before[1],...before.slice(3)]);
+ assert.equal(f.db.prepare('SELECT source_id FROM e2e_stream_receipts_v2_test WHERE application_id=? AND position=1').get(f.id).source_id,first.intent_id);
+ assert.equal((await f.submit({stream_receipts:[first]})).status,409);
+ assert.deepEqual((await intake({action:'list'})).data.items,[]);
 });
