@@ -7,8 +7,11 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
  console.log('Practice provisioning SKIPPED: not the trusted deployment build.');
 }else{
  const verifyOnly=process.argv.includes('--verify-only');
+ const applySupplementMigration=process.argv.includes('--apply-supplement-migration');
+ const supplementFile='backend/migrations/1032_stream_supplement_scope_TEST_ONLY.sql';
+ const supplementMigrationArgs=['d1','execute','E2E_DB','--remote','--file',supplementFile,'--yes','--json'];
  const evidence={revision:process.env.WORKERS_CI_COMMIT_SHA||null,status:'BLOCKED',database:'E2E_DB',...(verifyOnly?{mode:'verify_only'}:{})};
- const run=args=>{if(verifyOnly&&!readOnlyD1Command(args))throw Error('read_only_release_write_refused');const r=spawnSync('npx',['--yes','wrangler@4.156.0',...args],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});if(r.status!==0)throw Error('cloudflare_permission_or_command_unavailable');if(args.includes('--file'))return null;try{return JSON.parse(r.stdout)}catch{throw Error('cloudflare_evidence_unreadable')}};
+ const run=args=>{const isRequestedSupplementMigration=applySupplementMigration&&JSON.stringify(args)===JSON.stringify(supplementMigrationArgs);if(verifyOnly&&!isRequestedSupplementMigration&&!readOnlyD1Command(args))throw Error('read_only_release_write_refused');const r=spawnSync('npx',['--yes','wrangler@4.156.0',...args],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});if(r.status!==0)throw Error('cloudflare_permission_or_command_unavailable');if(args.includes('--file'))return null;try{return JSON.parse(r.stdout)}catch{throw Error('cloudflare_evidence_unreadable')}};
  const rows=value=>{if(Array.isArray(value)){for(const x of value){const r=rows(x);if(r)return r}}if(value&&Array.isArray(value.results))return value.results;return null;};
  const bookmark=value=>{if(value&&typeof value==='object'){if(typeof value.bookmark==='string')return value.bookmark;for(const x of Object.values(value)){const b=bookmark(x);if(b)return b}}return null;};
  const query=sql=>{const value=run(['d1','execute','E2E_DB','--remote','--command',sql,'--json']);const result=rows(value);if(!result?.length)throw Error('cloudflare_count_evidence_unavailable');return result[0]};
@@ -42,8 +45,17 @@ if(process.env.WORKERS_CI!=='1'||process.env.WORKERS_CI_BRANCH!=='codex/initial-
   if(!verifyOnly&&Number(query(streamV2Table).n)===1)
    run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1031_stream_flexible_duration_TEST_ONLY.sql','--yes','--json']);
   const supplementScope="SELECT COUNT(*) AS n FROM pragma_table_info('e2e_stream_sources_v2_test') WHERE name='supplement_application_id'";
-  if(!verifyOnly&&Number(query(streamV2Table).n)===1&&Number(query(supplementScope).n)===0)
-   run(['d1','execute','E2E_DB','--remote','--file','backend/migrations/1032_stream_supplement_scope_TEST_ONLY.sql','--yes','--json']);
+  if(!verifyOnly||applySupplementMigration){
+   const streamSchemaPresent=Number(query(streamV2Table).n)===1;
+   if(applySupplementMigration&&!streamSchemaPresent)throw Error('supplement_stream_schema_missing');
+   if(streamSchemaPresent){
+    evidence.phase='supplement_upload_schema';
+    if(Number(query(supplementScope).n)===0)run(supplementMigrationArgs);
+    const indexes=query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND name='e2e_stream_v2_supplement_slot_test'");
+    if(Number(query(supplementScope).n)!==1||Number(indexes.n)!==1)throw Error('supplement_upload_schema_readback_mismatch');
+    evidence.streamSupplementSchemaReady=true;
+   }
+  }
   evidence.phase='contact_preflight';
   const contactTable="SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='e2e_muse_audition_details'";
   const contactRows="SELECT COUNT(*) AS n FROM e2e_muse_audition_details";

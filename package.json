@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/provision-practice.mjs",
-    "build:links": "vite build && node scripts/provision-practice.mjs --verify-only",
+    "build:links": "vite build && node scripts/provision-practice.mjs --verify-only --apply-supplement-migration",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "verify:lifecycle": "node --test tests/full-lifecycle-guard.test.mjs tests/member-notification.test.mjs tests/january-demo-closure.test.mjs tests/test-application-approval.test.mjs tests/test-video-supplement.test.mjs tests/public-application-submit.test.mjs tests/stream-upload-TEST.test.mjs tests/site-contract.test.mjs && pnpm build && pnpm privacy:dist",
