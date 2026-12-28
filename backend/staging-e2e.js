@@ -3,7 +3,7 @@ import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from '
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
 import {emailAddress,mailProviderReady,mailSenderReady,sendTestEmail,verifiedResendSender} from './staging-mail.js';
 import {siteTrafficStats,trafficOrigin} from './site-traffic.js';
-import {sign,rememberVerifiedMailbox,rememberMemberLocale} from './member-mail.js';
+import {sign,rememberVerifiedMailbox,rememberMemberLocale,drainReviewMail} from './member-mail.js';
 import {verificationMail,organizerNewEntryMail} from './member-mail-copy.js';
 import {validVideoEntryLink} from '../public/performance-link.js';
 import {parseFiveDemos,fiveDemoReady,insertFiveDemos,replaceFiveDemos,attachFiveDemos,fiveDemoRehearsal} from './demo-five-2027.js';
@@ -978,12 +978,19 @@ export async function handleE2E(request,env,ctx){
   if(corrections)return corrections;
   const approval=approvalRequired(env);
   if(approval&&!await approvalSchemaReady(env))return deny('test_approval_schema_unavailable',503);
+   const triggerReviewMail=res=>{
+    if(res?.ok&&typeof ctx?.waitUntil==='function')
+     ctx.waitUntil(drainReviewMail(env).catch(()=>console.error('member_review_mail_drain_unavailable')));
+    return res;
+   };
    const supplements=await videoSupplementsReady(env,approval);
-   if(supplements&&isPost&&['/api/e2e/request-video-supplement','/api/e2e/submit-video-supplement'].includes(pathname))
-    return await handleVideoSupplement(pathname,request,env,a,{json,deny,NOW,bodyJSON,streamSupplementReady,streamPlaybackURL,externalStreamLink});
+   if(supplements&&isPost&&['/api/e2e/request-video-supplement','/api/e2e/submit-video-supplement'].includes(pathname)){
+    const res=await handleVideoSupplement(pathname,request,env,a,{json,deny,NOW,bodyJSON,streamSupplementReady,streamPlaybackURL,externalStreamLink});
+    return pathname==='/api/e2e/request-video-supplement'?triggerReviewMail(res):res;
+   }
   if(!a.email&&['/api/e2e/finalists','/api/e2e/test-vote'].includes(pathname))return deny('not_on_test_allowlist',403);
    const v2=await handleV2Route(request,env,a,{json,deny,uuid,NOW,bodyJSON,ownsApplication,attachProfiles,approval,supplements});
-  if(v2)return v2;
+  if(v2)return isPost&&['/api/e2e/approve-test-application','/api/e2e/reject-test-application'].includes(pathname)?triggerReviewMail(v2):v2;
    if(pathname==='/api/e2e/me'&&!isPost)return json({ok:true,account:publicAccount(a,env),judging_policy:onlineJudgingPolicy(env),session_expires_at:a.sessionExpiresAt,session_expires_in_seconds:Math.max(0,a.sessionExpiresAt-NOW()),profile_enabled:await profileReady(env),testOnly:true,
     ...(await streamMemberReady(env,a)?{stream_video_enabled:true}:{}),
     ...(await streamV2Ready(env,a)?{stream_video_version:2}:{}),
