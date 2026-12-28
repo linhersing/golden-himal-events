@@ -13,6 +13,8 @@ const words={
  "已移除的選手可在資源回收桶內還原。":["Restore removed contestants from the recycle bin.","हटाइएका प्रतियोगीलाई रिसाइकल बिनबाट फर्काउन सकिन्छ।"],
  "資源回收桶目前沒有資料。":["The recycle bin is empty.","रिसाइकल बिन अहिले खाली छ।"],
  "測試階段｜全庫有效報名":["Test mode · All active entries","परीक्षण चरण · सबै सक्रिय आवेदन"],
+ "進入審核":["Review entries","आवेदन समीक्षा गर्नुहोस्"],
+ "查看已核准選手":["View approved entrants","स्वीकृत प्रतियोगी हेर्नुहोस्"],
  "查看名單":["View entries","आवेदन हेर्नुहोस्"],
  "報名審核分布":["Entries by review status","समीक्षा अवस्थाअनुसार आवेदन"],
  "賽區分布":["Entries by region","प्रतियोगिता क्षेत्रअनुसार आवेदन"],

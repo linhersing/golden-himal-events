@@ -2361,7 +2361,7 @@ body[data-page="back"] .organizer-mobile-nav{display:none}
  body[data-page="back"] .organizer-overview .organizer-stat{min-height:48px;padding:7px 8px;gap:4px;flex-direction:row;align-items:center;justify-content:space-between}
  body[data-page="back"] .organizer-overview .organizer-stat small{font-size:.81rem}
  body[data-page="back"] .organizer-overview .organizer-stat .dashboard-number{font-size:1.25rem}
- body[data-page="back"] .organizer-overview .organizer-stat>span{display:none}
+ body[data-page="back"] .organizer-overview button.organizer-stat{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto}
  body[data-page="back"] .organizer-chart-panel summary{min-height:46px}
 }
 
@@ -3870,3 +3870,15 @@ body[data-page="back"] .role-tabs.has-advancement-tab button[data-advancement-ta
 
 
 
+
+/* Keep roster actions visible on both mobile and desktop. */
+body[data-page="back"] .organizer-overview button.organizer-stat>span{
+ grid-column:1/-1;align-self:stretch;margin-top:auto;display:flex;align-items:center;
+ justify-content:space-between;gap:4px;padding:6px 8px;border-radius:7px;
+ font-weight:700;background:#f3e6d1;color:#634124;
+}
+body[data-page="back"] .organizer-overview button.organizer-stat>span::after{
+ content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);
+}
+body[data-page="back"] .organizer-overview button[data-overview-filter="pending"]>span{background:#743e1d;color:white}
+body[data-page="back"] .organizer-overview button[data-overview-filter="approved"]>span{background:#24583f;color:white}
