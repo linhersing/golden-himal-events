@@ -582,6 +582,50 @@ test('Gate 15: All optional form fields are truly optional in ZH, EN, and NE (la
  }
 });
 
+test('Gate 16: Instant approval/supplement emails (normal + post-48h-supplement), LINE in ZH/EN/NE contact labels, and concise 3-language supplement rules',async t=>{
+ const vm=await import('node:vm');
+ const localeCode=await readFile(new URL('../public/page-locale.js',import.meta.url),'utf8');
+ const sandbox={
+  window:{location:{search:'',pathname:'/member.html'},addEventListener(){},dispatchEvent(){}},
+  document:{documentElement:{lang:'zh'},body:{dataset:{page:'member'}},querySelectorAll(){return []},querySelector(){return null},getElementById(){return null}},
+  localStorage:{getItem(){return null},setItem(){}},
+  navigator:{language:'zh'},CustomEvent:function(){},URLSearchParams
+ };
+ sandbox.globalThis=sandbox;
+ vm.runInNewContext(localeCode.replace(/window\.GHVLocale\s*=/,'globalThis.__texts=texts;window.GHVLocale='),sandbox);
+ const T=sandbox.__texts;
+ for(const lang of ['zh','en','ne']){
+  assert.ok(String(T[lang]?.museContact||'').includes('LINE'),`${lang}.museContact must include LINE`);
+  assert.ok(String(T[lang]?.supplementEditScope||'').length>10&&String(T[lang]?.supplementEditScope||'').length<=130,`${lang}.supplementEditScope must be concise`);
+  assert.ok(String(T[lang]?.supplementReplaceHelp||'').length>10&&String(T[lang]?.supplementReplaceHelp||'').length<=150,`${lang}.supplementReplaceHelp must be concise`);
+  assert.ok(String(T[lang]?.supplementShortLinkHint||'').length>10&&String(T[lang]?.supplementShortLinkHint||'').length<=120,`${lang}.supplementShortLinkHint must be concise`);
+ }
+ assert.ok(!String(T.zh.supplementReplaceHelp).includes('舊制'),`zh.supplementReplaceHelp should not use internal jargon`);
+
+ // Verify BOTH post-48h-supplement approval AND normal approval send email immediately via ctx.waitUntil (without waiting for 5-min cron)
+ const {sentEmails,call,sampleEntry}=await createFixture(t);
+ // (A) 48h supplement flow -> immediate supplement email -> submit supplement -> approve -> immediate approval email
+ const sub48=await call('applications','singer_zh',sampleEntry({stageName:'InstantSup48',region:'A',locale:'zh',demoCount:1}));
+ assert.equal(sub48.status,201);
+ const id48=sub48.data.application_id;
+ const req48=await call('request-video-supplement','organizer1',{application_id:id48});
+ assert.equal(req48.status,200);
+ assert.ok(sentEmails.some(m=>m.to==='singer_zh@example.invalid'&&m.subject.includes('48 小時')),'48h supplement email must send immediately via waitUntil');
+ const fix48=await call('submit-video-supplement','singer_zh',{application_id:id48,demo_url:'https://youtu.be/dQw4w9WgXcQ',song_key:'G major'});
+ assert.equal(fix48.status,200);
+ const app48=await call('approve-test-application','organizer1',{application_id:id48});
+ assert.equal(app48.status,200);
+ assert.ok(sentEmails.some(m=>m.to==='singer_zh@example.invalid'&&m.subject.includes('報名資料已核准')),'Post-48h-supplement approval email must send immediately via waitUntil');
+
+ // (B) Normal approval flow (no 48h supplement) -> immediate approval email
+ const subNorm=await call('applications','singer_en',sampleEntry({stageName:'InstantNormal',region:'B',locale:'en',demoCount:1}));
+ assert.equal(subNorm.status,201);
+ const appNorm=await call('approve-test-application','organizer1',{application_id:subNorm.data.application_id});
+ assert.equal(appNorm.status,200);
+ assert.ok(sentEmails.some(m=>m.to==='singer_en@example.invalid'&&m.subject.includes('Application approved')),'Normal approval email must send immediately via waitUntil');
+});
+
+
 
 
 
