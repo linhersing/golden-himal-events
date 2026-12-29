@@ -979,6 +979,7 @@ function setupFrontlineForm(enabled,birthDateMax){
   next.querySelector('[name=eligibility_basis]').onchange=sync;sync();
  }
 }
+const isOfficialMode=()=>document.body?.dataset.ghvOfficialMode==='true';
 function applyStaffJudgingPolicy(value){
  if(value?.judging_policy)staffJudgingPolicy=value.judging_policy.mode==='all_stages_test'?{mode:'all_stages_test'}:{mode:'final_only'};
  const legacy=staffJudgingPolicy.mode==='all_stages_test',notice=$('staff-judging-notice');
@@ -1007,12 +1008,12 @@ function applyStaffJudgingPolicy(value){
     'चरण २ · मूल्याङ्कन: स्वीकृत सहभागी मात्र यहाँ देखिन्छन्। अंक: प्रविधि 0–60 + भाव 0–40 (उच्चतम डेमो स्वतः छानिन्छ)।'
    );
   }
-  notice.dataset.staffText=legacy?legacyText:'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
+  notice.dataset.staffText=legacy?legacyText:isOfficialMode()?'海選、初選與晉級賽依賽程評選。請於後台核對報名資料與評分紀錄。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
   notice.textContent=legacy?legacyText:sw(notice.dataset.staffText);
  }
  
  for(const option of $('organizer-status')?.options||[])if(['scored','unscored'].includes(option.value)){option.hidden=!legacy;option.disabled=!legacy;if(!legacy&&option.selected)$('organizer-status').value=''}
- const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
+ const heading=$('judge-roster-panel')?.querySelector('h2');if(heading){heading.removeAttribute('data-t');heading.dataset.staffText=legacy?'評審名冊':isOfficialMode()?'決賽評審名冊':'決賽評審名冊（TEST）';heading.textContent=sw(heading.dataset.staffText)}
 }
 function staffTabs(){
  const roles=account?.available_roles||[account?.role];
@@ -1034,7 +1035,7 @@ function staffTabs(){
   }else if(tabRole==='reviewer'){
    b.removeAttribute('data-t');
    if(legacy){b.textContent=t('② 評審打分','2. Judging','२. मूल्याङ्कन');}
-   else{b.dataset.staffText='決賽評審（TEST）';b.textContent=sw(b.dataset.staffText);}
+   else{b.dataset.staffText=isOfficialMode()?'決賽評審':'決賽評審（TEST）';b.textContent=sw(b.dataset.staffText);}
   }
  });
  const advTab=document.querySelector('[data-advancement-tab="advancement"]');
@@ -2910,7 +2911,7 @@ async function renderOrganizer(){
   if(seqBar)seqBar.hidden=true;
   if(route.id==='_management'){
    $('organizer-entry-title').textContent=sw('選手名單管理');
-   $('organizer-entry-step').textContent=sw('測試資料');
+   $('organizer-entry-step').textContent=sw(isOfficialMode()?'報名資料':'測試資料');
    back.hidden=false;
    if(route.view==='management-entry'){
     const record=node('div');panel.append(record);
@@ -2995,7 +2996,7 @@ async function renderOrganizer(){
      const current=fresh.applications?.find(item=>item.id===entry.id);
      if(!account||role!=='organizer'||staffRoute!==nav)return;
      if(!current)throw Error('approval_readback_failed');
-     if(message==='已核准測試報名。'&&current.approval_state!=='approved')throw Error('approval_readback_failed');
+     if((message==='已核准測試報名。'||message==='已核准報名。')&&current.approval_state!=='approved')throw Error('approval_readback_failed');
      if(message==='已開放補正。'&&current.video_supplement_state!=='pending')throw Error('approval_readback_failed');
      if(message==='已標記為未通過。'&&current.status!=='rejected')throw Error('approval_readback_failed');
      if(fullRoster){if(!await loadBatch(batchFilter,batchOffset))return;reviewReadback=current}
@@ -3014,12 +3015,13 @@ async function renderOrganizer(){
      }));
     }
     if(!missingVideo&&entry.approval_state==='pending'&&!['pending','expired'].includes(entry.video_supplement_state)){
-     actions.append(staffButton(sw('核准測試報名'),'btn btn-primary',()=>{
-      if(!confirm(sw('核准這筆測試報名？')))return;
+     actions.append(staffButton(sw(isOfficialMode()?'核准報名':'核准測試報名'),'btn btn-primary',()=>{
+      if(!confirm(sw(isOfficialMode()?'核准這筆報名？':'核准這筆測試報名？')))return;
       run(async()=>{
        const result=await api('approve-test-application',{application_id:entry.id});
        if(result.approval_state!=='approved'||result.testOnly!==true)throw Error('approval_readback_failed');
-       await refresh('已核准測試報名。',result.email_notification);
+       const approvedMsg=isOfficialMode()?'已核准報名。':'已核准測試報名。';
+       await refresh(approvedMsg,result.email_notification);
       });
      }));
     }

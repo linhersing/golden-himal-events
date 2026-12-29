@@ -76,7 +76,33 @@ const officialCopy={
   pwIntro:'免收驗證信！直接設定自己的帳號與密碼即可快速登入報名。',
   pwCreate:'建立參賽帳號',
   pwDoCreate:'建立參賽帳號',
-  pwReady:'請務必妥善保存建立帳號時顯示的一次性救援碼，忘記密碼時可使用。'
+  pwReady:'請務必妥善保存建立帳號時顯示的一次性救援碼，忘記密碼時可使用。',
+  entryReceived:'已送出報名',
+  approvalAccepted:'主辦方已核准報名',
+  entryRejectedHelp:'這筆報名未通過審核。如有疑問，請聯絡主辦單位。',
+  signupPilotIntro:'請使用您的 Email 接收驗證碼，登入後即可送出報名並等待主辦方審核。',
+  otpRequested:'驗證信已寄出，請查看收件匣與垃圾郵件匣。',
+  delete:'刪除此筆報名',
+  deleted:'報名資料已刪除。',
+  delTitle:'確定刪除這筆報名？',
+  editHeader:'修改報名資料',
+  dataSaved:'報名資料已儲存',
+  frontlineEnabledNotice:'2027 正式報名：請選擇 A／B 賽區並確認年滿 18 歲資格。',
+  museEnabled:'請填寫真實聯絡與演出資料，以便主辦單位聯繫與審核。',
+  contactRequired:'請重新整理頁面並填寫聯絡與基本資料欄位。',
+  submitWindow:'請選擇目前開放的 2027 年 1 月線上海選梯次。',
+  accountEraseConfirm:'永久刪除未受保護的帳號及資料後無法復原。確定繼續？',
+  accountErased:'已永久刪除帳號及相關資料。',
+  accountClosed:'已關閉帳號，參賽紀錄與評分保留。',
+  januaryTestNotice:'2027 年 1 月線上海選｜將依參賽資格審核',
+  ageProofHelp:'主辦方可用下列任一證件核對身分。請勿將身分證件上傳至公開連結。',
+  errAllow:'此 Email 尚未完成授權，請確認輸入是否正確或改用一般註冊登入。',
+  feeCalculatorNote:'海選不依 Demo 數量收費；每人最多提交 5 支。',
+  entryFeeStatus:'2027 年 1 月線上海選免費報名。',
+  preview:'Golden Himal Voice 2027｜官方賽事網站',
+  signupPublicTest:'開放免費註冊報名。請使用您能收信的 Email，並填寫真實個人資料。',
+  registrationWindowClosed:'目前非開放收件期間，請留意官網最新公告。',
+  backBoundary:'工作人員後台僅供受邀主辦與評審帳號使用。'
  },
  en:{
   memberFeeBoundaryVisible:'Welcome to Golden Himal Voice 2027! Sign in first to complete your official online audition entry (free to enter).',
@@ -118,7 +144,33 @@ const officialCopy={
   pwIntro:'No email code required — create your own username and password to sign in and apply right away.',
   pwCreate:'Create contestant account',
   pwDoCreate:'Create contestant account',
-  pwReady:'Keep your one-time recovery code safe in case you ever need to reset your password.'
+  pwReady:'Keep your one-time recovery code safe in case you ever need to reset your password.',
+  entryReceived:'Application submitted',
+  approvalAccepted:'Organizer approved this application',
+  entryRejectedHelp:'This application was not approved. Contact the organizer if you have questions.',
+  signupPilotIntro:'Verify your email, then submit your official entry for organizer review.',
+  otpRequested:'Verification email sent. Please check your inbox and spam folder.',
+  delete:'Delete this application',
+  deleted:'Application permanently deleted.',
+  delTitle:'Delete this application?',
+  editHeader:'Edit your application',
+  dataSaved:'Application saved',
+  frontlineEnabledNotice:'2027 official entry: choose Area A or B and confirm age 18+ eligibility.',
+  museEnabled:'Please provide accurate contact and performance details so organizers can review and reach you.',
+  contactRequired:'Reload the page and complete the contact and profile fields.',
+  submitWindow:'Please select the open January 2027 online audition window.',
+  accountEraseConfirm:'Permanently delete unprotected account data? This cannot be undone.',
+  accountErased:'Account and associated data deleted.',
+  accountClosed:'Account closed. Contest records and scores retained.',
+  januaryTestNotice:'January 2027 Online Audition — eligibility review applies',
+  ageProofHelp:'Organizers can use any one of these documents to check your identity. Never share IDs on public links.',
+  errAllow:'This email is not authorized for that sign-in path. Please check the address or use regular signup.',
+  feeCalculatorNote:'The audition is free regardless of the number of Demos (maximum five per person).',
+  entryFeeStatus:'January 2027 online audition entry is free.',
+  preview:'Golden Himal Voice 2027 · Official Contest Portal',
+  signupPublicTest:'Free registration is open. Use an email you control and enter accurate details.',
+  registrationWindowClosed:'Submissions are not currently open. Please check official announcements.',
+  backBoundary:'Staff portal is restricted to invited organizer and judge accounts.'
  },
  ne:{
   memberFeeBoundaryVisible:'Golden Himal Voice 2027 मा स्वागत छ! पहिले लगइन गरी आधिकारिक अनलाइन अडिसन फाराम भर्नुहोस् (अडिसन निःशुल्क छ)।',
@@ -160,7 +212,33 @@ const officialCopy={
   pwIntro:'इमेल कोड नचाहिने — आफ्नै प्रयोगकर्ता नाम र पासवर्ड बनाएर तुरुन्तै दर्ता गर्नुहोस्।',
   pwCreate:'सहभागी खाता बनाउनुहोस्',
   pwDoCreate:'सहभागी खाता बनाउनुहोस्',
-  pwReady:'पासवर्ड बिर्सेमा प्रयोग गर्न एकपटकको रिकभरी कोड सुरक्षित राख्नुहोस्।'
+  pwReady:'पासवर्ड बिर्सेमा प्रयोग गर्न एकपटकको रिकभरी कोड सुरक्षित राख्नुहोस्।',
+  entryReceived:'आवेदन पेस भयो',
+  approvalAccepted:'आयोजकले आवेदन स्वीकृत गरे',
+  entryRejectedHelp:'यो आवेदन स्वीकृत भएन। कुनै प्रश्न भए आयोजकलाई सम्पर्क गर्नुहोस्।',
+  signupPilotIntro:'इमेल पुष्टि गरी आधिकारिक आवेदन पठाउनुहोस्। आयोजकले आवेदन जाँच गर्नेछन्।',
+  otpRequested:'प्रमाणीकरण इमेल पठाइएको छ। कृपया इनबक्स र स्प्याम फोल्डर हेर्नुहोस्।',
+  delete:'यो आवेदन हटाउनुहोस्',
+  deleted:'आवेदन मेटाइयो।',
+  delTitle:'यो आवेदन हटाउने?',
+  editHeader:'आवेदन सच्याउनुहोस्',
+  dataSaved:'आवेदन विवरण सुरक्षित भयो',
+  frontlineEnabledNotice:'२०२७ आधिकारिक दर्तामा क्षेत्र A वा B छान्नुहोस् र १८+ योग्यता पुष्टि गर्नुहोस्।',
+  museEnabled:'आयोजकले सम्पर्क र समीक्षा गर्न सकुन् भन्नका लागि सही विवरण भर्नुहोस्।',
+  contactRequired:'पृष्ठ फेरि खोलेर सम्पर्क र आधारभूत विवरण पूरा गर्नुहोस्।',
+  submitWindow:'कृपया खुला रहेको २०२७ जनवरी अनलाइन अडिसन चरण छान्नुहोस्।',
+  accountEraseConfirm:'सुरक्षित नभएको खाता र विवरण स्थायी रूपमा मेट्ने? यो फेरि फर्काउन मिल्दैन।',
+  accountErased:'खाता र सम्बन्धित विवरण मेटियो।',
+  accountClosed:'खाता बन्द भयो। प्रतियोगिताका अभिलेख र अङ्क सुरक्षित छन्।',
+  januaryTestNotice:'जनवरी २०२७ अनलाइन अडिसन — योग्यता जाँच गरिनेछ',
+  ageProofHelp:'आयोजकले यीमध्ये कुनै एउटा कागजातबाट पहिचान जाँच गर्न सक्छन्। सार्वजनिक लिङ्कमा परिचयपत्र नराख्नुहोस्।',
+  errAllow:'यो इमेल त्यस लगइनका लागि स्वीकृत छैन। ठेगाना जाँच्नुहोस् वा सामान्य दर्ता प्रयोग गर्नुहोस्।',
+  feeCalculatorNote:'डेमो बढीमा पाँच भए पनि अनलाइन प्रारम्भिक छनोट निःशुल्क हो।',
+  entryFeeStatus:'२०२७ जनवरी अनलाइन अडिसन दर्ता निःशुल्क छ।',
+  preview:'Golden Himal Voice 2027 · आधिकारिक प्रतियोगिता पोर्टल',
+  signupPublicTest:'निःशुल्क दर्ता खुला छ। आफूले प्रयोग गर्न सक्ने इमेल र सही विवरण भर्नुहोस्।',
+  registrationWindowClosed:'हाल आवेदन खुला छैन। आधिकारिक सूचना हेर्नुहोस्।',
+  backBoundary:'कर्मचारी पोर्टल आमन्त्रित आयोजक र निर्णायक खाताका लागि मात्र हो।'
  }
 };
 const stageCopy={
@@ -215,6 +293,16 @@ function currentStage(){
  if(info.phase==='closed')return 'audition_judging';
  return null;
 }
+const officialStaffMap={
+ '工作人員後台僅供受邀測試帳號使用。':'工作人員後台僅供受邀主辦與評審帳號使用。',
+ '測試階段｜全庫有效報名':'2027 正式賽季｜全庫有效報名',
+ '測試報名筆數':'總報名筆數',
+ '網站狀態｜目前為測試階段':'網站狀態｜2027 正式賽季',
+ '正式報名：尚未開放':'正式報名：已啟用',
+ '測試報名與正式報名分開計算。海選免費；本階段不處理線上付款。':'2027 線上海選免費報名；本階段不處理線上付款。',
+ '海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。':'海選、初選與晉級賽依賽程評選。請於後台核對報名資料與評分紀錄。'
+};
+let lastWindowEventKey='';
 function applyOfficialBranding(){
  const active=info?.officialMode===true;
  if(document.body){
@@ -226,7 +314,34 @@ function applyOfficialBranding(){
   if(stageKey)document.body.dataset.ghvStage=stageKey;
   else delete document.body.dataset.ghvStage;
  }
+ window.GHVLocale?.setOfficial?.(active?officialCopy:null);
  if(info)document.querySelectorAll('.test-site-banner').forEach(el=>{el.hidden=true});
+ document.querySelectorAll('[data-staff-text]').forEach(el=>{
+  const key=el.dataset.staffText;
+  if(active&&officialStaffMap[key]){
+   if(!el.dataset.staffTextTest)el.dataset.staffTextTest=key;
+   el.dataset.staffText=officialStaffMap[key];
+   el.textContent=window.GHVStaffLocale?window.GHVStaffLocale(el.dataset.staffText):el.dataset.staffText;
+  }else if(!active&&el.dataset.staffTextTest){
+   el.dataset.staffText=el.dataset.staffTextTest;
+   delete el.dataset.staffTextTest;
+   el.textContent=window.GHVStaffLocale?window.GHVStaffLocale(el.dataset.staffText):el.dataset.staffText;
+  }
+ });
+ document.querySelectorAll('.organizer-eyebrow').forEach(el=>{
+  if(active&&/TEST/i.test(el.textContent||'')){
+   if(!el.dataset.testText)el.dataset.testText=el.textContent;
+   el.textContent='GOLDEN HIMAL VOICE · 2027';
+  }else if(!active&&el.dataset.testText){
+   el.textContent=el.dataset.testText;
+   delete el.dataset.testText;
+  }
+ });
+ const eventKey=[active,info?.phase||'',stageKey||'',lang()].join('|');
+ if(eventKey!==lastWindowEventKey){
+  lastWindowEventKey=eventKey;
+  window.dispatchEvent(new CustomEvent('ghv:windowchange',{detail:{officialMode:active,phase:info?.phase||null,competitionStage:stageKey}}));
+ }
  if(!active)return;
  const l=lang();
  const oc=Object.assign({},officialCopy[l]||officialCopy.en);

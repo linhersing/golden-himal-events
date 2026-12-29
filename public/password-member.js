@@ -14,11 +14,22 @@ const shell={
  en:{step:'1 · Sign in',pendingIntro:'Invited testers can sign in using Email. Public Email + password registration is not open yet.',readyIntro:'Username/password is available for internal testing only. Public signup will require separate Email verification later.',legacy:'Invited Email sign-in (TEST)'},
  ne:{step:'१ · लगइन',pendingIntro:'हाल आमन्त्रित व्यक्तिले मात्र इमेलबाट परीक्षण लगइन गर्न सक्छन्। सार्वजनिक इमेल र पासवर्ड दर्ता अझै खुलेको छैन।',readyIntro:'प्रयोगकर्ता नाम र पासवर्ड अहिले आन्तरिक परीक्षणका लागि मात्र हो। सार्वजनिक दर्ताका लागि पछि इमेल प्रमाणीकरण चाहिन्छ।',legacy:'आमन्त्रित इमेल लगइन (परीक्षण)'}
 };
+const officialDict={
+ zh:{intro:'免收驗證信！直接設定自己的帳號與密碼即可快速登入報名。',create:'建立參賽帳號',doCreate:'建立參賽帳號',ready:'請務必妥善保存建立帳號時顯示的一次性救援碼，忘記密碼時可使用。',notReady:'帳號密碼報名功能正在準備中，目前請先使用 Email 登入報名。',errors:{password_test_not_ready:'帳號密碼報名服務尚未開通。'}},
+ en:{intro:'No email code required — create your own username and password to sign in and apply right away.',create:'Create contestant account',doCreate:'Create contestant account',ready:'Keep your one-time recovery code safe in case you ever need to reset your password.',notReady:'Username signup is being prepared. Please sign in with Email to apply.',errors:{password_test_not_ready:'Username signup is not available yet.'}},
+ ne:{intro:'इमेल कोड नचाहिने — आफ्नै प्रयोगकर्ता नाम र पासवर्ड बनाएर तुरुन्तै दर्ता गर्नुहोस्।',create:'सहभागी खाता बनाउनुहोस्',doCreate:'सहभागी खाता बनाउनुहोस्',ready:'पासवर्ड बिर्सेमा प्रयोग गर्न एकपटकको रिकभरी कोड सुरक्षित राख्नुहोस्।',notReady:'प्रयोगकर्ता नाम दर्ता तयार हुँदैछ। अहिले इमेलबाट लगइन गर्नुहोस्।',errors:{password_test_not_ready:'यो सुविधा अझै खुला छैन।'}}
+};
+const officialShell={
+ zh:{step:'① 登入',pendingIntro:'請使用 Email 驗證碼登入開始正式報名。',readyIntro:'請使用帳號密碼登入，或展開下方改用 Email 驗證碼登入。',legacy:'使用 Email 驗證碼登入'},
+ en:{step:'1 · Sign in',pendingIntro:'Sign in with your Email verification code to submit your official entry.',readyIntro:'Sign in with username/password, or expand below to use an Email verification code.',legacy:'Sign in with Email verification code'},
+ ne:{step:'१ · लगइन',pendingIntro:'आधिकारिक आवेदनका लागि इमेल प्रमाणीकरण कोडबाट लगइन गर्नुहोस्।',readyIntro:'प्रयोगकर्ता नाम र पासवर्डबाट लगइन गर्नुहोस्, वा तल इमेल प्रमाणीकरण कोड प्रयोग गर्नुहोस्।',legacy:'इमेल प्रमाणीकरण कोडबाट लगइन'}
+};
 const formValue=(form,name)=>String(new FormData(form).get(name)||'');
+const isOfficial=()=>document.body?.dataset.ghvOfficialMode==='true';
 let lang='zh',widgetId,challengeToken,ready=false;
-function translation(){lang=window.GHVLocale?.lang||'zh';if(!dict[lang])lang='en';return dict[lang]}
+function translation(){lang=window.GHVLocale?.lang||'zh';if(!dict[lang])lang='en';const base=dict[lang];if(!isOfficial())return base;const ov=officialDict[lang]||officialDict.en;return {...base,...ov,errors:{...base.errors,...(ov.errors||{})}}}
 function apply(){
- const t=translation(),ui=shell[lang];
+ const t=translation(),ui=isOfficial()?(officialShell[lang]||officialShell.en):shell[lang];
  portal.querySelectorAll('[data-pw]').forEach(el=>{el.textContent=t[el.dataset.pw]||el.dataset.pw});
  portal.querySelectorAll('[data-pw-ph]').forEach(el=>el.placeholder=t[el.dataset.pwPh]||'');
  const intro=byId('member-auth-intro');if(intro&&!intro.dataset.l)intro.textContent=ready?ui.readyIntro:ui.pendingIntro;
@@ -81,5 +92,6 @@ for(const mode of ['login','register','recover']){const form=byId('password-'+mo
 byId('password-rescue-continue').addEventListener('click',()=>location.reload());
 byId('password-copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(byId('password-recovery-output').textContent);message(translation().copied)}catch{}});
 window.addEventListener('ghv:languagechange',apply);
+window.addEventListener('ghv:windowchange',apply);
 init();
 })();

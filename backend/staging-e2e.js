@@ -422,7 +422,7 @@ async function submitApplication(request,env,a,ctx){
  if(muse.error)return json({ok:false,error:muse.error,...(muse.field?{field:muse.field}:{})},422);
  const match=reentry?await identityMatch(env.DB,env,a,muse.profile?.contact_email):null;
  if(reentry&&await blocked(env.DB,b.round_code,match))return deny('duplicate_round',409);
- if(registrationWindow(env).officialMode){
+ if(registrationWindow(env).officialMode&&env.GHV_OFFICIAL_SINGLE_DB!=='true'){
   // The TEST store is frozen for admissions when official mode is selected.
   const legacy=env.TEST_REENTRY_DB;
   if(!legacy||!await reentrySchema(legacy))return deny('registration_reentry_unavailable',503);

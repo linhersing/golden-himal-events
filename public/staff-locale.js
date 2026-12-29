@@ -305,7 +305,20 @@ const words={
  '重新讀取最近批次':['Reload recent batches','हालका समूह फेरि पढ्नुहोस्'],
  '已讀取最近批次。':['Recent batches loaded.','हालका समूह पढियो।'],
  '選手自行棄權':['Contestant withdrew','प्रतियोगी स्वयं फिर्ता भएको'],
- '已棄權（歷史名冊）':['Withdrawn (historical roster)','फिर्ता भएको (ऐतिहासिक सूची)']
+ '已棄權（歷史名冊）':['Withdrawn (historical roster)','फिर्ता भएको (ऐतिहासिक सूची)'],
+ '工作人員後台僅供受邀主辦與評審帳號使用。':['Staff portal is restricted to invited organizer and judge accounts.','कर्मचारी पोर्टल आमन्त्रित आयोजक र निर्णायक खाताका लागि मात्र हो।'],
+ '2027 正式賽季｜全庫有效報名':['2027 Official Season · All active entries','२०२७ आधिकारिक सिजन · सबै सक्रिय आवेदन'],
+ '總報名筆數':['Total entries','कुल आवेदन सङ्ख्या'],
+ '網站狀態｜2027 正式賽季':['Website status · 2027 Official Season','वेबसाइट अवस्था · २०२७ आधिकारिक सिजन'],
+ '正式報名：已啟用':['Official entries: active','आधिकारिक आवेदन: सक्रिय'],
+ '2027 線上海選免費報名；本階段不處理線上付款。':['2027 online auditions are free; online payment is not part of this stage.','२०२७ अनलाइन अडिसन निःशुल्क छ; यस चरणमा अनलाइन भुक्तानी हुँदैन।'],
+ '海選、初選與晉級賽依賽程評選。請於後台核對報名資料與評分紀錄。':['Entries and rounds follow the official schedule. Review submissions and scoring records here.','आवेदन र चरणहरू आधिकारिक तालिकाअनुसार हुन्छन्। यहाँ विवरण र अङ्क जाँच गर्नुहोस्।'],
+ '報名資料':['Application details','आवेदन विवरण'],
+ '核准報名':['Approve entry','आवेदन स्वीकृत गर्नुहोस्'],
+ '核准這筆報名？':['Approve this entry?','यो आवेदन स्वीकृत गर्ने?'],
+ '已核准報名。':['Entry approved.','आवेदन स्वीकृत भयो।'],
+ '決賽評審':['Final judge','फाइनल निर्णायक'],
+ '決賽評審名冊':['Final judging roster','फाइनल मूल्याङ्कन सूची']
 };
 function t(key){
  const lang=window.GHVLocale?.lang;
@@ -318,5 +331,6 @@ function apply(){
 }
 window.GHVStaffLocale=t;
 window.addEventListener('ghv:languagechange',apply);
+window.addEventListener('ghv:windowchange',apply);
 apply();
 })();

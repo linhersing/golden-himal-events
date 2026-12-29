@@ -47,7 +47,7 @@ export async function handleStreamTestIntake(request,env,actor,{json,deny,NOW,bo
   if(position>1&&(!await fiveDemoReady(env)||!fiveDemoRehearsal(env)))return false;
   if(reentryEnabled(env)){
    if(!await reentrySchema(env.DB)||await blocked(env.DB,round,await identityMatch(env.DB,env,a)))return false;
-   if(registrationWindow(env).officialMode){const legacy=env.TEST_REENTRY_DB;if(!legacy||!await reentrySchema(legacy)||await blocked(legacy,round,await identityMatch(legacy,env,a)))return false}
+   if(registrationWindow(env).officialMode&&env.GHV_OFFICIAL_SINGLE_DB!=='true'){const legacy=env.TEST_REENTRY_DB;if(!legacy||!await reentrySchema(legacy)||await blocked(legacy,round,await identityMatch(legacy,env,a)))return false}
    return true;
   }
   const existing=await env.DB.prepare('SELECT id FROM e2e_applications WHERE account_id=? AND round_code=? LIMIT 1').bind(a.id,round).first();
