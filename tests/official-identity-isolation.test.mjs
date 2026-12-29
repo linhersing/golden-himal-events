@@ -197,3 +197,49 @@ test('organizer purge permanently deletes promoted (qualifier/final) and withdra
   assert.equal(trig?.name,'e2e_managed_registration_preserve_delete');
  }finally{f.close()}
 });
+
+test('GHV_OFFICIAL_SINGLE_DB allows official mode on E2E_DB while default still fails closed without OFFICIAL_DB',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2027-01-05T12:00:00Z'));
+ const db=new DatabaseSync(':memory:');
+ const inbox=[];
+ for(const f of ['1000_e2e_staging_acceptance_ONLY.sql','1007_test_application_approval_STAGING_ONLY.sql','1009_test_video_supplements_STAGING_ONLY.sql','1014_demo_five_2027_STAGING_ONLY.sql','1016_january_demo_test_rosters_ONLY.sql','1017_staff_auth_limits_STAGING_ONLY.sql','1018_admin_registration_audit_STAGING_ONLY.sql'])
+  db.exec(await readFile(new URL('../backend/migrations/'+f,import.meta.url),'utf8'));
+ const adapter=dbAdapter(db);
+ const env={DB:adapter,E2E_DB:adapter,STAGING_E2E_ENABLED:'true',STAGING_ONLINE_JUDGING_MODE:'all_stages_test',
+  STAGING_IDENTITY_SECRET:'K'.repeat(64),STAGING_SUBMISSION_MODE:'links',
+  STAGING_ALLOWED_EMAILS:'singer@example.invalid',
+  STAGING_FROM_EMAIL:'test@example.invalid',
+  GHV_REGISTRATION_WINDOW_MODE:'official',
+  EMAIL:{async send(m){inbox.push(m)}}};
+ try{
+  // Without GHV_OFFICIAL_SINGLE_DB, missing OFFICIAL_DB must still fail closed with 503.
+  assert.equal((await worker.fetch(new Request(host+'/api/staging/registration-window'),env)).status,503);
+
+  // With GHV_OFFICIAL_SINGLE_DB='true', official mode operates cleanly on E2E_DB.
+  env.GHV_OFFICIAL_SINGLE_DB='true';
+  const winRes=await worker.fetch(new Request(host+'/api/staging/registration-window'),env);
+  assert.equal(winRes.status,200);
+  const win=await winRes.json();
+  assert.equal(win.officialMode,true);
+  assert.equal(win.phase,'official_open');
+
+  const start=await worker.fetch(request('request-code',{email:'singer@example.invalid',role:'member'}),env);
+  assert.equal(start.status,200);
+  const {challenge_id}=await start.json();
+  const code=inbox.at(-1).text.match(/\b\d{6}\b/)[0];
+  const confirmed=await worker.fetch(request('verify-code',{challenge_id,code}),env);
+  assert.equal(confirmed.status,200);
+  const member=confirmed.headers.get('set-cookie').split(';')[0];
+
+  const demo={round_code:'2027-01',category:'community',province:'gandaki',location_basis:'residence',
+   affiliation:'FICTIONAL',stage_name:'Official SingleDB Singer',song_title:'Song One',
+   original_artist:'Artist',song_language:'Nepali',song_key:'C',demo_url:'https://youtu.be/dQw4w9WgXcQ',
+   adult_confirmed:true,no_exclusive_contract:true};
+  const first=await worker.fetch(request('applications',demo,member),env);
+  assert.equal(first.status,201,await first.clone().text());
+  const dup=await worker.fetch(request('applications',demo,member),env);
+  assert.equal(dup.status,409);
+  assert.equal((await dup.json()).error,'duplicate_round');
+ }finally{db.close()}
+});
+

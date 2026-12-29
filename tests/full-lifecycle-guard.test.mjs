@@ -625,6 +625,64 @@ test('Gate 16: Instant approval/supplement emails (normal + post-48h-supplement)
  assert.ok(sentEmails.some(m=>m.to==='singer_en@example.invalid'&&m.subject.includes('Application approved')),'Normal approval email must send immediately via waitUntil');
 });
 
+test('Gate 17: Jan 1 official-mode prep stays in testing mode now, enables single-DB opt-in, wires backoffice, and has zero TEST copy in official overrides',async()=>{
+ const vm=await import('node:vm');
+ const cfg=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.equal(cfg.vars.GHV_REGISTRATION_WINDOW_MODE,'testing','Must stay in testing mode until user clears test entries');
+ assert.equal(cfg.vars.GHV_OFFICIAL_SINGLE_DB,'true','GHV_OFFICIAL_SINGLE_DB must be enabled for clean Jan 1 switch');
+
+ const backHtml=await readFile(new URL('../public/backoffice.html',import.meta.url),'utf8');
+ assert.match(backHtml,/registration-window-ui\.js/,'backoffice.html must load registration-window-ui.js');
+
+ const pageLocale=await readFile(new URL('../public/page-locale.js',import.meta.url),'utf8');
+ assert.match(pageLocale,/setOfficial\(/,'page-locale.js must expose setOfficial');
+
+ const pwJs=await readFile(new URL('../public/password-member.js',import.meta.url),'utf8');
+ assert.match(pwJs,/ghv:windowchange/,'password-member.js must listen to ghv:windowchange');
+
+ const staffLocale=await readFile(new URL('../public/staff-locale.js',import.meta.url),'utf8');
+ assert.match(staffLocale,/ghv:windowchange/,'staff-locale.js must listen to ghv:windowchange');
+
+ const regUi=await readFile(new URL('../public/registration-window-ui.js',import.meta.url),'utf8');
+ const regSandbox={
+  window:{addEventListener(){},dispatchEvent(){}},
+  document:{documentElement:{lang:'zh'},body:{dataset:{}},querySelectorAll(){return []},getElementById(){return null},addEventListener(){}},
+  CustomEvent:function(){},queueMicrotask:()=>{},setInterval:()=>0,
+  fetch:()=>Promise.reject(new Error('offline'))
+ };
+ regSandbox.globalThis=regSandbox;
+ vm.runInNewContext(regUi.replace(/function applyOfficialBranding\(\)/,'globalThis.__oc=officialCopy;globalThis.__osm=officialStaffMap;function applyOfficialBranding()'),regSandbox);
+ const testLeakRe=/測試|\bTEST\b|परीक्षण/i;
+ for(const lang of ['zh','en','ne']){
+  const map=regSandbox.__oc?.[lang];
+  assert.ok(map&&Object.keys(map).length>=40,`officialCopy.${lang} must be populated`);
+  for(const [k,v] of Object.entries(map)){
+   assert.ok(!testLeakRe.test(String(v)),`officialCopy.${lang}.${k} contains forbidden test wording: ${v}`);
+  }
+ }
+ for(const [k,v] of Object.entries(regSandbox.__osm||{})){
+  assert.ok(!testLeakRe.test(String(v)),`officialStaffMap["${k}"] contains forbidden test wording: ${v}`);
+ }
+
+ const extractPw=()=>{
+  const mDict=pwJs.match(/const officialDict=(\{[\s\S]*?\n\});/);
+  const mShell=pwJs.match(/const officialShell=(\{[\s\S]*?\n\});/);
+  assert.ok(mDict&&mShell,'password-member.js must define officialDict and officialShell');
+  return vm.runInNewContext(`({d:${mDict[1]},s:${mShell[1]}})`);
+ };
+ const {d:od,s:os}=extractPw();
+ for(const lang of ['zh','en','ne']){
+  for(const [k,v] of Object.entries(od[lang])){
+   if(typeof v==='string')assert.ok(!testLeakRe.test(v),`officialDict.${lang}.${k} contains forbidden test wording: ${v}`);
+   else if(v&&typeof v==='object')for(const [ek,ev] of Object.entries(v))assert.ok(!testLeakRe.test(String(ev)),`officialDict.${lang}.${k}.${ek} contains forbidden test wording: ${ev}`);
+  }
+  for(const [k,v] of Object.entries(os[lang])){
+   assert.ok(!testLeakRe.test(String(v)),`officialShell.${lang}.${k} contains forbidden test wording: ${v}`);
+  }
+ }
+});
+
+
 
 
 

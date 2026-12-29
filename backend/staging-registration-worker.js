@@ -237,6 +237,7 @@ async function handleE2EReadiness(request,env){
 // A TEST session must never grant access to an official entry.
 async function contestStore(env){
  if(!registrationWindow(env).officialMode)return env.E2E_DB;
+ if(env.GHV_OFFICIAL_SINGLE_DB==='true'&&!env.OFFICIAL_DB&&env.E2E_DB)return env.E2E_DB;
  const db=env.OFFICIAL_DB;
  if(!db||!env.E2E_DB||db===env.E2E_DB)return null;
  try{
@@ -272,7 +273,8 @@ export default {
        pathname==='/api/staging/e2e-readiness')){
       const db=await contestStore(env);
       if(!db)return failure('official_database_unavailable',503);
-      env={...env,TEST_REENTRY_DB:env.E2E_DB,E2E_DB:db};
+      const singleDb=env.GHV_OFFICIAL_SINGLE_DB==='true'&&db===env.E2E_DB;
+      env=singleDb?{...env,E2E_DB:db}:{...env,TEST_REENTRY_DB:env.E2E_DB,E2E_DB:db};
     }
     if(pathname==='/api/staging/registration-window'){
       if(request.method!=='GET')return failure('method_not_allowed',405);
