@@ -173,7 +173,9 @@ async function requestCode(request,env){
  if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)||email.length>250)return deny('invalid_email');
  const invited=emailAllowed(email,env,role);
  const publicTest=!invited&&role==='member'&&await publicSignupReady(env);
- if(!invited&&role==='member'&&!registrationWindow(env).testSubmissionsAllowed)return deny('registration_window_closed',403);
+ const closedPhase=registrationWindow(env).phase==='closed';
+ const existingMember=role==='member'&&!invited&&closedPhase&&Boolean(await env.DB.prepare("SELECT 1 FROM e2e_accounts WHERE role='member' AND verified_at IS NOT NULL AND email_fingerprint IN (?,?) LIMIT 1").bind(await sign(env,'email:'+email),await sign(env,'role-account:member:'+email)).first());
+ if(!invited&&role==='member'&&!registrationWindow(env).testSubmissionsAllowed&&!existingMember)return deny('registration_window_closed',403);
  const staffProtected=staffProtection(env,role);
  if(staffProtected){
   const config=await staffLoginConfig(env);
@@ -889,7 +891,8 @@ export async function handleE2E(request,env,ctx){
   }
   if(pathname==='/api/e2e/staff-login-config'&&!isPost)return json({ok:true,testOnly:true,...await staffLoginConfig(env)});
   if(pathname==='/api/e2e/signup-config'&&!isPost){
-   const ready=await publicSignupReady(env)&&registrationWindow(env).testSubmissionsAllowed;
+   const win=registrationWindow(env);
+   const ready=await publicSignupReady(env)&&(win.testSubmissionsAllowed||win.phase==='closed');
    return json(ready?{ok:true,testOnly:true,mode:'public_test',siteKey:env.STAGING_TURNSTILE_SITE_KEY}:
     {ok:true,testOnly:true,mode:'invited'});
   }

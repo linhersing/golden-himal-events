@@ -248,6 +248,7 @@ if(page==='announcements'){
   const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
   const isTesting=cachedData?.mode==='testing';
   const stage=String(cachedData?.stage||'');
+  const isPreLaunch=stage==='pre_launch';
   if(pulseHost&&cachedData?.stats&&typeof cachedData.stats==='object'){
    const st=cachedData.stats;
    const total=Math.max(0,Number(st.total||0));
@@ -259,17 +260,19 @@ if(page==='announcements'){
    pulseHost.replaceChildren();
    const card=escEl('article',undefined,'ann-pulse');
    const head=escEl('div',undefined,'ann-pulse-head');
-   const pill=escEl('span',undefined,'ann-live-pill'+(isTesting?' is-test':''));
+   const pill=escEl('span',undefined,'ann-live-pill'+(isTesting||isPreLaunch?' is-test':''));
    const dot=escEl('span',undefined,'ann-live-dot');
    dot.setAttribute('aria-hidden','true');
-   pill.append(dot,document.createTextNode(isTesting?t('TEST · 測試即時統計','TEST · Preview Stats','TEST · परीक्षण तथ्याङ्क'):t('LIVE · 即時報名動態','LIVE · Audition Pulse','LIVE · प्रत्यक्ष दर्ता स्थिति')));
+   pill.append(dot,document.createTextNode(isTesting?t('TEST · 測試即時統計','TEST · Preview Stats','TEST · परीक्षण तथ्याङ्क'):isPreLaunch?t('⏳ 即將開跑 · 1/1 00:00 尼泊爾時間','⏳ OPENING JAN 1 · 00:00 NPT','⏳ छिट्टै खुल्दै · जनवरी १ (००:०० NPT)'):t('LIVE · 即時報名動態','LIVE · Audition Pulse','LIVE · प्रत्यक्ष दर्ता स्थिति')));
    head.append(pill,escEl('span',t('2027 線上海選 · 1/1–1/31','Online Audition · Jan 1–31, 2027','अनलाइन अडिसन · २०२७ जनवरी १–३१'),'ann-pulse-window'));
    card.append(head);
    card.append(
     escEl('h2',t('🎤 參賽熱度即時看','🎤 Live Contestant Pulse','🎤 प्रत्यक्ष सहभागिता स्थिति'),'ann-pulse-title'),
-    escEl('p',total===0
-     ?t('2027 線上海選熱烈開跑！搶先上傳演唱影片，成為第一批站上舞台的歌手。','2027 online auditions are underway! Upload your singing video and be among the first singers on the board.','२०२७ अनलाइन अडिसन सुरु! आफ्नो गायन भिडियो पठाएर पहिलो सहभागी बन्नुहोस्।')
-     :t('各地好聲音陸續加入中！報名人數與下方「入選名單」分開統計；兩區各取 50 位晉級區域初賽。','Singers across Nepal are stepping up to the mic! Entry counts are separate from advancing results; top 50 per area advance.','नेपालभरिबाट गायकहरू जोडिँदै हुनुहुन्छ! दर्ता सङ्ख्या उत्तीर्ण सूचीभन्दा अलग हो; प्रति क्षेत्र ५० जना छनोट हुनेछन्।'),
+    escEl('p',isPreLaunch
+     ?t('2027 年 1 月 1 日 00:00（尼泊爾時間）準時開放免費線上海選！先準備好 60–90 秒演唱影片，開跑第一時間搶先報名。','Free online auditions open Jan 1, 2027 at 00:00 Nepal time! Prepare your 60–90s singing video to be among the first to enter.','नेपाल समयअनुसार २०२७ जनवरी १ (००:००) बाट निःशुल्क अनलाइन अडिसन सुरु हुन्छ! ६०–९० सेकेन्डको गायन भिडियो तयार राख्नुहोस्।')
+     :total===0
+      ?t('2027 線上海選熱烈開跑！搶先上傳演唱影片，成為第一批站上舞台的歌手。','2027 online auditions are underway! Upload your singing video and be among the first singers on the board.','२०२७ अनलाइन अडिसन सुरु! आफ्नो गायन भिडियो पठाएर पहिलो सहभागी बन्नुहोस्।')
+      :t('各地好聲音陸續加入中！報名人數與下方「入選名單」分開統計；兩區各取 50 位晉級區域初賽。','Singers across Nepal are stepping up to the mic! Entry counts are separate from advancing results; top 50 per area advance.','नेपालभरिबाट गायकहरू जोडिँदै हुनुहुन्छ! दर्ता सङ्ख्या उत्तीर्ण सूचीभन्दा अलग हो; प्रति क्षेत्र ५० जना छनोट हुनेछन्।'),
     'ann-pulse-lead')
    );
    const grid=escEl('div',undefined,'ann-pulse-grid');
@@ -313,7 +316,10 @@ if(page==='announcements'){
    const closedStages=['audition_judging','round1_live','semifinal_live','regional_final_live','grand_final_live','season_complete'];
    const cta=document.createElement('a');
    cta.className='ann-pulse-cta';
-   if(closedStages.includes(stage)){
+   if(isPreLaunch){
+    cta.href='./news.html';
+    cta.textContent=t('報名前先看比賽規則 →','Read Rules Before Opening →','दर्ताअघि नियम पढ्नुहोस् →');
+   }else if(closedStages.includes(stage)){
     cta.href='./member.html#login';
     cta.textContent=t('查看我的報名狀態 →','Check My Entry →','मेरो दर्ता हेर्नुहोस् →');
    }else{
@@ -1354,17 +1360,76 @@ async function loadStaffVerification(){
  humanError();
  if(retryButton)retryButton.onclick=()=>{retryButton.onclick=null;loadStaffVerification()};
 }
-const signupConfig=staff?(staffHuman=true,sendButton.disabled=true,loadStaffVerification()):api('signup-config').then(config=>{
- if(config.mode!=='public_test'||typeof config.siteKey!=='string')return;
- publicTest=true;
+let memberWindowPhase='',memberWindowAllowed=null;
+function syncMemberWindowUi(){
+ if(staff)return;
+ const wl=window.GHVLocale?.lang||document.documentElement.lang||'zh';
+ const isEn=wl.startsWith('en'),isNe=wl==='ne';
+ const wt=(zh,en,ne)=>isNe?ne:isEn?en:zh;
  const notice=$('signup-mode');
- notice.dataset.l='signupPublicTest';
- notice.textContent=mt('signupPublicTest');
- for(const [id,key] of [['member-auth-intro','signupPilotIntro'],['email-legacy-summary','signupPilotEmail']]){
-  const copy=$(id);if(copy){copy.dataset.l=key;copy.textContent=mt(key);}
+ if(memberWindowPhase==='official_countdown'){
+  if(notice){
+   delete notice.dataset.l;
+   notice.textContent=wt(
+    '2027 年 1 月 1 日 00:00（尼泊爾時間）準時開放免費註冊報名，倒數結束後此頁會自動開啟。',
+    'Free registration opens Jan 1, 2027 at 00:00 Nepal time. This page unlocks automatically when the countdown ends.',
+    'नेपाल समयअनुसार २०२७ जनवरी १ (००:००) बाट निःशुल्क दर्ता सुरु हुन्छ; काउन्टडाउन सकिएपछि यो पृष्ठ स्वतः खुल्छ।'
+   );
+  }
+  if(sendButton){sendButton.dataset.countdownBlocked='true';sendButton.disabled=true;}
+ }else if(memberWindowPhase==='closed'){
+  if(sendButton){
+   delete sendButton.dataset.countdownBlocked;
+   sendButton.disabled=Boolean(publicTest&&!humanToken);
+  }
+  if(notice){
+   delete notice.dataset.l;
+   notice.textContent=wt(
+    '線上海選收件已截止；已報名的選手仍可由此登入查看審核進度、補件或晉級狀態。',
+    'Online audition entries are closed. Already registered? Sign in here to check your entry, 48-hour correction, or advancing status.',
+    'अनलाइन अडिसन दर्ता बन्द भइसकेको छ। पहिले दर्ता गरिसक्नुभएका सहभागीले यहाँ लगइन गरी आफ्नो स्थिति हेर्न सक्नुहुन्छ।'
+   );
+  }
+ }else if(memberWindowAllowed===true){
+  if(sendButton){
+   delete sendButton.dataset.countdownBlocked;
+   sendButton.disabled=Boolean(publicTest&&!humanToken);
+  }
+  if(publicTest&&notice){
+   notice.dataset.l='signupPublicTest';
+   notice.textContent=mt('signupPublicTest');
+  }
  }
- startHumanVerification(config.siteKey);
-}).catch(()=>{});
+}
+let publicSignupPromise=null;
+function loadPublicSignupConfig(){
+ if(staff||publicTest)return publicSignupPromise||Promise.resolve();
+ publicSignupPromise=api('signup-config').then(config=>{
+  if(config.mode!=='public_test'||typeof config.siteKey!=='string')return;
+  publicTest=true;
+  const notice=$('signup-mode');
+  if(notice&&memberWindowPhase!=='official_countdown'&&memberWindowPhase!=='closed'){
+   notice.dataset.l='signupPublicTest';
+   notice.textContent=mt('signupPublicTest');
+  }
+  for(const [id,key] of [['member-auth-intro','signupPilotIntro'],['email-legacy-summary','signupPilotEmail']]){
+   const copy=$(id);if(copy&&memberWindowPhase!=='closed'){copy.dataset.l=key;copy.textContent=mt(key);}
+  }
+  startHumanVerification(config.siteKey);
+  syncMemberWindowUi();
+ }).catch(()=>{publicSignupPromise=null;});
+ return publicSignupPromise;
+}
+if(!staff){
+ window.addEventListener('ghv:windowchange',e=>{
+  memberWindowPhase=e.detail?.phase||'';
+  memberWindowAllowed=typeof e.detail?.testSubmissionsAllowed==='boolean'?e.detail.testSubmissionsAllowed:null;
+  if((memberWindowAllowed===true||memberWindowPhase==='closed')&&!publicTest)loadPublicSignupConfig();
+  syncMemberWindowUi();
+ });
+ window.addEventListener('ghv:languagechange',()=>{if(memberWindowPhase==='official_countdown'||memberWindowPhase==='closed')syncMemberWindowUi();});
+}
+const signupConfig=staff?(staffHuman=true,sendButton.disabled=true,loadStaffVerification()):loadPublicSignupConfig();
 mailForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  await signupConfig;
  if((publicTest||staffHuman)&&!humanToken){
