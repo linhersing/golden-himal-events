@@ -283,7 +283,7 @@ const stageCopy={
   ne:{title:'२०२७ सिजन १ भव्य रूपमा सम्पन्न — धन्यवाद!',desc:'सबै सहभागी गायक, निर्णायक, सहयोगी रेडियो र दर्शकलाई हार्दिक धन्यवाद! आगामी सिजनको जानकारीका लागि वेबसाइट हेर्दै रहनुहोस्।',status:'२०२७ सिजन १ सम्पन्न',note:'Voice of Golden Himal 2027 मा सहभागिताका लागि धन्यवाद; अर्को सिजन छिट्टै घोषणा हुनेछ।'}
  }
 };
-let info=null,offset=0;
+let info=null,offset=0,midnightRefreshScheduled=false;
 const lang=()=>['en','ne','zh'].includes(window.GHVLocale?.lang)?window.GHVLocale.lang:(document.documentElement.lang?.startsWith('zh')?'zh':document.documentElement.lang?.startsWith('ne')?'ne':'en');
 function currentStage(){
  if(!info||info.officialMode!==true)return null;
@@ -337,10 +337,10 @@ function applyOfficialBranding(){
    delete el.dataset.testText;
   }
  });
- const eventKey=[active,info?.phase||'',stageKey||'',lang()].join('|');
+ const eventKey=[active,info?.phase||'',stageKey||'',lang(),Boolean(info?.testSubmissionsAllowed),Boolean(info?.officialSubmissionsAllowed)].join('|');
  if(eventKey!==lastWindowEventKey){
   lastWindowEventKey=eventKey;
-  window.dispatchEvent(new CustomEvent('ghv:windowchange',{detail:{officialMode:active,phase:info?.phase||null,competitionStage:stageKey}}));
+  window.dispatchEvent(new CustomEvent('ghv:windowchange',{detail:{officialMode:active,phase:info?.phase||null,competitionStage:stageKey,testSubmissionsAllowed:Boolean(info?.testSubmissionsAllowed),officialSubmissionsAllowed:Boolean(info?.officialSubmissionsAllowed)}}));
  }
  if(!active)return;
  const l=lang();
@@ -417,7 +417,14 @@ function draw(){
   clock.hidden=true;clock.textContent='';return;
  }
  const left=Math.max(0,Date.parse(info.opensAt)-(Date.now()+offset));
- if(!Number.isFinite(left)||left===0){clock.hidden=true;clock.textContent='';return}
+ if(!Number.isFinite(left)||left===0){
+  clock.hidden=true;clock.textContent='';
+  if(info?.phase==='official_countdown'&&!midnightRefreshScheduled){
+   midnightRefreshScheduled=true;
+   setTimeout(()=>{midnightRefreshScheduled=false;refresh();},1500);
+  }
+  return;
+ }
  const minutes=Math.ceil(left/60000);
  const days=Math.floor(minutes/(24*60));
  const hours=Math.floor((minutes%(24*60))/60);

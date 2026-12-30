@@ -208,10 +208,11 @@ export async function handleAdminRegistration(request,env,actor,{json,deny,NOW,u
    if(tables.has('e2e_january_demo_test_rosters')){
     try{
      const idSet=new Set(ids);
+     const liveAppIds=new Set(((await db.prepare('SELECT id FROM e2e_applications').all()).results||[]).map(x=>String(x.id)));
      const rRows=(await db.prepare('SELECT region,roster FROM e2e_january_demo_test_rosters').all()).results||[];
      for(const r of rRows){
       const parsed=JSON.parse(r.roster||'[]');
-      const kept=parsed.filter(item=>!idSet.has(String(item?.application_id||'')));
+      const kept=parsed.filter(item=>{const aid=String(item?.application_id||'');return aid&&!idSet.has(aid)&&liveAppIds.has(aid);});
       if(kept.length===parsed.length)continue;
       if(kept.length)stmts.push(db.prepare('UPDATE e2e_january_demo_test_rosters SET roster=? WHERE region=?').bind(JSON.stringify(kept),r.region));
       else stmts.push(db.prepare('DELETE FROM e2e_january_demo_test_rosters WHERE region=?').bind(r.region));

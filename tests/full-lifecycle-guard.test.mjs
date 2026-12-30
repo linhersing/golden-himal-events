@@ -762,6 +762,121 @@ test('Gate 18: Public announcements live registration pulse reports zero-PII rea
  assert.equal(s6.data.stats.demos,0);
 });
 
+test('Gate 19: Pre-launch Jan 1 hardening — brand isolation, FAQ wording, closed-phase returning member login, signup-config phases, and orphaned roster cleanup',async t=>{
+ // 1. Brand isolation on homepage
+ const homeHtml=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.ok(!/MOSES PROJECT/i.test(homeHtml),'index.html must not contain MOSES PROJECT');
+ assert.ok(homeHtml.includes('GOLDEN HIMAL PALACE · ARCHITECTURE'),'index.html should use pure venue architecture tag');
+
+ // 2. No stale pre-opening wording in news.html or EN/NE awardFaq1A
+ const newsHtml=await readFile(new URL('../public/news.html',import.meta.url),'utf8');
+ assert.ok(!newsHtml.includes('報名開放前'),'news.html must not mention 報名開放前');
+ const localeCode=await readFile(new URL('../public/page-locale.js',import.meta.url),'utf8');
+ const vm=await import('node:vm');
+ const sandbox={
+  window:{location:{search:'',pathname:'/news.html'},addEventListener(){},dispatchEvent(){}},
+  document:{documentElement:{lang:'zh'},body:{dataset:{page:'news'}},querySelectorAll(){return []},querySelector(){return null},getElementById(){return null}},
+  localStorage:{getItem(){return null},setItem(){}},
+  fetch:()=>Promise.resolve({ok:false}),
+  navigator:{language:'zh'},CustomEvent:function(){},URLSearchParams
+ };
+ sandbox.globalThis=sandbox;
+ vm.runInNewContext(localeCode.replace(/window\.GHVLocale\s*=/,'globalThis.__texts=texts;window.GHVLocale='),sandbox);
+ assert.ok(!/before registration opens/i.test(String(sandbox.__texts.en.awardFaq1A||'')),'en.awardFaq1A must not say before registration opens');
+ assert.ok(!String(sandbox.__texts.ne.awardFaq1A||'').includes('दर्ता खुल्नुअघि'),'ne.awardFaq1A must not say दर्ता खुल्नुअघि');
+
+ // 3. Closed phase (Feb 5, 2027) & official_countdown (Dec 31, 2026) signup-config + returning member OTP
+ const raw=new DatabaseSync(':memory:');
+ t.after(()=>raw.close());
+ for(const file of ['1000_e2e_staging_acceptance_ONLY.sql','1004_self_service_signup_STAGING_ONLY.sql','1007_test_application_approval_STAGING_ONLY.sql']){
+  raw.exec(await readFile(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ }
+ const closedDb={
+  prepare(sql){
+   let args=[];
+   return {
+    bind(...v){args=v;return this;},
+    first(){return raw.prepare(sql).get(...args)||null;},
+    all(){return {results:raw.prepare(sql).all(...args)};},
+    run(){return {meta:{changes:raw.prepare(sql).run(...args).changes}};}
+   };
+  }
+ };
+ const secret='ghv-gate19-secret-0123456789abcdef0123456789';
+ const sign=v=>createHmac('sha256',secret).update(v).digest('hex');
+ const existingEmail='existing-singer@example.invalid';
+ const newEmail='stranger-new@example.invalid';
+ await closedDb.prepare('INSERT INTO e2e_accounts VALUES(?,?,?,?,?,?)').bind('mem-existing',sign('email:'+existingEmail),'TEST','member',1,1).run();
+ const origFetch=globalThis.fetch;
+ const sent=[];
+ globalThis.fetch=async(url,init)=>{
+  if(String(url)==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){
+   return Response.json({success:true,hostname:new URL(HOST).hostname,action:'ghv_signup'});
+  }
+  if(String(url)==='https://api.resend.com/emails'){
+   sent.push(JSON.parse(init.body));
+   return Response.json({id:'re_gate19_'+sent.length});
+  }
+  return origFetch(url,init);
+ };
+ t.after(()=>{globalThis.fetch=origFetch;});
+ const closedEnv={
+  DB:closedDb,
+  STAGING_IDENTITY_SECRET:secret,
+  STAGING_E2E_ENABLED:'true',
+  STAGING_PUBLIC_SIGNUP_ENABLED:'true',
+  STAGING_TEST_APPROVAL_ENABLED:'true',
+  STAGING_SUBMISSION_MODE:'links',
+  STAGING_EMAIL_PROVIDER:'resend',
+  STAGING_RESEND_API_KEY:'re_gate19_key_0123456789abcdefghij',
+  STAGING_RESEND_VERIFIED_DOMAIN:'voice.example.invalid',
+  STAGING_FROM_EMAIL:'verify@voice.example.invalid',
+  STAGING_TURNSTILE_SITE_KEY:'0x4AAAAAA_gate19_sitekey_12345',
+  STAGING_TURNSTILE_SECRET_KEY:'0x4AAAAAA_gate19_secret_123456',
+  GHV_REGISTRATION_WINDOW_MODE:'official'
+ };
+ const origNow=Date.now;
+ t.after(()=>{Date.now=origNow;});
+
+ // 3a. During official_countdown (2026-12-31 17:15 UTC = 23:00 NPT), signup-config must stay 'invited'
+ Date.now=()=>Date.parse('2026-12-31T17:15:00Z');
+ const scPre=await (await handleE2E(new Request(HOST+'/api/e2e/signup-config'),closedEnv)).json();
+ assert.equal(scPre.mode,'invited','signup-config must stay invited during official_countdown');
+
+ // 3b. During closed phase (2027-02-05 UTC), signup-config returns 'public_test' for returning member Turnstile
+ Date.now=()=>Date.parse('2027-02-05T10:00:00Z');
+ const scClosed=await (await handleE2E(new Request(HOST+'/api/e2e/signup-config'),closedEnv)).json();
+ assert.equal(scClosed.mode,'public_test','signup-config must enable Turnstile during closed phase');
+
+ // 3c. Existing verified member can request login OTP in closed phase; brand-new email is blocked 403
+ const reqOtp=email=>handleE2E(new Request(HOST+'/api/e2e/request-code',{
+  method:'POST',
+  headers:{Origin:HOST,'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.9'},
+  body:JSON.stringify({email,role:'member',turnstile_token:'tok-ok',locale:'en'})
+ }),closedEnv);
+ const resExisting=await reqOtp(existingEmail);
+ assert.equal(resExisting.status,200,'existing verified member must be able to sign in during closed phase');
+ const resNew=await reqOtp(newEmail);
+ assert.equal(resNew.status,403,'unregistered email must stay blocked during closed phase');
+ assert.equal((await resNew.json()).error,'registration_window_closed');
+
+ // 4. Orphaned roster IDs are pruned when purging another recycled entry
+ Date.now=origNow;
+ const {env:fixtureEnv,call,sampleEntry}=await createFixture(t);
+ const sub=await call('applications','singer_zh',sampleEntry({stageName:'OrphanTestSinger',region:'A',locale:'zh',demoCount:1}));
+ assert.equal(sub.status,201);
+ const appId=sub.data.application_id;
+ const orphanId='00000000-0000-4000-8000-00000000dead';
+ await fixtureEnv.DB.prepare('INSERT INTO e2e_january_demo_test_rosters(region,organizer_id,published_at,seat_limit,roster) VALUES(?,?,?,?,?)')
+  .bind('A','organizer1',1798628000,50,JSON.stringify([{application_id:appId,stage_name:'OrphanTestSinger'},{application_id:orphanId,stage_name:'Ghost'}])).run();
+ const regList=await call('organizer-registrations?state=all','organizer1');
+ const rec=regList.data.registrations.find(r=>r.id===appId);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:appId,action:'delete',version:rec.version,updated_at:rec.updated_at,force:true})).status,200);
+ assert.equal((await call('organizer-registration-purge','organizer1',{ids:[appId]})).status,200);
+ const leftRosters=await fixtureEnv.DB.prepare('SELECT * FROM e2e_january_demo_test_rosters').all();
+ assert.equal(leftRosters.results.length,0,'purge must remove both targeted and orphaned roster entries so official mode stays clean');
+});
+
 
 
 
