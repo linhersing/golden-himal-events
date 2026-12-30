@@ -283,3 +283,46 @@ export async function publicAnnouncements(env){
  }catch{}
  return regions;
 }
+
+// Public read-only live registration pulse: STRICT aggregate integers only (ZERO PII, ZERO IDs, ZERO scores).
+// Counts active 2027-01 entries (pending + approved) and immediately excludes Recycle Bin, disabled,
+// withdrawn, rejected, or purged entries.
+export async function publicRegistrationStats(env){
+ const fallback=()=>({total:0,region_a:0,region_b:0,demos:0,quota_per_region:50,updated_at:Math.floor(Date.now()/1000)});
+ const db=env.DB;
+ try{
+  const hasApps=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_applications'").first();
+  if(!hasApps)return fallback();
+  const hasControls=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_registration_controls'").first());
+  const hasRegionView=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='view' AND name='e2e_frontline_registration_all'").first());
+  const hasRegionTbl=hasRegionView?true:Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_frontline_2027_registration'").first());
+  const regionSource=hasRegionTbl?await frontlineSource(db):null;
+  const hasVideos=Boolean(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_demo_2027_videos'").first());
+  const joins=[
+   hasControls?'LEFT JOIN e2e_registration_controls c ON c.application_id=p.id':'',
+   regionSource?`LEFT JOIN ${regionSource} f ON f.application_id=p.id`:'',
+   hasVideos?'LEFT JOIN (SELECT application_id, COUNT(*) AS cnt FROM e2e_demo_2027_videos GROUP BY application_id) v ON v.application_id=p.id':''
+  ].filter(Boolean).join(' ');
+  const where=hasControls
+   ?"p.round_code='2027-01' AND p.status NOT IN ('withdrawn','rejected') AND (c.state IS NULL OR c.state='active')"
+   :"p.round_code='2027-01' AND p.status NOT IN ('withdrawn','rejected')";
+  const regionCols=regionSource
+   ?"COALESCE(SUM(CASE WHEN f.competition_region='A' THEN 1 ELSE 0 END),0) AS region_a, COALESCE(SUM(CASE WHEN f.competition_region='B' THEN 1 ELSE 0 END),0) AS region_b"
+   :'0 AS region_a, 0 AS region_b';
+  const demoCol=hasVideos
+   ?'COALESCE(SUM(CASE WHEN COALESCE(v.cnt,0)>0 THEN v.cnt ELSE 1 END),0) AS demos'
+   :'COUNT(*) AS demos';
+  const row=await db.prepare(`SELECT COUNT(*) AS total, ${regionCols}, ${demoCol} FROM e2e_applications p ${joins} WHERE ${where}`).first();
+  return {
+   total:Number(row?.total||0),
+   region_a:Number(row?.region_a||0),
+   region_b:Number(row?.region_b||0),
+   demos:Number(row?.demos||0),
+   quota_per_region:50,
+   updated_at:Math.floor(Date.now()/1000)
+  };
+ }catch{
+  return fallback();
+ }
+}
+

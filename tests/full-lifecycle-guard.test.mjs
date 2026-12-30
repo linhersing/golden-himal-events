@@ -682,6 +682,87 @@ test('Gate 17: Jan 1 official-mode prep stays in testing mode now, enables singl
  }
 });
 
+test('Gate 18: Public announcements live registration pulse reports zero-PII real-time totals, region counts, and demo counts synced with Recycle Bin, restore, reject, and purge',async t=>{
+ const {call,sampleEntry}=await createFixture(t);
+
+ // 1. Empty state returns strictly zeroed aggregate allowlist
+ const s0=await call('public-announcements',null);
+ assert.equal(s0.status,200);
+ assert.deepEqual(Object.keys(s0.data.stats).sort(),['demos','quota_per_region','region_a','region_b','total','updated_at']);
+ assert.equal(s0.data.stats.total,0);
+ assert.equal(s0.data.stats.region_a,0);
+ assert.equal(s0.data.stats.region_b,0);
+ assert.equal(s0.data.stats.demos,0);
+ assert.equal(s0.data.stats.quota_per_region,50);
+ assert.deepEqual(s0.data.regions,[]);
+
+ // 2. Contestant A submits 3 Demos (UNAPPROVED yet) -> pulse immediately increments even before review or advancing list!
+ const subA=await call('applications','singer_zh',sampleEntry({stageName:'PulseSingerA',region:'A',locale:'zh',contactEmail:'pulse_a@example.invalid',demoCount:3}));
+ assert.equal(subA.status,201);
+ const idA=subA.data.application_id;
+ const s1=await call('public-announcements',null);
+ assert.equal(s1.data.stats.total,1);
+ assert.equal(s1.data.stats.region_a,1);
+ assert.equal(s1.data.stats.region_b,0);
+ assert.equal(s1.data.stats.demos,3);
+ assert.deepEqual(s1.data.regions,[]);
+ const rawStats=JSON.stringify(s1.data.stats);
+ for(const forbidden of ['PulseSingerA','pulse_a@example.invalid','+977','Legal Name',idA,'average','points']){
+  assert.ok(!rawStats.includes(forbidden),`stats must NEVER leak ${forbidden}`);
+ }
+
+ // 3. Contestant B submits 1 Demo in Area B -> totals reflect 2 singers, A=1, B=1, demos=4
+ const subB=await call('applications','singer_en',sampleEntry({stageName:'PulseSingerB',region:'B',locale:'en',contactEmail:'pulse_b@example.invalid',demoCount:1}));
+ assert.equal(subB.status,201);
+ const idB=subB.data.application_id;
+ const s2=await call('public-announcements',null);
+ assert.equal(s2.data.stats.total,2);
+ assert.equal(s2.data.stats.region_a,1);
+ assert.equal(s2.data.stats.region_b,1);
+ assert.equal(s2.data.stats.demos,4);
+
+ // 4. Move contestant A to Recycle Bin -> total=1, region_a=0, region_b=1, demos=1
+ const list1=await call('organizer-registrations?state=all','organizer1');
+ const recA=list1.data.registrations.find(r=>r.id===idA);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:idA,action:'delete',version:recA.version,updated_at:recA.updated_at,force:true})).status,200);
+ const s3=await call('public-announcements',null);
+ assert.equal(s3.data.stats.total,1);
+ assert.equal(s3.data.stats.region_a,0);
+ assert.equal(s3.data.stats.region_b,1);
+ assert.equal(s3.data.stats.demos,1);
+
+ // 5. Restore contestant A -> counts immediately bounce back
+ const listDel=await call('organizer-registrations?state=deleted','organizer1');
+ const delRecA=listDel.data.registrations.find(r=>r.id===idA);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:idA,action:'restore',version:delRecA.version,updated_at:delRecA.updated_at,force:true})).status,200);
+ const s4=await call('public-announcements',null);
+ assert.equal(s4.data.stats.total,2);
+ assert.equal(s4.data.stats.region_a,1);
+ assert.equal(s4.data.stats.demos,4);
+
+ // 6. Reject contestant B -> immediately excluded from active pulse
+ const qList=await call('organizer-queue?view=workbench','organizer1');
+ const rowB=qList.data.applications.find(a=>a.id===idB);
+ assert.equal((await call('reject-test-application','organizer1',{application_id:idB,expected_updated_at:rowB.review_updated_at,reason_code:'audio_quality',reason_note:'Audio unclear in test.'})).status,200);
+ const s5=await call('public-announcements',null);
+ assert.equal(s5.data.stats.total,1);
+ assert.equal(s5.data.stats.region_a,1);
+ assert.equal(s5.data.stats.region_b,0);
+ assert.equal(s5.data.stats.demos,3);
+
+ // 7. Permanently purge contestant A -> back to zero
+ const listAll=await call('organizer-registrations?state=all','organizer1');
+ const recA2=listAll.data.registrations.find(r=>r.id===idA);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:idA,action:'delete',version:recA2.version,updated_at:recA2.updated_at,force:true})).status,200);
+ assert.equal((await call('organizer-registration-purge','organizer1',{ids:[idA]})).status,200);
+ const s6=await call('public-announcements',null);
+ assert.equal(s6.data.stats.total,0);
+ assert.equal(s6.data.stats.region_a,0);
+ assert.equal(s6.data.stats.region_b,0);
+ assert.equal(s6.data.stats.demos,0);
+});
+
+
 
 
 

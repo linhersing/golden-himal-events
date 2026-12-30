@@ -231,7 +231,7 @@ if(typeof navigator==='undefined'&&typeof location==='undefined'){try{const save
 }
 if(page==='news'){setupRuleNavigation();return;}
 if(page==='announcements'){
- const board=$('announcements-board'),empty=$('announcements-empty-state');
+ const pulseHost=$('announcements-pulse'),board=$('announcements-board'),empty=$('announcements-empty-state');
  if(!board)return;
  let cachedData=null,searchQuery='';
  const escEl=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined&&txt!==null)x.textContent=String(txt);if(cls)x.className=cls;return x;};
@@ -246,6 +246,84 @@ if(page==='announcements'){
   const l=window.GHVLocale?.lang||document.documentElement.lang||'zh';
   const isEn=l.startsWith('en'),isNe=l==='ne';
   const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
+  const isTesting=cachedData?.mode==='testing';
+  const stage=String(cachedData?.stage||'');
+  if(pulseHost&&cachedData?.stats&&typeof cachedData.stats==='object'){
+   const st=cachedData.stats;
+   const total=Math.max(0,Number(st.total||0));
+   const regA=Math.max(0,Number(st.region_a||0));
+   const regB=Math.max(0,Number(st.region_b||0));
+   const demos=Math.max(0,Number(st.demos||0));
+   const quota=Math.max(1,Number(st.quota_per_region||50));
+   pulseHost.hidden=false;
+   pulseHost.replaceChildren();
+   const card=escEl('article',undefined,'ann-pulse');
+   const head=escEl('div',undefined,'ann-pulse-head');
+   const pill=escEl('span',undefined,'ann-live-pill'+(isTesting?' is-test':''));
+   const dot=escEl('span',undefined,'ann-live-dot');
+   dot.setAttribute('aria-hidden','true');
+   pill.append(dot,document.createTextNode(isTesting?t('TEST · 測試即時統計','TEST · Preview Stats','TEST · परीक्षण तथ्याङ्क'):t('LIVE · 即時報名動態','LIVE · Audition Pulse','LIVE · प्रत्यक्ष दर्ता स्थिति')));
+   head.append(pill,escEl('span',t('2027 線上海選 · 1/1–1/31','Online Audition · Jan 1–31, 2027','अनलाइन अडिसन · २०२७ जनवरी १–३१'),'ann-pulse-window'));
+   card.append(head);
+   card.append(
+    escEl('h2',t('🎤 參賽熱度即時看','🎤 Live Contestant Pulse','🎤 प्रत्यक्ष सहभागिता स्थिति'),'ann-pulse-title'),
+    escEl('p',total===0
+     ?t('2027 線上海選熱烈開跑！搶先上傳演唱影片，成為第一批站上舞台的歌手。','2027 online auditions are underway! Upload your singing video and be among the first singers on the board.','२०२७ अनलाइन अडिसन सुरु! आफ्नो गायन भिडियो पठाएर पहिलो सहभागी बन्नुहोस्।')
+     :t('各地好聲音陸續加入中！報名人數與下方「入選名單」分開統計；兩區各取 50 位晉級區域初賽。','Singers across Nepal are stepping up to the mic! Entry counts are separate from advancing results; top 50 per area advance.','नेपालभरिबाट गायकहरू जोडिँदै हुनुहुन्छ! दर्ता सङ्ख्या उत्तीर्ण सूचीभन्दा अलग हो; प्रति क्षेत्र ५० जना छनोट हुनेछन्।'),
+    'ann-pulse-lead')
+   );
+   const grid=escEl('div',undefined,'ann-pulse-grid');
+   const heroTile=escEl('div',undefined,'ann-stat-hero');
+   heroTile.append(escEl('span',t('目前累計報名','Total Entrants','कुल सहभागी'),'ann-stat-label'));
+   const valRow=escEl('div',undefined,'ann-stat-value');
+   valRow.append(escEl('strong',total.toLocaleString(isNe?'en-US':isEn?'en-US':'zh-TW'),'ann-stat-num'),escEl('span',t('位選手','singers','जना'),'ann-stat-unit'));
+   heroTile.append(valRow);
+   heroTile.append(escEl('span',t(`🎬 已收到 ${demos} 支演唱作品`,`🎬 ${demos} audition video${demos===1?'':'s'}`,`🎬 ${demos} गायन भिडियो`),'ann-stat-sub'));
+   grid.append(heroTile);
+   for(const [label,count] of [
+    [t('A 區 · 布德沃爾','Area A · Butwal','क्षेत्र A · बुटवल'),regA],
+    [t('B 區 · 婆羅多布爾','Area B · Bharatpur','क्षेत्र B · भरतपुर'),regB]
+   ]){
+    const tile=escEl('div',undefined,'ann-stat-region');
+    tile.append(escEl('span',label,'ann-stat-reg-title'));
+    const rVal=escEl('div',undefined,'ann-stat-reg-value');
+    rVal.append(escEl('strong',count.toLocaleString('en-US'),'ann-stat-reg-num'),escEl('span',t('位','singers','जना'),'ann-stat-reg-unit'));
+    tile.append(rVal);
+    const pct=count<=0?0:Math.min(100,Math.max(6,Math.round((count/quota)*100)));
+    const meter=escEl('div',undefined,'ann-meter');
+    meter.setAttribute('role','progressbar');
+    meter.setAttribute('aria-label',label);
+    meter.setAttribute('aria-valuemin','0');
+    meter.setAttribute('aria-valuemax',String(quota));
+    meter.setAttribute('aria-valuenow',String(count));
+    const fill=escEl('span',undefined,'ann-meter-fill');
+    fill.style.width=pct+'%';
+    if(count>=quota)fill.classList.add('is-hot');
+    meter.append(fill);
+    tile.append(meter);
+    tile.append(escEl('span',count>=quota
+     ?t('🔥 競爭火熱 · 初賽取 50 席','🔥 High demand · 50 seats','🔥 कडा प्रतिस्पर्धा · ५० सिट')
+     :t('區域初賽取 50 席','50 Round 1 seats','पहिलो चरण ५० सिट'),
+    'ann-stat-reg-cap'));
+    grid.append(tile);
+   }
+   card.append(grid);
+   const foot=escEl('div',undefined,'ann-pulse-foot');
+   foot.append(escEl('p',t('海選免費報名 · 每人最多上傳 5 支 60–90 秒演唱影片','Free entry · Upload up to 5 singing videos (60–90s each)','निःशुल्क दर्ता · ६०–९० सेकेन्डका बढीमा ५ गायन भिडियो'),'ann-pulse-note'));
+   const closedStages=['audition_judging','round1_live','semifinal_live','regional_final_live','grand_final_live','season_complete'];
+   const cta=document.createElement('a');
+   cta.className='ann-pulse-cta';
+   if(closedStages.includes(stage)){
+    cta.href='./member.html#login';
+    cta.textContent=t('查看我的報名狀態 →','Check My Entry →','मेरो दर्ता हेर्नुहोस् →');
+   }else{
+    cta.href='./member.html#register';
+    cta.textContent=t('我要報名參加 →','Enter Now →','अहिले दर्ता गर्नुहोस् →');
+   }
+   foot.append(cta);
+   card.append(foot);
+   pulseHost.append(card);
+  }
   const regions=Array.isArray(cachedData?.regions)?cachedData.regions.filter(r=>Array.isArray(r.entrants)&&r.entrants.length):[];
   if(!regions.length){
    board.hidden=true;board.replaceChildren();
@@ -255,7 +333,6 @@ if(page==='announcements'){
   if(empty)empty.hidden=true;
   board.hidden=false;
   board.replaceChildren();
-  const isTesting=cachedData?.mode==='testing';
   const totalCount=regions.reduce((s,r)=>s+r.entrants.length,0);
   const latestPub=regions.reduce((m,r)=>Math.max(m,Number(r.published_at||0)),0);
   const dateText=formatPubDate(latestPub,l);
