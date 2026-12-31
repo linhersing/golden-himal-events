@@ -1233,6 +1233,16 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  assert.ok(monBlock.includes('id="organizer-funnel-monitor"'),'#organizer-funnel-monitor must sit inside #monitor-dashboard');
  assert.ok(monBlock.includes('id="organizer-paid-services"'),'#organizer-paid-services must sit inside #monitor-dashboard');
  assert.ok(monBlock.includes('id="monitor-traffic-slot"'),'#monitor-traffic-slot must sit inside #monitor-dashboard');
+ const simpleJs=await readFile('public/simple.js','utf8');
+ for(const fn of ['async function renderAdvancementView(){','async function renderMonitorView(){']){
+  const start=simpleJs.indexOf(fn);
+  assert.ok(start>0,`missing ${fn}`);
+  const block=simpleJs.slice(start,start+600);
+  const clearIdx=block.indexOf('clearStaffWorkspace();');
+  const hideIdx=block.indexOf('if(org)org.hidden=true;');
+  assert.ok(clearIdx>0,`${fn} must call clearStaffWorkspace()`);
+  assert.ok(hideIdx>clearIdx,`${fn} must call clearStaffWorkspace() before hiding organizer-dashboard`);
+ }
 });
 
 test('Gate 22: YouTube embed referrer policy prevents Error 153 across backoffice, member, and preview iframes',async()=>{

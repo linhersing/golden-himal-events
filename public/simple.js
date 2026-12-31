@@ -1519,6 +1519,9 @@ const change=$(staff?'back-change':'change-mail');change?.addEventListener('clic
 $(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;staffView='role';authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;if($('monitor-dashboard'))$('monitor-dashboard').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
 }
 async function renderAdvancementView(){
+ clearStaffWorkspace();clearStaffContact();
+ if($('organizer-entry-dialog'))$('organizer-entry-dialog').hidden=true;
+ if($('judge-detail'))$('judge-detail').hidden=true;
  const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),mon=$('monitor-dashboard'),january=$('january-roster-tools'),panel=$('january-test-roster');
  if(org)org.hidden=true;
  if(judge)judge.hidden=true;
@@ -1551,6 +1554,9 @@ async function renderAdvancementView(){
  }
 }
 async function renderMonitorView(){
+ clearStaffWorkspace();clearStaffContact();
+ if($('organizer-entry-dialog'))$('organizer-entry-dialog').hidden=true;
+ if($('judge-detail'))$('judge-detail').hidden=true;
  const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),mon=$('monitor-dashboard');
  if(org)org.hidden=true;
  if(judge)judge.hidden=true;
