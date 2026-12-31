@@ -11,16 +11,18 @@ const words={
   supportLine:'賽事客服：goldenhimalpalace@gmail.com ｜ WhatsApp：+977 9802888858',
   otp:'Email 驗證碼',otpBadge:'身分驗證碼',code:'你的六位數驗證碼是',use:'請回到網站輸入驗證碼，10 分鐘內有效。如果你沒有要求寄送，可忽略這封信。',
   ref:'查詢編號',entry:'報名編號',open:'前往我的報名專區 →',
-  approved:'報名資料已核准',approvedBadge:'✓ 報名資格已核准',
-  approvalBody:'恭喜您！主辦方已核准您的報名資料與參賽影片，您已正式進入 2027《Voice of Golden Himal》線上海選評審名單（無需重複送件）。',
-  nextTitle:'接下來請留意這 4 件重要事項（2027 賽程提醒）',
+  approved:'報名資料已核准｜進入評審評分階段（尚未公布晉級）',approvedBadge:'📋 資格審核完成 · 等待評審評分',
+  approvalBody:'感謝您報名 2027《Voice of Golden Himal》！主辦單位已確認您的報名資料與參賽影片符合海選資格，作品已正式排入線上海選評審名單（無需重複送件）。',
+  approvalNoticeTitle:'⚠️ 重要提醒：此信「並非」晉級通知',
+  approvalNoticeBody:'資格核准僅代表您的資料與影片符合參賽規定、正式進入評審評分階段，尚未代表晉級「2/12 實體區域初賽」。請勿僅憑此信前往比賽現場，務必靜候評審完成後的官方正式通知！',
+  nextTitle:'接下來會如何進行？（請靜候官方通知）',
   nextSteps:[
-   {step:'01',title:'線上海選評審（2027/01/01–01/31）',desc:'評審依「技巧 60%＋情感 40%」評分，多支 Demo 自動取最高分；A、B 兩區各選出 50 名晉級（共 100 名）。'},
-   {step:'02',title:'2 月上旬 Email 公告晉級名單',desc:'晉級結果與實體場地將以 Email 正式通知。請務必留意此信箱（含垃圾郵件匣），避免錯過通知！'},
-   {step:'03',title:'2027/02/12（預定）實體區域初賽（Round 1）',desc:'於所選賽區（A 區 Butwal／B 區 Bharatpur）現場進行 90 秒個人獨唱。全程免費參賽（免報名費）；100 名入圍者皆贈 Golden Himal Palace 官方紀念 T-shirt 乙件，另規劃 NPR 10,000 餐飲折抵券（辦法以主辦公告為準）。報到時請攜帶有效身分證明文件正本。'},
-   {step:'04',title:'後續實體賽程與總獎金',desc:'3/5 區域複賽 → 3/12 區域決賽 → 4/14 季度總決賽（NP Rajahar Golden Himal Palace），總現金獎金 NPR 333,000（雙料冠軍最高累計 NPR 100,000）。'}
+   {step:'01',title:'線上海選評審中（2027/01/01–01/31）',desc:'評審依「技巧 60%＋情感 40%」評分，多支 Demo 自動取最高分；A、B 兩區各選出 50 名晉級（共 100 名）。目前您無需進行任何操作。'},
+   {step:'02',title:'2 月上旬公布最終晉級結果（請靜候通知）',desc:'評審結束後，官方將於官網「最新公告」公布入選名單，並同步更新您的「會員專區」狀態；獲選晉級者將另行收到《2027 區域初賽正式晉級邀請信》（請留意垃圾郵件匣）。'},
+   {step:'03',title:'2027/02/12（預定）實體區域初賽（僅限獲正式晉級通知者）',desc:'於所選賽區（A 區 Butwal／B 區 Bharatpur）進行 90 秒獨唱，全程免費參賽；100 名正式入圍者皆贈 Golden Himal Palace 官方紀念 T-shirt 乙件（另規劃 NPR 10,000 餐飲折抵券，辦法以主辦公告為準）。確切場地與現場報到須知僅會寄發給正式晉級者。'},
+   {step:'04',title:'後續賽程與總獎金一覽',desc:'3/5 區域複賽 → 3/12 區域決賽 → 4/14 季度總決賽（NP Rajahar Golden Himal Palace），總現金獎金 NPR 333,000（雙料冠軍最高累計 NPR 100,000）。'}
   ],
-  nextCaveat:'* 以上日期均為尼泊爾當地時間（預定）；確切報到時間、場地與最新公告請以主辦單位 Email 及官網為準。',
+  nextCaveat:'* 以上日期均為尼泊爾當地時間（預定）；最終晉級結果請以官方晉級通知信、官網「最新公告」及「會員專區」為準。',
   rejected:'報名未通過審核',rejectedBadge:'審核結果通知',
   rejectionBody:'謝謝你報名參加 Golden Himal Voice。你的報名未通過本梯次審核。',
   reasonLabel:'未通過原因：',noteLabel:'主辦說明：',
@@ -45,16 +47,18 @@ const words={
   supportLine:'Support: goldenhimalpalace@gmail.com · WhatsApp: +977 9802888858',
   otp:'Email verification code',otpBadge:'Verification Code',code:'Your one-time verification code is',use:'Return to the website and enter this code within 10 minutes. If you did not request a code, you can ignore this email.',
   ref:'Request reference',entry:'Application ID',open:'Open My Application →',
-  approved:'Application approved',approvedBadge:'✓ Application Approved',
-  approvalBody:'Congratulations! The organizer has approved your application details and video. You are officially entered in the Voice of Golden Himal 2027 online audition (no further action needed right now).',
-  nextTitle:'What Happens Next (2027 Schedule & Reminders)',
+  approved:'Application approved — Entered judging queue (not yet advanced)',approvedBadge:'📋 Qualification Checked · Awaiting Judging',
+  approvalBody:'Thank you for applying to Voice of Golden Himal 2027! The organizer has verified that your application details and audition video meet entry requirements. Your entry is now officially in the online audition judging queue (no further action is needed right now).',
+  approvalNoticeTitle:'⚠️ Important: This is NOT an advancement notice',
+  approvalNoticeBody:'Qualification approval only confirms that your registration and video have entered the judging queue. It does NOT mean you have advanced to Live Regional Round 1 (Feb 12) yet. Please do not travel to any venue based on this email — wait for the official judging results.',
+  nextTitle:'What Happens Next (Please Wait for Official Results)',
   nextSteps:[
-   {step:'01',title:'Online Audition Judging (Jan 1–31, 2027)',desc:'Judges score Technique (60%) + Emotion (40%). If you submitted multiple Demos, your highest score counts. Top 50 per area (100 total) advance.'},
-   {step:'02',title:'Early February — Email Announcement',desc:'Advancing contestants will receive an official email with exact check-in time and venue. Please watch this inbox (including Spam/Junk) so you do not miss it.'},
-   {step:'03',title:'Feb 12, 2027 (Planned) — Live Regional Round 1',desc:'In-person 90-second solo performance in your chosen area (Area A Butwal / Area B Bharatpur). Participation is 100% FREE. All 100 Round 1 contestants receive an official Golden Himal Palace T-shirt, plus planned NPR 10,000 dining vouchers (terms announced by organizer). Bring your original valid ID to check in.'},
+   {step:'01',title:'Online Audition Judging (Jan 1–31, 2027)',desc:'Judges score Technique (60%) + Emotion (40%). If you submitted multiple Demos, your highest score counts. Top 50 per area (100 total) advance. No action is needed from you right now.'},
+   {step:'02',title:'Early February — Official Results Release',desc:'Once judging finishes, the advancing list will be published on our Official Announcements page and your Singer Portal status will update automatically. Officially advancing contestants will receive a separate Round 1 Invitation Email (please check Spam/Junk too).'},
+   {step:'03',title:'Feb 12, 2027 (Planned) — Live Regional Round 1 (Advancing Contestants Only)',desc:'90-second live solo performance in your area (Area A Butwal / Area B Bharatpur). Participation is 100% FREE. All 100 advancing singers receive an official Golden Himal Palace T-shirt, plus planned NPR 10,000 dining vouchers (terms announced by organizer). Exact venue and check-in instructions are sent only to officially advancing contestants.'},
    {step:'04',title:'Upcoming Live Rounds & Prizes',desc:'Mar 5 Semi-Final → Mar 12 Regional Final → Apr 14 Grand Final at NP Rajahar Golden Himal Palace. Total cash prize pool: NPR 333,000 (up to NPR 100,000 for double champions).'}
   ],
-  nextCaveat:'* All dates are planned Nepal local time. Exact venues, check-in times, and official updates will be sent via email and posted on our website.',
+  nextCaveat:'* All dates are planned Nepal local time. Final advancement results are confirmed only by the official Advancement Email, Official Announcements page, and your Singer Portal.',
   rejected:'Application not approved',rejectedBadge:'Review Update',
   rejectionBody:'Thank you for applying to Golden Himal Voice. Your application was not approved for this audition round.',
   reasonLabel:'Reason: ',noteLabel:'Organizer note: ',
@@ -79,16 +83,18 @@ const words={
   supportLine:'सम्पर्क: goldenhimalpalace@gmail.com · WhatsApp: +977 9802888858',
   otp:'इमेल प्रमाणीकरण कोड',otpBadge:'प्रमाणीकरण कोड',code:'तपाईंको एकपटक प्रयोग हुने कोड',use:'वेबसाइटमा फर्केर १० मिनेटभित्र यो कोड राख्नुहोस्। तपाईंले कोड माग्नुभएको छैन भने यो इमेल बेवास्ता गर्न सक्नुहुन्छ।',
   ref:'अनुरोधको सन्दर्भ नम्बर',entry:'आवेदन नम्बर',open:'मेरो आवेदन खोल्नुहोस् →',
-  approved:'आवेदन स्वीकृत भयो',approvedBadge:'✓ आवेदन स्वीकृत भयो',
-  approvalBody:'बधाई छ! आयोजकले तपाईंको आवेदन विवरण र भिडियो स्वीकृत गरेका छन्। तपाईं २०२७ Voice of Golden Himal को अनलाइन अडिसनमा आधिकारिक रूपमा सहभागी हुनुभएको छ।',
-  nextTitle:'अबको चरण र महत्त्वपूर्ण जानकारी (२०२७ तालिका)',
+  approved:'आवेदन स्वीकृत भयो — मूल्याङ्कन चरणमा प्रवेश (अझै छनोट नभएको)',approvedBadge:'📋 योग्यता जाँच पूरा · मूल्याङ्कन बाँकी',
+  approvalBody:'Voice of Golden Himal 2027 मा आवेदन दिनुभएकोमा धन्यवाद! आयोजकले तपाईंको आवेदन विवरण र अडिसन भिडियो नियमअनुसार उपयुक्त रहेको पुष्टि गरेका छन्। तपाईंको प्रस्तुति अब अनलाइन अडिसनको निर्णायक मूल्याङ्कन सूचीमा समावेश भएको छ (अहिले थप केही गर्नुपर्दैन)।',
+  approvalNoticeTitle:'⚠️ महत्त्वपूर्ण सूचना: यो अर्को चरणमा छनोट भएको सूचना होइन',
+  approvalNoticeBody:'योग्यता स्वीकृतिले तपाईंको आवेदन र भिडियो निर्णायक मूल्याङ्कन चरणमा प्रवेश गरेको मात्र जनाउँछ। यसले तपाईं फेब्रुअरी १२ को प्रत्यक्ष क्षेत्रीय पहिलो चरणमा छनोट भइसक्नुभएको जनाउँदैन। कृपया यो इमेलको भरमा कार्यक्रम स्थलमा नआउनुहोला — निर्णायक मूल्याङ्कनपछिको आधिकारिक नतिजा प्रतीक्षा गर्नुहोस्।',
+  nextTitle:'अबको प्रक्रिया के हुन्छ? (आधिकारिक नतिजा प्रतीक्षा गर्नुहोस्)',
   nextSteps:[
-   {step:'01',title:'अनलाइन अडिसन मूल्याङ्कन (२०२७ जनवरी १–३१)',desc:'निर्णायकले सीप (६०%) र भाव (४०%) का आधारमा अंक दिनेछन् (धेरै भिडियो भए उच्चतम अंक मान्य)। प्रत्येक क्षेत्रबाट ५० जना (जम्मा १०० जना) छनोट हुनेछन्।'},
-   {step:'02',title:'फेब्रुअरी पहिलो साता — इमेलबाट नतिजा',desc:'छनोट भएका प्रतियोगीलाई इमेलमार्फत स्थान र समय पठाइनेछ। कृपया यो इमेल (Spam सहित) नियमित जाँच गर्नुहोला।'},
-   {step:'03',title:'२०२७ फेब्रुअरी १२ (प्रस्तावित) — प्रत्यक्ष क्षेत्रीय पहिलो चरण',desc:'तपाईंले रोजेको क्षेत्र (A बुटवल / B भरतपुर) मा ९० सेकेन्डको प्रत्यक्ष एकल गायन। सहभागिता पूर्णतः निःशुल्क छ। सबै १०० प्रतियोगीलाई Golden Himal Palace को आधिकारिक T-shirt र NPR 10,000 भोजन भौचर (सर्त आयोजकको घोषणाअनुसार) प्रदान गरिनेछ। दर्ता जाँचका लागि मान्य परिचयपत्रको मूल प्रति ल्याउनुहोला।'},
+   {step:'01',title:'अनलाइन अडिसन मूल्याङ्कन (२०२७ जनवरी १–३१)',desc:'निर्णायकले सीप (६०%) र भाव (४०%) का आधारमा अङ्क दिनेछन् (धेरै भिडियो भए उच्चतम अङ्क मान्य)। प्रत्येक क्षेत्रबाट ५० जना (जम्मा १०० जना) छनोट हुनेछन्। अहिले तपाईंले केही गर्नु पर्दैन।'},
+   {step:'02',title:'फेब्रुअरी पहिलो साता — आधिकारिक नतिजा प्रकाशन',desc:'मूल्याङ्कन सकिएपछि छनोट सूची वेबसाइटको आधिकारिक घोषणा पृष्ठमा प्रकाशित हुनेछ र तपाईंको गायक पोर्टलमा अवस्था अद्यावधिक हुनेछ। छनोट भएका प्रतियोगीलाई मात्र छुट्टै क्षेत्रीय पहिलो चरणको निमन्त्रणा इमेल पठाइनेछ (Spam फोल्डर पनि जाँच गर्नुहोला)।'},
+   {step:'03',title:'२०२७ फेब्रुअरी १२ (प्रस्तावित) — प्रत्यक्ष क्षेत्रीय पहिलो चरण (छनोट भएका प्रतियोगीका लागि मात्र)',desc:'तपाईंले रोजेको क्षेत्र (A बुटवल / B भरतपुर) मा ९० सेकेन्डको प्रत्यक्ष एकल गायन। सहभागिता पूर्णतः निःशुल्क छ। छनोट भएका सबै १०० प्रतियोगीलाई Golden Himal Palace को आधिकारिक T-shirt र NPR 10,000 भोजन भौचर (सर्त आयोजकको घोषणाअनुसार) प्रदान गरिनेछ। स्थान र उपस्थितिको विवरण आधिकारिक रूपमा छनोट भएका प्रतियोगीलाई मात्र पठाइनेछ।'},
    {step:'04',title:'अगामी प्रत्यक्ष चरण र पुरस्कार',desc:'मार्च ५ सेमिफाइनल → मार्च १२ क्षेत्रीय फाइनल → अप्रिल १४ ग्रान्ड फाइनल (NP Rajahar Golden Himal Palace)। कुल नगद पुरस्कार NPR 333,000।'}
   ],
-  nextCaveat:'* सबै मितिहरू नेपालको स्थानीय समयअनुसार प्रस्तावित हुन्; ठ्याक्कै समय र स्थान आयोजकको इमेल र वेबसाइटमार्फत घोषणा गरिनेछ।',
+  nextCaveat:'* सबै मितिहरू नेपालको स्थानीय समयअनुसार प्रस्तावित हुन्; अन्तिम छनोट नतिजा आधिकारिक छनोट इमेल, वेबसाइटको घोषणा पृष्ठ र गायक पोर्टलबाट मात्र पुष्टि हुनेछ।',
   rejected:'आवेदन स्वीकृत भएन',rejectedBadge:'समीक्षा सूचना',
   rejectionBody:'Golden Himal Voice मा आवेदन दिनुभएकोमा धन्यवाद। यस चरणका लागि तपाईंको आवेदन स्वीकृत भएन।',
   reasonLabel:'कारण: ',noteLabel:'आयोजकको सन्देश: ',
@@ -112,13 +118,18 @@ const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'
 
 const BADGE_STYLES={
  success:{bg:'#e8f6ee',border:'#b8e2c8',fg:'#146038'},
+ info:{bg:'#f6efe2',border:'#d8be8f',fg:'#5a3812'},
  gold:{bg:'#fef5dd',border:'#e8c87a',fg:'#7a5008'},
  warning:{bg:'#fff4e5',border:'#f2c588',fg:'#8a4b08'},
  neutral:{bg:'#f3f1ed',border:'#ddd6cb',fg:'#4c443b'}
 };
 
-function renderBrandedHtml(w,{badge,tone='gold',heading,introLines=[],otpCode='',facts=[],roadmapTitle='',roadmapSteps=[],roadmapCaveat='',withLink=false}){
+function renderBrandedHtml(w,{badge,tone='gold',heading,introLines=[],noticeTitle='',noticeBody='',otpCode='',facts=[],roadmapTitle='',roadmapSteps=[],roadmapCaveat='',withLink=false}){
  const st=BADGE_STYLES[tone]||BADGE_STYLES.gold;
+ const noticeHtml=(noticeTitle||noticeBody)?`<div style="margin:14px 0 18px;padding:14px 16px;background:#fff7e6;border:1px solid #e6c687;border-left:4px solid #b98324;border-radius:10px;">
+  ${noticeTitle?`<div style="font-size:14px;font-weight:800;color:#6b3b0a;margin:0 0 6px;line-height:1.45;">${escapeHtml(noticeTitle)}</div>`:''}
+  ${noticeBody?`<div style="font-size:14px;line-height:1.65;color:#3d2814;margin:0;">${escapeHtml(noticeBody)}</div>`:''}
+ </div>`:'';
  const factsHtml=facts.length?`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;background:#fbf7ee;border:1px solid #eadcc2;border-radius:12px;">
   ${facts.map((f,i)=>`<tr><td style="padding:10px 14px;${i>0?'border-top:1px solid #efe4cf;':''}font-size:13px;line-height:1.5;color:#6e5b43;width:36%;vertical-align:top;font-weight:600;">${escapeHtml(f.label)}</td><td style="padding:10px 14px;${i>0?'border-top:1px solid #efe4cf;':''}font-size:14px;line-height:1.5;color:#241910;font-weight:${f.strong?'700':'500'};vertical-align:top;">${escapeHtml(f.value)}</td></tr>`).join('')}
  </table>`:'';
@@ -154,7 +165,7 @@ function renderBrandedHtml(w,{badge,tone='gold',heading,introLines=[],otpCode=''
    ${badge?`<div style="margin:0 0 14px;"><span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:${st.bg};border:1px solid ${st.border};color:${st.fg};">${escapeHtml(badge)}</span></div>`:''}
    ${heading?`<h1 style="margin:0 0 12px;font-size:20px;line-height:1.35;color:#241910;font-weight:800;">${escapeHtml(heading)}</h1>`:''}
    ${introLines.map(line=>`<p style="margin:0 0 12px;font-size:15px;line-height:1.7;color:#382b1e;">${escapeHtml(line)}</p>`).join('')}
-   ${otpHtml}${factsHtml}${roadmapHtml}${ctaHtml}
+   ${noticeHtml}${otpHtml}${factsHtml}${roadmapHtml}${ctaHtml}
   </td></tr>
   <tr><td style="padding:14px 22px 18px;background:#faf6ee;border-top:1px solid #ece1ce;">
    <p style="margin:0 0 6px;font-size:12px;line-height:1.55;color:#6c5a46;">${escapeHtml(w.test)}</p>
@@ -188,6 +199,7 @@ export function reviewMail({locale,kind,applicationId,deadline,inviteNextAuditio
  const displayId=shortEntryId(applicationId);
  const bodyKey={approved:'approvalBody',supplement:'supplementBody',rejected:'rejectionBody'}[kind];
  const lines=[w[bodyKey]];
+ if(approved)lines.push(w.approvalNoticeTitle+'\n'+w.approvalNoticeBody);
  const facts=[{label:w.entry,value:displayId,strong:true}];
  if(kind==='rejected'){
   const label=typeof reasonCode==='string'&&w.reasons[reasonCode];
@@ -203,17 +215,18 @@ export function reviewMail({locale,kind,applicationId,deadline,inviteNextAuditio
   facts.push({label:w.due,value:date,strong:true});
  }
  if(approved){
+  const sep=w.lang==='zh-Hant'?'：':': ';
   lines.push(w.nextTitle);
-  for(const s of w.nextSteps)lines.push(s.step+'. '+s.title+'：'+s.desc);
+  for(const s of w.nextSteps)lines.push(s.step+'. '+s.title+sep+s.desc);
   lines.push(w.nextCaveat);
  }
  const badge={approved:w.approvedBadge,supplement:w.supplementBadge,rejected:w.rejectedBadge}[kind];
- const tone={approved:'success',supplement:'warning',rejected:'neutral'}[kind];
+ const tone={approved:'info',supplement:'warning',rejected:'neutral'}[kind];
  return letter(w,w[kind],lines,true,{
   badge,tone,heading:w[kind],
   introLines:[w[bodyKey],...(kind==='rejected'&&inviteNextAudition?[w.nextAudition]:[])],
   facts,
-  ...(approved?{roadmapTitle:w.nextTitle,roadmapSteps:w.nextSteps,roadmapCaveat:w.nextCaveat}:{})
+  ...(approved?{noticeTitle:w.approvalNoticeTitle,noticeBody:w.approvalNoticeBody,roadmapTitle:w.nextTitle,roadmapSteps:w.nextSteps,roadmapCaveat:w.nextCaveat}:{})
  });
 }
 

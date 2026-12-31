@@ -322,18 +322,46 @@ async function applications(a,env,supplements){
  try{
   const rosters=(await env.DB.prepare('SELECT region,roster,published_at FROM e2e_january_demo_test_rosters').all()).results||[];
   if(rosters.length&&withDemos.length){
+   const hasControls=Boolean(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='e2e_registration_controls'").first());
+   const liveSql=hasControls
+    ?`SELECT p.id FROM e2e_applications p LEFT JOIN e2e_registration_controls c ON c.application_id=p.id JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected') AND (c.state IS NULL OR c.state='active')`
+    :`SELECT p.id FROM e2e_applications p JOIN json_each(?) j ON p.id=json_extract(j.value,'$.application_id') WHERE p.status NOT IN ('withdrawn','rejected')`;
    const advMap=new Map();
+   const publishedRegions=new Map();
    for(const r of rosters){
-    for(const item of JSON.parse(r.roster||'[]')){
-     if(item?.application_id)advMap.set(String(item.application_id),{region:r.region,published_at:r.published_at});
+    const liveRows=(await env.DB.prepare(liveSql).bind(r.roster||'[]').all()).results||[];
+    if(!liveRows.length)continue;
+    const regionKey=String(r.region);
+    const pubAt=Number(r.published_at||0);
+    publishedRegions.set(regionKey,pubAt);
+    for(const lr of liveRows){
+     if(lr?.id)advMap.set(String(lr.id),{region:regionKey,published_at:pubAt});
     }
    }
+   const isOfficial=env.GHV_REGISTRATION_WINDOW_MODE==='official';
+   const scoredIds=new Set();
+   if(!isOfficial&&publishedRegions.size){
+    try{
+     const appIds=withDemos.map(e=>String(e.id)).filter(Boolean);
+     if(appIds.length){
+      const scoredRows=(await env.DB.prepare(`SELECT DISTINCT application_id FROM e2e_demo_2027_scores WHERE application_id IN (${appIds.map(()=>'?').join(',')})`).bind(...appIds).all()).results||[];
+      for(const sr of scoredRows)if(sr?.application_id)scoredIds.add(String(sr.application_id));
+     }
+    }catch{}
+   }
    for(const entry of withDemos){
-    const hit=advMap.get(String(entry.id));
+    const idKey=String(entry.id);
+    const hit=advMap.get(idKey);
     if(hit&&entry.status!=='withdrawn'&&!entry.member_withdrawn){
      entry.advanced_round1=true;
      entry.advanced_region=hit.region;
      entry.advanced_at=hit.published_at;
+    }else if(entry.round_code==='2027-01'&&entry.approval_state==='approved'&&entry.status!=='withdrawn'&&entry.status!=='rejected'&&!entry.member_withdrawn&&entry.competition_region&&publishedRegions.has(String(entry.competition_region))){
+     const pubAt=publishedRegions.get(String(entry.competition_region));
+     if(isOfficial||(scoredIds.has(idKey)&&Number(entry.created_at||0)<=pubAt)){
+      entry.audition_result='not_selected';
+      entry.roster_published_at=pubAt;
+     }
     }
    }
   }

@@ -1700,6 +1700,48 @@ function drawMemberSupplement(box,a){
 }
 const shortEntryCode=id=>{const s=String(id||'').trim();return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)?'GHV-'+s.slice(0,8).toUpperCase():s;};
 const entryReviewKey=entry=>entry.member_withdrawn?'voluntaryWithdrawn':entry.status==='withdrawn'?'entryWithdrawn':entry.status==='rejected'?'entryRejected':entry.approval_state==='approved'?'approvalAccepted':entry.approval_state==='pending'?'approvalPending':'entryReceived';
+function memberResultCopy(){
+ const l=window.GHVLocale?.lang||'zh';
+ const key=l==='ne'?'ne':l.startsWith('en')?'en':'zh';
+ return {
+  zh:{
+   advShort:'🏆 已晉級 2027 區域初賽',
+   notSelShort:'本梯次未入選區域初賽',
+   awaitingBadge:'📋 資格審核完成 · 等待評審評分',
+   awaitingTitle:'您的報名資料與影片已核准，現正進入線上海選評審階段',
+   awaitingWarnTitle:'⚠️ 重要提醒：目前尚未公布晉級結果',
+   awaitingWarnBody:'資格核准不代表已晉級 2/12 實體區域初賽，請勿依此狀態前往現場；評審結束後，官方將於 2 月上旬以 Email、官網「最新公告」及本頁同步通知最終結果，請靜候通知。',
+   notSelBadge:'✨ 線上海選結果通知',
+   notSelTitle:'感謝您參與 2027《Voice of Golden Himal》！',
+   notSelBody:'本賽區線上海選評審已完成並公布前 50 名晉級名單，很遺憾您本次未能入選 2/12 實體區域初賽（無須前往初賽現場）。由衷感謝您用歌聲參與這場盛會，歡迎瀏覽最新公告名單並持續關注 Golden Himal Palace 後續活動！',
+   notSelLink:'查看官方最新公告名單 →'
+  },
+  en:{
+   advShort:'🏆 Advanced to Round 1',
+   notSelShort:'Not selected for Round 1',
+   awaitingBadge:'📋 Qualification Checked · Awaiting Judging',
+   awaitingTitle:'Your registration and video are approved and in the judging queue',
+   awaitingWarnTitle:'⚠️ Important: This is NOT a Round 1 advancement notice',
+   awaitingWarnBody:'Qualification approval does not mean you have advanced to Regional Round 1 (Feb 12). Please do not travel to the venue yet; wait for the official judging results via Email, Official Announcements, and this portal in early February.',
+   notSelBadge:'✨ Online Audition Result',
+   notSelTitle:'Thank You for Joining Voice of Golden Himal 2027!',
+   notSelBody:'Judging for your competition area is complete and the Top 50 advancing list has been announced. Unfortunately, your entry was not selected for Live Regional Round 1 (Feb 12), so no venue check-in is needed. Thank you sincerely for sharing your voice with us — please feel free to view the official announcements and stay tuned for future Golden Himal Palace events!',
+   notSelLink:'View Official Announcements →'
+  },
+  ne:{
+   advShort:'🏆 क्षेत्रीय पहिलो चरणमा छनोट',
+   notSelShort:'पहिलो चरणमा छनोट नभएको',
+   awaitingBadge:'📋 योग्यता जाँच पूरा · मूल्याङ्कन बाँकी',
+   awaitingTitle:'तपाईंको आवेदन र भिडियो स्वीकृत भई निर्णायक मूल्याङ्कन चरणमा प्रवेश गरेको छ',
+   awaitingWarnTitle:'⚠️ महत्त्वपूर्ण सूचना: यो क्षेत्रीय चरणमा छनोट भएको सूचना होइन',
+   awaitingWarnBody:'योग्यता स्वीकृतिले फेब्रुअरी १२ को क्षेत्रीय पहिलो चरणमा छनोट भइसकेको जनाउँदैन। कृपया अहिले कार्यक्रम स्थलमा नआउनुहोला; फेब्रुअरी पहिलो साता इमेल, आधिकारिक घोषणा र यस पोर्टलमार्फत अन्तिम नतिजा प्रतीक्षा गर्नुहोस्।',
+   notSelBadge:'✨ अनलाइन अडिसन नतिजा',
+   notSelTitle:'Voice of Golden Himal 2027 मा सहभागी हुनुभएकोमा धन्यवाद!',
+   notSelBody:'तपाईंको क्षेत्रको अनलाइन मूल्याङ्कन पूरा भई शीर्ष ५० छनोट सूची प्रकाशित भइसकेको छ। यसपटक तपाईं फेब्रुअरी १२ को प्रत्यक्ष क्षेत्रीय पहिलो चरणमा छनोट हुन नसक्नुभएको जानकारी गराउँछौं (कार्यक्रम स्थलमा उपस्थित हुनुपर्दैन)। तपाईंको गायन र सहभागिताका लागि हार्दिक धन्यवाद — आधिकारिक घोषणा हेर्नुहोस् र Golden Himal Palace का आगामी कार्यक्रमहरूका लागि सम्पर्कमा रहनुहोला!',
+   notSelLink:'आधिकारिक घोषणा सूची हेर्नुहोस् →'
+  }
+ }[key];
+}
 function drawEntry(a,withdrawalEnabled=false){
  const box=node('article',undefined,'entry member-entry');
  const title=node('div',undefined,'member-entry-main');
@@ -1721,8 +1763,12 @@ function drawEntry(a,withdrawalEnabled=false){
   meta.append(field);
  }
  box.append(meta);
- box.append(node('span',mt(entryReviewKey(a)),'pill '+(a.approval_state==='approved'?'pill-pass':'pill-warn')));
- if(a.approval_state||a.status==='withdrawn')box.append(node('p',mt(entryReviewKey(a)),'minor'));
+ const resCopy=memberResultCopy();
+ const isAdv=Boolean(a.advanced_round1),isNotSel=Boolean(!isAdv&&a.audition_result==='not_selected');
+ const pillLabel=isAdv?resCopy.advShort:isNotSel?resCopy.notSelShort:mt(entryReviewKey(a));
+ const pillCls=isAdv?'pill pill-pass':isNotSel?'pill pill-neutral':('pill '+(a.approval_state==='approved'?'pill-pass':'pill-warn'));
+ box.append(node('span',pillLabel,pillCls));
+ if(a.approval_state||a.status==='withdrawn'||isAdv||isNotSel)box.append(node('p',pillLabel,'minor'));
  if(a.status!=='withdrawn'&&a.status!=='rejected')drawMemberSupplement(box,a);
  const actions=node('div',undefined,'inline-actions member-entry-buttons');
  if(memberCanEdit(a)){
@@ -1919,12 +1965,18 @@ async function renderMember(prefetched=null){
  }
  if(manageNote){
   const l=window.GHVLocale?.lang||'zh';
+  const langKey=l==='ne'?'ne':l.startsWith('en')?'en':'zh';
+  const notSelMsg={
+   zh:'🙏 本賽區線上海選評審已結束，感謝您的熱情參與！如有疑問請來信 goldenhimalpalace@gmail.com。',
+   en:'🙏 Online audition judging for your area is complete. Thank you for joining! For questions, email goldenhimalpalace@gmail.com.',
+   ne:'🙏 तपाईंको क्षेत्रको अनलाइन मूल्याङ्कन समाप्त भएको छ। सहभागिताका लागि धन्यवाद! प्रश्न भए goldenhimalpalace@gmail.com मा इमेल गर्नुहोस्।'
+  }[langKey];
   const approvedMsg={
-   zh:'✅ 主辦方已核准您的報名，無需再提交修改申請；如有緊急更正需求，請來信 goldenhimalpalace@gmail.com。',
-   en:'✅ Your entry has been approved by the organizer. No further edits are needed; for urgent corrections, please email goldenhimalpalace@gmail.com.',
-   ne:'✅ आयोजकले तपाईंको आवेदन स्वीकृत गरिसकेको छ। थप संशोधन आवश्यक छैन; अत्यावश्यक परे goldenhimalpalace@gmail.com मा इमेल गर्नुहोस्।'
-  }[l==='ne'?'ne':l.startsWith('en')?'en':'zh'];
-  manageNote.textContent=editable?mt('accountEditable'):approvedEntry?approvedMsg:hasEntries?editLockMessage(correctable||first):'';
+   zh:'📋 您的資格審核已完成，作品已進入評審評分階段（尚未公布晉級結果），目前無需修改資料；如有緊急更正需求，請來信 goldenhimalpalace@gmail.com。',
+   en:'📋 Your qualification check is complete and your entry is locked in the judging queue (advancement results are not announced yet). For urgent corrections, email goldenhimalpalace@gmail.com.',
+   ne:'📋 तपाईंको योग्यता जाँच पूरा भई आवेदन निर्णायक मूल्याङ्कन सूचीमा छ (अझै छनोट नतिजा प्रकाशित भएको छैन)। अत्यावश्यक संशोधनका लागि goldenhimalpalace@gmail.com मा इमेल गर्नुहोस्।'
+  }[langKey];
+  manageNote.textContent=editable?mt('accountEditable'):first?.audition_result==='not_selected'?notSelMsg:approvedEntry?approvedMsg:hasEntries?editLockMessage(correctable||first):'';
  }
  const close=$('member-manage-close');if(close)close.hidden=true;
  const erase=$('member-manage-delete');if(erase){erase.disabled=true;erase.hidden=true;}
@@ -1959,16 +2011,22 @@ async function renderMember(prefetched=null){
  $('member-primary-actions').hidden=!hasEntries;
  $('member-official-boundary').hidden=!hasEntries;
  $('member-dashboard-help').hidden=hasEntries;
+ const resCopy=memberResultCopy();
  const receipt=$('member-receipt-banner');
  if(receipt){
   const showReceipt=Boolean(hasEntries&&first&&!first.member_withdrawn&&first.status!=='withdrawn');
+  const isAdv=Boolean(showReceipt&&first.advanced_round1);
+  const isNotSel=Boolean(showReceipt&&!isAdv&&first.audition_result==='not_selected');
+  const isAwaiting=Boolean(showReceipt&&!isAdv&&!isNotSel&&first.approval_state==='approved'&&first.status!=='rejected');
   receipt.hidden=!showReceipt;
-  receipt.classList.toggle('is-advanced',Boolean(showReceipt&&first.advanced_round1));
+  receipt.classList.toggle('is-advanced',isAdv);
+  receipt.classList.toggle('is-not-selected',isNotSel);
+  receipt.classList.toggle('is-awaiting-judging',isAwaiting);
   if(showReceipt){
    const rc=memberDetailCopy();
    const idSpan=node('span',shortEntryCode(first.id),'member-receipt-id');idSpan.title=first.id;
    const idLine=node('p');idLine.append(document.createTextNode(rc.receiptId+' '),idSpan);
-   if(first.advanced_round1){
+   if(isAdv){
     const l=window.GHVLocale?.lang||'zh';
     const isNe=l==='ne',isEn=l.startsWith('en');
     const reg=first.advanced_region||first.competition_region||'A';
@@ -1994,6 +2052,19 @@ async function renderMember(prefetched=null){
     ];
     items.forEach(txt=>ul.append(node('li',txt)));
     receipt.replaceChildren(badge,title,idLine,ul);
+   }else if(isNotSel){
+    const badge=node('span',resCopy.notSelBadge,'member-status-badge is-not-selected');
+    const title=node('strong',resCopy.notSelTitle);
+    const body=node('p',resCopy.notSelBody);
+    const link=node('a',resCopy.notSelLink,'member-status-link');link.href='./announcements.html';
+    receipt.replaceChildren(badge,title,body,idLine,link);
+   }else if(isAwaiting){
+    const badge=node('span',resCopy.awaitingBadge,'member-status-badge is-awaiting');
+    const title=node('strong',resCopy.awaitingTitle);
+    const warnBox=node('div',undefined,'member-status-callout');
+    warnBox.append(node('strong',resCopy.awaitingWarnTitle),node('p',resCopy.awaitingWarnBody));
+    const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
+    receipt.replaceChildren(badge,title,warnBox,idLine,stateLine);
    }else{
     const stateLine=node('p',rc.receiptStatus+' '+mt(entryReviewKey(first)));
     receipt.replaceChildren(node('strong',rc.receiptTitle),node('p',rc.receiptBody),idLine,stateLine);
@@ -2011,11 +2082,7 @@ async function renderMember(prefetched=null){
   const avatar=$('member-hero-avatar');avatar.replaceChildren();
   avatar.append(profileImage(first.photo_url_1)||node('span','✦'));
   $('member-state-data').textContent=mt('dataSaved');
-  const advLabel=(()=>{
-   const l=window.GHVLocale?.lang||'zh';
-   return l==='ne'?'🏆 क्षेत्रीय पहिलो चरणमा छनोट':l.startsWith('en')?'🏆 Advanced to Round 1':'🏆 已晉級 2027 區域初賽';
-  })();
-  $('member-state-payment').textContent=first.advanced_round1?advLabel:mt(entryReviewKey(first));
+  $('member-state-payment').textContent=first.advanced_round1?resCopy.advShort:first.audition_result==='not_selected'?resCopy.notSelShort:mt(entryReviewKey(first));
   $('member-quick-edit').hidden=!memberCanEdit(first);
   $('member-quick-edit').onclick=()=>showEdit(first);
   const editReason=$('member-edit-lock-reason');
@@ -2034,8 +2101,8 @@ async function renderMember(prefetched=null){
  if(done){
   const l=window.GHVLocale?.lang||'zh';
   const advDone=l==='ne'?'🏆 बधाई छ! क्षेत्रीय पहिलो चरणमा छनोट':l.startsWith('en')?'🏆 Advanced to Regional Round 1':'🏆 恭喜晉級 2027 區域初賽';
-  done.hidden=!first?.approval_state&&!first?.advanced_round1;
-  done.textContent=first?.advanced_round1?advDone:(first?.approval_state?mt(entryReviewKey(first)):'');
+  done.hidden=!first?.approval_state&&!first?.advanced_round1&&first?.audition_result!=='not_selected';
+  done.textContent=first?.advanced_round1?advDone:first?.audition_result==='not_selected'?resCopy.notSelShort:(first?.approval_state?mt(entryReviewKey(first)):'');
  }
  $('step-login')?.classList.add('active');
  $('step-apply')?.classList.toggle('active',hasEntries);
@@ -2461,22 +2528,30 @@ async function renderJanuaryRoster(){
   }
 
   if(!region.published_at&&rows.length){
+   const splitNote=node('p',undefined,'minor advancement-split-note');
    const submit=node('button','','btn btn-primary advancement-submit');
    submit.type='button';
    const syncBtn=()=>{
     const picked=checkboxes.filter(cb=>cb.checked).length;
+    const unpicked=Math.max(0,checkboxes.length-picked);
     submit.disabled=picked===0;
     submit.textContent=t(`確認勾選晉級並寄發通知信（已選 ${picked} 位）`,`Confirm & Email Selected (${picked})`,`छानिएका ${picked} जनालाई पुष्टि र इमेल पठाउनुहोस्`);
+    splitNote.textContent=t(
+     `將晉級 ${picked} 位（自動寄發錄取通知信＋公開於最新公告）｜未勾選 ${unpicked} 位（會員專區將自動更新為禮貌感謝與未入選通知，不佔用額外寄信額度）。`,
+     `${picked} selected (auto-emailed + published on Official Announcements) · ${unpicked} unselected (Singer Portal automatically shows a polite thank-you / not-selected result; zero extra email quota used).`,
+     `${picked} जना छानिएका (स्वतः इमेल र आधिकारिक घोषणामा प्रकाशित) · ${unpicked} जना नछानिएका (गायक पोर्टलमा स्वतः धन्यवाद / छनोट नभएको सन्देश देखिनेछ; अतिरिक्त इमेल कोटा लाग्दैन)।`
+    );
    };
    checkboxes.forEach(cb=>cb.addEventListener('change',syncBtn));
    syncBtn();
    submit.onclick=()=>{
     const ids=checkboxes.filter(cb=>cb.checked).map(cb=>cb.value);
     if(!ids.length)return;
+    const unpicked=Math.max(0,checkboxes.length-ids.length);
     const msg=t(
-     `確定讓這 ${ids.length} 位選手晉級 ${region.region} 區初賽，並立即寄出錄取通知信（含 2/12 初賽、官方 T-shirt 與報到須知）？確認後該區海選名單將鎖定。`,
-     `Confirm these ${ids.length} contestant(s) for Area ${region.region} Round 1 and email them immediately (Feb 12 details, T-shirt & ID check-in)?`,
-     `यी ${ids.length} जनालाई क्षेत्र ${region.region} को पहिलो चरणमा पुष्टि गरी इमेल पठाउने हो?`
+     `確定讓這 ${ids.length} 位選手晉級 ${region.region} 區初賽並立即寄出錄取通知信（含 2/12 初賽、官方 T-shirt 與報到須知）？未勾選的 ${unpicked} 位選手將在會員專區自動看到「未入選」感謝通知（不另發信）。確認後該區海選名單將鎖定。`,
+     `Confirm ${ids.length} advancing contestant(s) for Area ${region.region} Round 1 and email them immediately? The ${unpicked} unselected contestant(s) will automatically see a polite thank-you / not-selected notice in their Singer Portal (no email sent).`,
+     `यी ${ids.length} जनालाई क्षेत्र ${region.region} को पहिलो चरणमा पुष्टि गरी इमेल पठाउने हो? बाँकी ${unpicked} जनाले गायक पोर्टलमा स्वतः धन्यवाद सूचना देख्नेछन् (इमेल पठाइने छैन)।`
     );
     if(confirm(msg))run(async()=>{
      const res=await api('january-test-roster',{region:region.region,selected_ids:ids,send_email:true});
@@ -2489,7 +2564,14 @@ async function renderJanuaryRoster(){
      await renderJanuaryRoster();
     });
    };
-   card.append(submit);
+   card.append(splitNote,submit);
+  }
+  if(region.published_at){
+   card.append(node('p',t(
+    '本區晉級名單已確認；未入選選手的「會員專區」會自動顯示禮貌感謝與未入選通知（不佔用額外寄信額度）。',
+    'This area roster is confirmed. Non-advancing contestants automatically see a polite thank-you / not-selected notice in their Singer Portal (no extra email quota used).',
+    'यो क्षेत्रको सूची पुष्टि भइसकेको छ। छनोट नभएका प्रतियोगीको गायक पोर्टलमा स्वतः धन्यवाद / छनोट नभएको सन्देश देखिनेछ।'
+   ),'minor advancement-split-note'));
   }
   if(region.published_at&&Array.isArray(region.unconfirmed_ranked)&&region.unconfirmed_ranked.length){
    card.append(node('p',t('測試模式 · 新評分選手（可直接追加晉級並寄信）','Test mode · Newly scored contestants','परीक्षण मोड · नयाँ मूल्याङ्कन गरिएका सहभागी'),'minor'));
