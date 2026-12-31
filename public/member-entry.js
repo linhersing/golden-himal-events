@@ -212,7 +212,7 @@ function buildReview(){
 }
 // Use the same provider allowlist as the entry field. Never embed arbitrary user URLs.
 async function attachPreview(container,url,work){
- const {videoPreview}=await import('./video-platforms.js');
+ const {videoPreview}=await import('./video-platforms.js?v=20261231c');
  const spec=videoPreview(url);
  if(!spec||!container.isConnected)return;
  const play=make('button', {zh:'播放預覽',en:'Preview video',ne:'भिडियो हेर्नुहोस्'}[workLang()]);
@@ -222,7 +222,7 @@ async function attachPreview(container,url,work){
   frame.className='video-link-frame';
   frame.title=play.textContent+' · Demo '+work.dataset.workPosition;
   frame.dataset.shape=spec.shape;
-  frame.referrerPolicy='origin';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.allow='encrypted-media; fullscreen; picture-in-picture';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   frame.src=spec.src;

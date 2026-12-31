@@ -185,7 +185,7 @@ if(typeof document!=='undefined'){
   input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),status.id].filter(Boolean).join(' '));
   status.setAttribute('role','status');
   open.target='_blank';open.rel='noopener noreferrer';open.referrerPolicy='no-referrer';
-  frame.loading='lazy';frame.referrerPolicy='origin';frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
+  frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   preview.append(title,frame,note);
   box.append(status,preview,open,confirmBox,help,access);original.after(box);

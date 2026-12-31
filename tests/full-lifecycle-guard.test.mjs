@@ -1182,6 +1182,29 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  assert.ok(monBlock.includes('id="monitor-traffic-slot"'),'#monitor-traffic-slot must sit inside #monitor-dashboard');
 });
 
+test('Gate 22: YouTube embed referrer policy prevents Error 153 across backoffice, member, and preview iframes',async()=>{
+ const [backoffice,simpleJs,platformsJs,memberEntryJs]=await Promise.all([
+  readFile('public/backoffice.html','utf8'),
+  readFile('public/simple.js','utf8'),
+  readFile('public/video-platforms.js','utf8'),
+  readFile('public/member-entry.js','utf8')
+ ]);
+ assert.ok(backoffice.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
+ assert.ok(!backoffice.includes('<meta name="referrer" content="no-referrer">'));
+ for(const fn of ['const mountMini=(src,sandbox)=>{','const mountFrame=(src,sandbox)=>{']){
+  const start=simpleJs.indexOf(fn);
+  assert.ok(start>0,`missing ${fn}`);
+  const block=simpleJs.slice(start,start+520);
+  const rpIdx=block.indexOf("frame.referrerPolicy='strict-origin-when-cross-origin'");
+  const srcIdx=block.indexOf('frame.src=src');
+  assert.ok(rpIdx>0,`${fn} must set strict-origin-when-cross-origin`);
+  assert.ok(!block.includes('no-referrer'),`${fn} must not use no-referrer`);
+  assert.ok(srcIdx>rpIdx,`${fn} must set referrerPolicy before frame.src`);
+ }
+ assert.ok(platformsJs.includes("frame.referrerPolicy='strict-origin-when-cross-origin'"));
+ assert.ok(memberEntryJs.includes("frame.referrerPolicy='strict-origin-when-cross-origin'"));
+});
+
 
 
 
