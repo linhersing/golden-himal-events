@@ -5,7 +5,7 @@
 // The "scheduled" mode stops accepting TEST applications; reaching January 1
 // yields "awaiting_launch_approval", never silently turns test data into live.
 // Actual official admissions require a separate audited release.
-export const OFFICIAL_START_UTC=Date.parse('2026-12-31T18:15:00Z');       // 2027-01-01 00:00 Nepal (Audition Opens)
+export const OFFICIAL_START_UTC=Date.parse('2026-12-31T16:00:00Z');       // 2027-01-01 00:00 Taiwan (UTC+08:00) Official Audition Opens
 export const OFFICIAL_END_UTC=Date.parse('2027-01-31T18:15:00Z');         // 2027-02-01 00:00 Nepal (Audition Closes -> Judging)
 export const ROUND1_START_UTC=Date.parse('2027-02-11T18:15:00Z');         // 2027-02-12 00:00 Nepal (Regional Round 1: 100->40)
 export const SEMIFINAL_START_UTC=Date.parse('2027-03-04T18:15:00Z');      // 2027-03-05 00:00 Nepal (Regional Semi-Final: 40->20)
