@@ -333,14 +333,14 @@ function reportEntryField(field,customReason=''){
  for(let node=field.parentElement;node&&node!==panel&&node!==form;node=node.parentElement){
   if(node.tagName==='DETAILS')node.open=true;
  }
- const lang=workLang(),t=validationCopy[lang];
+ const lang=workLang(),t=validationCopy[lang],sep=lang==='zh'?'：':': ';
  const fieldLabel=describeField(field);
  let msg;
  let highlightTarget=field.type==='file'?(field.closest('.stream-member-card')||field):field;
  if(customReason){
-  msg=fieldLabel+'：'+customReason;
+  msg=fieldLabel+sep+customReason;
  }else if(field.validity?.customError&&field.validationMessage){
-  msg=fieldLabel+'：'+field.validationMessage;
+  msg=fieldLabel+sep+field.validationMessage;
   if(field.type==='url'){
    const confirmBtn=field.closest('.demo-work-card')?.querySelector('.video-link-confirm:not(:disabled)');
    if(confirmBtn&&!confirmBtn.closest('[hidden]')){
@@ -353,7 +353,7 @@ function reportEntryField(field,customReason=''){
  }else if(field.validity?.typeMismatch){
   msg=fieldLabel+{zh:'：格式不正確，請檢查是否有空格或拼寫錯誤',en:' — invalid format; please check for spaces or typos',ne:' — ढाँचा मिलेन; कृपया जाँच्नुहोस्'}[lang];
  }else if(field.validity?.rangeOverflow||field.validity?.rangeUnderflow){
-  msg=fieldLabel+'：'+(field.validationMessage||'');
+  msg=fieldLabel+sep+(field.validationMessage||'');
  }else{
   msg=(field.type==='checkbox'?t.check:t.missing)+fieldLabel;
  }
