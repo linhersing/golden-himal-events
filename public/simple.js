@@ -1191,7 +1191,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFiveDemo(v.five_demo_enabled===true);
   streamSupplementEnabled=v.stream_supplement_enabled===true;
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261231a');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261231b');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -1645,7 +1645,7 @@ function drawMemberSupplement(box,a){
  let upload;
  if(streamSupplementEnabled&&a.round_code==='2027-01'){
   save.disabled=true;
-  import('./stream-member-TEST.js?v=20261231a').then(({mountStreamMember})=>{
+  import('./stream-member-TEST.js?v=20261231b').then(({mountStreamMember})=>{
    if(!form.isConnected)return;
    upload=mountStreamMember(form,{supplementId:a.id});
    supplementUploads.add(upload);

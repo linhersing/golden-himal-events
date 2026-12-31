@@ -995,7 +995,7 @@ test('Gate 20: trilingual purity across dictionaries, Stream upload buttons, 48h
  assert.ok(suppMatch,'drawMemberSupplement must exist');
  assert.ok(suppMatch[0].includes("form.dataset.supplementForm='true'"),'drawMemberSupplement must set dataset.supplementForm');
  assert.ok(!suppMatch[0].includes("form.dataset.editing='true'"),'drawMemberSupplement must not unconditionally set dataset.editing=true');
- assert.ok(simpleSrc.includes('./stream-member-TEST.js?v=20261231a')&&!simpleSrc.includes('./stream-member-TEST.js?v=20261228b'),'simple.js must use bumped stream-member-TEST.js?v=20261231a at all import sites');
+ assert.ok(simpleSrc.includes('./stream-member-TEST.js?v=20261231b')&&!simpleSrc.includes('./stream-member-TEST.js?v=20261231a'),'simple.js must use bumped stream-member-TEST.js?v=20261231b at all import sites');
 
  // 4. official-backoffice-decor.js supports en/ne and ghv:languagechange
  const decorSrc=await readFile('public/official-backoffice-decor.js','utf8');
