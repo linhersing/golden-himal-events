@@ -5,12 +5,12 @@ import {registrationWindow,OFFICIAL_START_UTC,OFFICIAL_END_UTC} from '../backend
 import {handleE2E} from '../backend/staging-e2e.js';
 
 const state=(mode,at)=>registrationWindow({GHV_REGISTRATION_WINDOW_MODE:mode},Date.parse(at));
-test('schedule uses Nepal 00:00 at both boundaries, not Taiwan or browser timezone',()=>{
- assert.equal(new Date(OFFICIAL_START_UTC).toISOString(),'2026-12-31T18:15:00.000Z');
+test('schedule opens at Taiwan 2027-01-01 00:00 and closes at Nepal 2027-02-01 00:00',()=>{
+ assert.equal(new Date(OFFICIAL_START_UTC).toISOString(),'2026-12-31T16:00:00.000Z');
  assert.equal(new Date(OFFICIAL_END_UTC).toISOString(),'2027-01-31T18:15:00.000Z');
- assert.equal(OFFICIAL_END_UTC-OFFICIAL_START_UTC,31*86400000);
- assert.equal(state('scheduled','2026-12-31T18:14:59.999Z').phase,'countdown');
- assert.equal(state('scheduled','2026-12-31T18:15:00Z').phase,'awaiting_launch_approval');
+ assert.equal(OFFICIAL_END_UTC-OFFICIAL_START_UTC,31*86400000+2.25*3600000);
+ assert.equal(state('scheduled','2026-12-31T15:59:59.999Z').phase,'countdown');
+ assert.equal(state('scheduled','2026-12-31T16:00:00Z').phase,'awaiting_launch_approval');
  assert.equal(state('scheduled','2027-01-31T18:14:59.999Z').phase,'awaiting_launch_approval');
  assert.equal(state('scheduled','2027-01-31T18:15:00Z').phase,'closed');
 });
@@ -45,7 +45,7 @@ test('public endpoint accurately exposes safe countdown without database reads o
  assert.equal(data.timeZone,'Asia/Kathmandu');
  assert.equal(data.officialSubmissionsAllowed,false);
  assert.equal(data.testSubmissionsAllowed,false);
- assert.equal(data.opensAt,'2026-12-31T18:15:00.000Z');
+ assert.equal(data.opensAt,'2026-12-31T16:00:00.000Z');
  assert.doesNotMatch(JSON.stringify(data),/account_id|email|phone|token|password/i);
 });
 test('TEST submit, signup and state API have server-side gate (not merely a disabled button)',()=>{
@@ -67,15 +67,15 @@ test('all public entry countdown text has 3 locales and guard against interpreti
  assert.match(html,/registration-window-ui\.js/);
 });
 
-test('official mode counts down before Jan 1 NPT, opens automatically Jan 1–31 NPT, and closes Feb 1 NPT',()=>{
- const pre=state('official','2026-12-31T18:14:59.999Z');
+test('official mode counts down before Jan 1 Taiwan 00:00, opens automatically until Jan 31 NPT, and closes Feb 1 NPT',()=>{
+ const pre=state('official','2026-12-31T15:59:59.999Z');
  assert.equal(pre.phase,'official_countdown');
  assert.equal(pre.officialMode,true);
  assert.equal(pre.testSubmissionsAllowed,false);
  assert.equal(pre.officialSubmissionsAllowed,false);
  assert.equal(pre.publicCountdownVisible,true);
 
- const openStart=state('official','2026-12-31T18:15:00.000Z');
+ const openStart=state('official','2026-12-31T16:00:00.000Z');
  assert.equal(openStart.phase,'official_open');
  assert.equal(openStart.officialMode,true);
  assert.equal(openStart.testSubmissionsAllowed,true);
@@ -94,10 +94,10 @@ test('official mode counts down before Jan 1 NPT, opens automatically Jan 1–31
  assert.equal(closed.officialSubmissionsAllowed,false);
 });
 
-test('official mode automatically tracks all 2027 V21 competition milestones in Nepal time',()=>{
+test('official mode automatically tracks all 2027 V21 competition milestones',()=>{
  const cases=[
-  ['2026-12-31T18:14:59.999Z','pre_launch','2026-12-31T18:15:00.000Z'],
-  ['2026-12-31T18:15:00.000Z','audition_open','2027-01-31T18:15:00.000Z'],
+  ['2026-12-31T15:59:59.999Z','pre_launch','2026-12-31T16:00:00.000Z'],
+  ['2026-12-31T16:00:00.000Z','audition_open','2027-01-31T18:15:00.000Z'],
   ['2027-01-31T18:15:00.000Z','audition_judging','2027-02-11T18:15:00.000Z'],
   ['2027-02-11T18:15:00.000Z','round1_live','2027-03-04T18:15:00.000Z'],
   ['2027-03-04T18:15:00.000Z','semifinal_live','2027-03-11T18:15:00.000Z'],

@@ -625,10 +625,10 @@ test('Gate 16: Instant approval/supplement emails (normal + post-48h-supplement)
  assert.ok(sentEmails.some(m=>m.to==='singer_en@example.invalid'&&m.subject.includes('Application approved')),'Normal approval email must send immediately via waitUntil');
 });
 
-test('Gate 17: Jan 1 official-mode prep stays in testing mode now, enables single-DB opt-in, wires backoffice, and has zero TEST copy in official overrides',async()=>{
+test('Gate 17: Jan 1 official mode is active with single-DB opt-in, wired backoffice, and zero TEST copy in official overrides',async()=>{
  const vm=await import('node:vm');
  const cfg=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
- assert.equal(cfg.vars.GHV_REGISTRATION_WINDOW_MODE,'testing','Must stay in testing mode until user clears test entries');
+ assert.equal(cfg.vars.GHV_REGISTRATION_WINDOW_MODE,'official','Official mode must be active for Jan 1, 2027 launch');
  assert.equal(cfg.vars.GHV_OFFICIAL_SINGLE_DB,'true','GHV_OFFICIAL_SINGLE_DB must be enabled for clean Jan 1 switch');
 
  const backHtml=await readFile(new URL('../public/backoffice.html',import.meta.url),'utf8');
@@ -838,8 +838,8 @@ test('Gate 19: Pre-launch Jan 1 hardening — brand isolation, FAQ wording, clos
  const origNow=Date.now;
  t.after(()=>{Date.now=origNow;});
 
- // 3a. During official_countdown (2026-12-31 17:15 UTC = 23:00 NPT), signup-config must stay 'invited'
- Date.now=()=>Date.parse('2026-12-31T17:15:00Z');
+ // 3a. During official_countdown (2026-12-31 15:00 UTC = 23:00 Taiwan), signup-config must stay 'invited'
+ Date.now=()=>Date.parse('2026-12-31T15:00:00Z');
  const scPre=await (await handleE2E(new Request(HOST+'/api/e2e/signup-config'),closedEnv)).json();
  assert.equal(scPre.mode,'invited','signup-config must stay invited during official_countdown');
 
