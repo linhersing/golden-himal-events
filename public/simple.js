@@ -1808,13 +1808,13 @@ function renderSubmittedDetails(a){
    const mountMini=(src,sandbox)=>{
     const frame=document.createElement('iframe');
     frame.className='member-mini-frame';
-    frame.src=src;
     frame.loading='lazy';
     frame.allow='encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen=true;
-    frame.referrerPolicy=sandbox?'no-referrer':'origin';
+    frame.referrerPolicy='strict-origin-when-cross-origin';
     if(sandbox)frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
     frame.title='Demo '+(idx+1)+' · '+(v.song_title||'');
+    frame.src=src;
     frameWrap.replaceChildren(frame);
     playerWrap.append(frameWrap,fsBtn);
    };
@@ -1823,7 +1823,7 @@ function renderSubmittedDetails(a){
     parsed.searchParams.set('embed','1');
     mountMini(parsed.pathname+parsed.search,false);
    }else{
-    import('./video-platforms.js?v=20261225a').then(({videoPreview})=>{
+    import('./video-platforms.js?v=20261231c').then(({videoPreview})=>{
      const spec=videoPreview(link);
      if(spec?.src){mountMini(spec.src,true);}
      else{
@@ -2285,13 +2285,13 @@ function staffSong(container,work,index,length){
   const mountFrame=(src,sandbox)=>{
    const frame=document.createElement('iframe');
    frame.className='staff-video-frame';
-   frame.src=src;
    frame.loading='lazy';
    frame.allow='encrypted-media; picture-in-picture; fullscreen';
    frame.allowFullscreen=true;
-   frame.referrerPolicy=sandbox?'no-referrer':'origin';
+   frame.referrerPolicy='strict-origin-when-cross-origin';
    if(sandbox)frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
    frame.title=(work.song_title||'Demo '+index)+' video';
+   frame.src=src;
    frameWrap.replaceChildren(frame);
    stage.hidden=false;
   };
@@ -2314,7 +2314,7 @@ function staffSong(container,work,index,length){
    parsed.searchParams.set('embed','1');
    mountFrame(parsed.pathname+parsed.search,false);
   }else{
-   import('./video-platforms.js?v=20261225a').then(({videoPreview})=>{
+   import('./video-platforms.js?v=20261231c').then(({videoPreview})=>{
     const spec=videoPreview(link.href);
     if(spec?.src){mountFrame(spec.src,true);}
     else{stage.hidden=false;frameWrap.hidden=true;fsBtn.hidden=true;}

@@ -74,3 +74,27 @@ test('videoPreview supports Instagram /reels/ plural and Google Drive file previ
  assert.equal(module.videoPreview('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz'),null);
 });
 
+test('video embed iframes and backoffice meta referrer send strict-origin-when-cross-origin to prevent YouTube Error 153',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const [backoffice,simpleJs,platformsJs,memberEntryJs]=await Promise.all([
+  readFile(new URL('../public/backoffice.html',import.meta.url),'utf8'),
+  readFile(new URL('../public/simple.js',import.meta.url),'utf8'),
+  readFile(new URL('../public/video-platforms.js',import.meta.url),'utf8'),
+  readFile(new URL('../public/member-entry.js',import.meta.url),'utf8')
+ ]);
+ assert.ok(backoffice.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'),'backoffice.html must send origin referrer policy for YouTube embeds');
+ assert.ok(!backoffice.includes('<meta name="referrer" content="no-referrer">'),'backoffice.html must not suppress referrer with no-referrer');
+ for(const fn of ['const mountMini=(src,sandbox)=>{','const mountFrame=(src,sandbox)=>{']){
+  const start=simpleJs.indexOf(fn);
+  assert.ok(start>0,`missing ${fn} in simple.js`);
+  const block=simpleJs.slice(start,start+520);
+  const rpIdx=block.indexOf("frame.referrerPolicy='strict-origin-when-cross-origin'");
+  const srcIdx=block.indexOf('frame.src=src');
+  assert.ok(rpIdx>0,`${fn} must set referrerPolicy='strict-origin-when-cross-origin'`);
+  assert.ok(!block.includes('no-referrer'),`${fn} must never set no-referrer on video iframes`);
+  assert.ok(srcIdx>rpIdx,`${fn} must set frame.src AFTER frame.referrerPolicy`);
+ }
+ assert.ok(platformsJs.includes("frame.referrerPolicy='strict-origin-when-cross-origin'"));
+ assert.ok(memberEntryJs.includes("frame.referrerPolicy='strict-origin-when-cross-origin'"));
+});
+
