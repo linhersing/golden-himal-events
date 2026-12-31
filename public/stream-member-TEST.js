@@ -171,6 +171,7 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
    if(showDuration){const sec=Math.round(c.duration);const base={zh:`已確認影片長度：${sec} 秒（${formatClock(sec)}）`,en:`Verified length: ${sec}s (${formatClock(sec)})`,ne:`प्रमाणित अवधि: ${sec} सेकेन्ड (${formatClock(sec)})`}[fileLang];durationMeta.textContent=base}
    const helpLang=locale()==='ne'?'ne':String(locale()).startsWith('zh')?'zh':'en';
    supportText.textContent={zh:'需要協助？',en:'Need help?',ne:'सहयोग चाहिन्छ?'}[helpLang];
+   supportWa.textContent={zh:'WhatsApp 專人協助 (+977 9802888858)',en:'WhatsApp Support (+977 9802888858)',ne:'WhatsApp सहयोग (+977 9802888858)'}[helpLang];
    support.hidden=!(recoverFailed||c.state==='unknownStart'||c.failure==='delete_reconciliation_required'||c.failure==='provider_reconciliation_required');
    seniorSteps.hidden=true;
    const limitCopy={
@@ -392,30 +393,30 @@ export function mountStreamMember(form,{api=request,transfer=transferStreamFile,
   const songPanel=cards[0]?.box?.closest('[data-entry-stage]');
   const nextBtn=songPanel?.querySelector('[data-entry-next]');
   if(nextBtn){
-   if(!nextBtn.dataset.origLabel)nextBtn.dataset.origLabel=nextBtn.textContent;
+   const idleNext=window.GHVLocale?.t?.(nextBtn.dataset.l||'entryNext')||{zh:'下一步',en:'Next',ne:'अर्को चरण'}[l];
    if(busy){
     nextBtn.disabled=true;
     nextBtn.textContent={zh:'⏳ 影片處理中，完成後即可下一步…',en:'⏳ Processing video, please wait…',ne:'⏳ भिडियो प्रक्रिया हुँदैछ, कृपया पर्खनुहोस्…'}[l];
    }else{
     nextBtn.disabled=false;
-    if(nextBtn.dataset.origLabel)nextBtn.textContent=nextBtn.dataset.origLabel;
+    nextBtn.textContent=idleNext;
    }
   }
   const reviewTab=form.querySelector('.entry-steps button[data-entry-go="2"]');
   if(reviewTab)reviewTab.disabled=busy;
   const demoAdd=form.querySelector('#demo-add');
   if(demoAdd){
-   if(!demoAdd.dataset.origLabel)demoAdd.dataset.origLabel=demoAdd.textContent;
+   const idleAdd=window.GHVLocale?.t?.(demoAdd.dataset.l||'demoAdd')||{zh:'＋ 增加一支 Demo（最多5支）',en:'+ Add another demo (maximum five)',ne:'+ अर्को डेमो थप्नुहोस् (बढीमा पाँच)'}[l];
    const atMax=form.querySelectorAll('#demo-extra-list [data-demo-slot]:not([hidden])').length>=4;
    demoAdd.hidden=atMax;
    if(atMax){
     demoAdd.disabled=true;
    }else if(busy){
     demoAdd.disabled=true;
-    demoAdd.textContent={zh:'⏳ 目前影片處理中，完成後可新增下一支 Demo',en:'⏳ Wait for current video before adding another Demo',ne:'⏳ हालको भिडियो पूरा भएपछि अर्को Demo थप्नुहोस्'}[l];
+    demoAdd.textContent={zh:'⏳ 目前影片處理中，完成後可新增下一支 Demo',en:'⏳ Wait for current video before adding another Demo',ne:'⏳ हालको भिडियो पूरा भएपछि अर्को डेमो थप्नुहोस्'}[l];
    }else{
     demoAdd.disabled=false;
-    if(demoAdd.dataset.origLabel)demoAdd.textContent=demoAdd.dataset.origLabel;
+    demoAdd.textContent=idleAdd;
    }
   }
  }

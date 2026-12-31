@@ -1173,7 +1173,7 @@ async function loadSession(followingOtp=false){let authenticatedMember=false;try
   setupFiveDemo(v.five_demo_enabled===true);
   streamSupplementEnabled=v.stream_supplement_enabled===true;
   if(v.stream_video_enabled===true){
-   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261228b');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
+   if(!streamMemberUI){const {mountStreamMember}=await import('./stream-member-TEST.js?v=20261231a');streamMemberUI=mountStreamMember($('application-form'),{revealThrough:revealRecoveredVideoSlots});}
    streamMemberUI.configure(true,account.id,v.stream_video_version===2?2:1);setStreamGuide(true);
   }else{streamMemberUI?.clear();setStreamGuide(false);}
   fiveDemoJanuaryOnly=v.five_demo_january_only===true;
@@ -1569,7 +1569,7 @@ function drawMemberSupplement(box,a){
  const deadline=node('p',supplementDeadline(a),'minor');
  box.append(deadline,localized('p','supplementEditScope','minor'),localized('p','supplementReplaceHelp','minor'),localized('p','supplementShortLinkHint','minor'));
  const form=node('form',undefined,'form-grid');
- form.dataset.editing='true';
+ form.dataset.supplementForm='true';
  deadline.dataset.supplementDeadline=a.video_supplement_deadline;
  const round=node('input');round.type='hidden';round.name='round_code';round.value=a.round_code;form.append(round);
  const videoInputs=new Map();
@@ -1601,7 +1601,7 @@ function drawMemberSupplement(box,a){
  let upload;
  if(streamSupplementEnabled&&a.round_code==='2027-01'){
   save.disabled=true;
-  import('./stream-member-TEST.js?v=20261228b').then(({mountStreamMember})=>{
+  import('./stream-member-TEST.js?v=20261231a').then(({mountStreamMember})=>{
    if(!form.isConnected)return;
    upload=mountStreamMember(form,{supplementId:a.id});
    supplementUploads.add(upload);
@@ -1613,12 +1613,20 @@ function drawMemberSupplement(box,a){
  }else if(a.round_code==='2027-01'){
   form.prepend(localized('p','supplementUploadUnavailable','helper-banner'));
  }
+ const markSupplementDirty=event=>{
+  const target=event.target;
+  if(!target)return;
+  if(target.type==='file'?target.files?.length:(target===keySelect?target.value!==(a.song_key||''):String(target.value||'').trim()))form.dataset.supplementDirty='true';
+ };
  form.oninput=event=>{
   const input=event.target;
-  if(input.type!=='url'||!input.value)return;
+  if(input.type==='url'&&input.value){
    const matches=input.value.match(new RegExp('https:'+'//[^\\s<>"\'()]+','gi'))||[];
-  if(matches.length===1&&input.value.trim()!==matches[0])input.value=matches[0].replace(/[.,!?;:)\]}，。！？、；：】》]+$/,'');
+   if(matches.length===1&&input.value.trim()!==matches[0])input.value=matches[0].replace(/[.,!?;:)\]}，。！？、；：】》]+$/,'');
+  }
+  markSupplementDirty(event);
  };
+ form.onchange=markSupplementDirty;
  form.onsubmit=e=>{e.preventDefault();if(save.disabled)return;run(async()=>{
   const changes={};
   for(const [name] of textFields){const value=form.elements[name].value.trim();if(value)changes[name]=value;}
@@ -1694,7 +1702,7 @@ function memberDetailCopy(){
   songTitle:'गीतको नाम',artist:'मूल गायक',lang:'भाषा',key:'सुर (Key)',watch:'भिडियो खोल्नुहोस् ↗',fullscreen:'⛶ पूर्ण स्क्रिन',
   stage_name:'प्रस्तुति नाम',id:'आवेदन नम्बर',round_code:'चरण',competition_region:'प्रतियोगिता क्षेत्र',
   regionA:'क्षेत्र A · बुटवल (Butwal)',regionB:'क्षेत्र B · भरतपुर (Bharatpur)',
-  full_name:'पूरा नाम (परिचयपत्रअनुसार)',contact_phone:'फोन नम्बर',contact_email:'इमेल',contact_handle:'सम्पर्क खाता (WhatsApp/Viber)',
+  full_name:'पूरा नाम (परिचयपत्रअनुसार)',contact_phone:'फोन नम्बर',contact_email:'इमेल',contact_handle:'सम्पर्क खाता (WhatsApp / Viber / LINE)',
   province:'प्रदेश',location_detail:'जिल्ला र स्थानीय तह',location_basis:'योग्यता आधार',
   city:'सहर',street_address:'ठेगाना',educational_background:'शैक्षिक पृष्ठभूमि',affiliation:'विद्यालय / पेशा',
   short_description:'संक्षिप्त परिचय',musical_training:'संगीत शिक्षा / अनुभव',gender:'लिङ्ग',
@@ -1708,7 +1716,7 @@ function memberDetailCopy(){
   songTitle:'Song title',artist:'Original artist',lang:'Language',key:'Key',watch:'Open video ↗',fullscreen:'⛶ Fullscreen',
   stage_name:'Performance name',id:'Application ID',round_code:'Audition window',competition_region:'Competition area',
   regionA:'Area A · Butwal',regionB:'Area B · Bharatpur',
-  full_name:'Legal full name',contact_phone:'Phone number',contact_email:'Email',contact_handle:'Messaging handle (WhatsApp/Viber)',
+  full_name:'Legal full name',contact_phone:'Phone number',contact_email:'Email',contact_handle:'Messaging handle (WhatsApp / Viber / LINE)',
   province:'Province',location_detail:'District & municipality',location_basis:'Eligibility basis',
   city:'City',street_address:'Street address',educational_background:'Educational background',affiliation:'School / occupation',
   short_description:'Short description',musical_training:'Musical training',gender:'Gender',
@@ -1733,6 +1741,7 @@ function memberDetailCopy(){
 }
 function renderSubmittedDetails(a){
  const c=memberDetailCopy();
+ const colon=(window.GHVLocale?.lang||'zh').startsWith('zh')?'：':': ';
  const details=node('details',undefined,'member-submitted-details');
  details.open=true;
  details.append(node('summary',c.summary));
@@ -1744,7 +1753,7 @@ function renderSubmittedDetails(a){
   const card=node('div',undefined,'member-submitted-song');
   const head=node('div',undefined,'member-submitted-song-head');
   const title=node('strong','Demo '+(idx+1)+' · '+(v.song_title||''));
-  const parts=[v.original_artist?c.artist+'：'+v.original_artist:'',v.song_language?c.lang+'：'+v.song_language:'',idx===0&&a.song_key?c.key+'：'+a.song_key:''].filter(Boolean).join(' · ');
+  const parts=[v.original_artist?c.artist+colon+v.original_artist:'',v.song_language?c.lang+colon+v.song_language:'',idx===0&&a.song_key?c.key+colon+a.song_key:''].filter(Boolean).join(' · ');
   head.append(title);
   if(parts)head.append(node('span',parts,'minor'));
   card.append(head);
@@ -3260,7 +3269,8 @@ async function renderOrganizer(){
    if(step==='overview'){
     const full=node('div',undefined,'organizer-full-view');
     const secSongs=node('section',undefined,'organizer-full-section');
-    secSongs.append(node('h4',sw('歌曲與影片')+'（'+works.length+' '+sw('首作品')+'）','organizer-full-heading'));
+    const isZh=(window.GHVLocale?.lang||'zh').startsWith('zh');
+    secSongs.append(node('h4',sw('歌曲與影片')+(isZh?'（':' (')+works.length+' '+sw('首作品')+(isZh?'）':')'),'organizer-full-heading'));
     works.forEach((work,index)=>{
      const item=node('div',undefined,'organizer-full-song-item');
      staffSong(item,work,index+1,works.length);
@@ -3579,12 +3589,13 @@ async function renderOrganizer(){
   count.textContent=correctionState==='ready'?sw('待處理修改申請')+' '+correctionRows.length+' '+sw('筆'):sw(correctionState==='loading'?'正在讀取…':'無法讀取修改申請，請重新整理。');
   if(correctionState!=='ready')return;
   if(!correctionRows.length)correctionList.append(node('p',sw('目前沒有待處理的基本資料修改申請。'),'minor'));
+  const colon=(window.GHVLocale?.lang||'zh').startsWith('zh')?'：':': ';
   for(const c of correctionRows){
    const card=node('article',undefined,'roster-entry');
-   card.append(node('strong',sw('報名編號')+'：'+c.application_id));
-   card.append(node('p',sw('姓名')+'：'+c.previous_stage_name+' → '+c.proposed_stage_name,'minor'));
-   if(c.previous_affiliation||c.proposed_affiliation)card.append(node('p',sw('學校／職業')+'：'+c.previous_affiliation+' → '+c.proposed_affiliation,'minor'));
-   card.append(node('p',sw('更正原因')+'：'+c.reason,'minor'));
+   card.append(node('strong',sw('報名編號')+colon+c.application_id));
+   card.append(node('p',sw('姓名')+colon+c.previous_stage_name+' → '+c.proposed_stage_name,'minor'));
+   if(c.previous_affiliation||c.proposed_affiliation)card.append(node('p',sw('學校／職業')+colon+c.previous_affiliation+' → '+c.proposed_affiliation,'minor'));
+   card.append(node('p',sw('更正原因')+colon+c.reason,'minor'));
    card.append(node('p',sw('已評分作品、影片與分數不受此更正影響。'),'minor'));
    for(const [decision,label] of [['accepted','同意更正基本資料'],['declined','不接受更正']]){
     const btn=node('button',sw(label),'btn btn-soft');btn.type='button';
@@ -3592,7 +3603,7 @@ async function renderOrganizer(){
      run(async()=>{
       const result=await api('decide-member-correction',{request_id:c.id,decision});
       if(result.decision!==decision)throw Error('readback_mismatch');
-      await renderOrganizer();status(sw('更正申請已處理')+'：'+sw(label));
+      await renderOrganizer();status(sw('更正申請已處理')+colon+sw(label));
      });
     };
     card.append(btn);
@@ -3722,8 +3733,8 @@ async function renderJudge(){
    const id=node('span',shownId,'roster-mini staff-entry-id');id.title=entry.id;
    body.append(id,node('span',[entry.round_code,staffGroup(entry)].filter(Boolean).join(' · '),'roster-mini'));
    if(Array.isArray(entry.scored_by)&&entry.scored_by.length){
-    const names=entry.scored_by.map(j=>j.is_me?(lang==='ne'?`${j.label} (म)`:lang.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join('、');
-    const byText=lang==='ne'?`निर्णायक：${names}`:lang.startsWith('en')?`Judged by: ${names}`:`評審：${names}`;
+    const names=entry.scored_by.map(j=>j.is_me?(lang==='ne'?`${j.label} (म)`:lang.startsWith('en')?`${j.label} (Me)`:`${j.label}（我）`):j.label).join(lang.startsWith('zh')?'、':', ');
+    const byText=lang==='ne'?`निर्णायक: ${names}`:lang.startsWith('en')?`Judged by: ${names}`:`評審：${names}`;
     body.append(node('span',byText,'judge-scored-by'));
    }
    if(items.some(work=>drafts.has(keyOf(entry,work.position))))body.append(node('span',sw('有尚未儲存的分數'),'minor'));
@@ -3744,9 +3755,9 @@ async function renderJudge(){
      itemRow.append(title);
      if(w.my_score){
       const tot=Number(w.my_score.technique||0)+Number(w.my_score.interpretation||0);
-      const scText=lang==='ne'?`${tot} अंक`:lang.startsWith('en')?`${tot} pts`:`${tot} 分`;
+      const scText=lang==='ne'?`${tot} अङ्क`:lang.startsWith('en')?`${tot} pts`:`${tot} 分`;
       const sc=node('span',scText,'judge-roster-work-score is-scored');
-      sc.title=lang==='ne'?`तकनीक ${w.my_score.technique} / भाव ${w.my_score.interpretation}`:lang.startsWith('en')?`Technique ${w.my_score.technique} / Expression ${w.my_score.interpretation}`:`技巧 ${w.my_score.technique} / 情感 ${w.my_score.interpretation}`;
+      sc.title=lang==='ne'?`गायन सीप ${w.my_score.technique} / अभिव्यक्ति ${w.my_score.interpretation}`:lang.startsWith('en')?`Technique ${w.my_score.technique} / Expression ${w.my_score.interpretation}`:`技巧 ${w.my_score.technique} / 情感 ${w.my_score.interpretation}`;
       itemRow.append(sc);
      }else{
       itemRow.append(node('span',sw('待評分'),'judge-roster-work-score'));
@@ -3838,8 +3849,9 @@ async function renderJudge(){
    }
    if(prior){
     const sum=criteria.reduce((total,[name])=>total+Number(prior[name]||0),0);
-    const detail=criteria.map(([name,label])=>`${sw(label)} ${prior[name]}`).join(' ＋ ');
-    const saved=node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}（${detail}）`,'judge-saved-confirmation');
+    const isZhScore=(window.GHVLocale?.lang||'zh').startsWith('zh');
+    const detail=criteria.map(([name,label])=>`${sw(label)} ${prior[name]}`).join(isZhScore?' ＋ ':' + ');
+    const saved=node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}${isZhScore?'（':' ('}${detail}${isZhScore?'）':')'}`,'judge-saved-confirmation');
     saved.setAttribute('role','status');card.append(saved);
     target.append(card);return;
    }
@@ -3847,6 +3859,7 @@ async function renderJudge(){
    const form=node(useBatchSubmit?'div':'form',undefined,'form-grid judge-score-form');
    if(single)form.dataset.demoPosition=String(position);
    form.setAttribute('aria-label',sw('評分')+' '+position);
+   const isZhScore=(window.GHVLocale?.lang||'zh').startsWith('zh');
    const inputs=[];
    for(const [name,label,max] of criteria){
     const field=node('label',undefined,'field'),input=node('input');
@@ -3854,7 +3867,7 @@ async function renderJudge(){
     input.placeholder='0–'+max;
     input.value=draft?.values[name]??'';
     inputs.push(input);
-    field.append(node('span',sw(label)+'（0–'+max+'）'),input);form.append(field);
+    field.append(node('span',sw(label)+(isZhScore?'（':' (')+'0–'+max+(isZhScore?'）':')')),input);form.append(field);
    }
    const liveTotal=node('p',undefined,'judge-live-total');
    const updateLiveTotal=()=>{
@@ -4103,8 +4116,9 @@ async function renderJudge(){
    staffSong(wCard,work,index+1,works.length);
    if(prior){
     const sum=criteria.reduce((t,[n])=>t+Number(prior[n]||0),0);
-    const detail=criteria.map(([n,lbl])=>`${sw(lbl)} ${prior[n]}`).join(' ＋ ');
-    wCard.append(node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}（${detail}）`,'judge-saved-confirmation'));
+    const isZhScore=(window.GHVLocale?.lang||'zh').startsWith('zh');
+    const detail=criteria.map(([n,lbl])=>`${sw(lbl)} ${prior[n]}`).join(isZhScore?' ＋ ':' + ');
+    wCard.append(node('p',`✅ ${sw('已儲存')} · ${sum} / 100 ${sw('分')}${isZhScore?'（':' ('}${detail}${isZhScore?'）':')'}`,'judge-saved-confirmation'));
     grid.append(wCard);return;
    }
    const draft=drafts.get(key);
@@ -4115,7 +4129,8 @@ async function renderJudge(){
     inp.name=name;inp.type='number';inp.inputMode='numeric';inp.min='0';inp.max=String(max);inp.step='1';inp.required=true;
     inp.placeholder='0–'+max;inp.value=draft?.values?.[name]??'';
     inputs.push(inp);
-    field.append(node('span',sw(label)+'（0–'+max+'）'),inp);
+    const isZhScore=(window.GHVLocale?.lang||'zh').startsWith('zh');
+    field.append(node('span',sw(label)+(isZhScore?'（':' (')+'0–'+max+(isZhScore?'）':')')),inp);
     inputsWrap.append(field);
    }
    const live=node('p',undefined,'sheet-drawer-work-total');
@@ -4276,11 +4291,16 @@ if(page==='member'){
   });
  });
  window.addEventListener('ghv:languagechange',()=>{
+  if(statusBox&&!statusBox.dataset.l)statusBox.hidden=true;
   document.querySelectorAll('.song-language-other').forEach(input=>{
    input.setAttribute('aria-label',mt('songLangOtherLabel'));
   });
   for(const el of document.querySelectorAll('[data-supplement-deadline]'))el.textContent=supplementDeadline({video_supplement_deadline:Number(el.dataset.supplementDeadline)});
-  if(account&&account.role==='member'){if(document.querySelector('[data-editing]'))return;renderMember().catch(e=>status(friendlyError(e),true))}
+  if(account&&account.role==='member'){
+   const activeSupplement=[...document.querySelectorAll('form[data-supplement-form]')].some(f=>f.dataset.supplementDirty==='true'||f.dataset.streamUploading==='true'||f.dataset.streamPending==='true');
+   if(document.querySelector('[data-editing]')||activeSupplement)return;
+   renderMember().catch(e=>status(friendlyError(e),true));
+  }
  });
  $('member-manage-close')?.addEventListener('click',()=>{
   if(!account||account.role!=='member'){status(mt('errLogin'),true);return;}
@@ -4407,7 +4427,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  // The #register deep link is handled by the same always-visible registration section.
  loadSession();
 }else if(page==='back'){
- window.addEventListener('ghv:languagechange',()=>{applyStaffJudgingPolicy();staffTabs();if(account){if(staffView==='advancement')run(renderAdvancementView);else{window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}}});
+ window.addEventListener('ghv:languagechange',()=>{if(statusBox&&!statusBox.dataset.l)statusBox.hidden=true;applyStaffJudgingPolicy();staffTabs();if(account){if(staffView==='advancement')run(renderAdvancementView);else{window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}}});
  setupAuth();staffTabs();
  document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{
   const next=button.dataset.roleTab;

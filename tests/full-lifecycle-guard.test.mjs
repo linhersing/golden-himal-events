@@ -877,6 +877,132 @@ test('Gate 19: Pre-launch Jan 1 hardening — brand isolation, FAQ wording, clos
  assert.equal(leftRosters.results.length,0,'purge must remove both targeted and orphaned roster entries so official mode stays clean');
 });
 
+test('Gate 20: trilingual purity across dictionaries, Stream upload buttons, 48h supplement, and backoffice',async()=>{
+ const vm=await import('node:vm');
+ const CJK=/[\u4E00-\u9FFF]/;
+ const CJK_PUNCT=/[：，。（）！？；「」『』、]/;
+ const DEV=/[\u0900-\u097F]/;
+
+ const checkValue=(ctx,lang,val)=>{
+  if(typeof val==='string'){
+   if(lang==='en'||lang==='ne'){
+    assert.ok(!CJK.test(val),`${ctx} [${lang}] contains CJK: ${val}`);
+    assert.ok(!CJK_PUNCT.test(val),`${ctx} [${lang}] contains CJK punctuation: ${val}`);
+   }
+   if(lang==='zh'||lang==='en'){
+    assert.ok(!DEV.test(val),`${ctx} [${lang}] contains Devanagari: ${val}`);
+   }
+  }else if(val&&typeof val==='object'&&!Array.isArray(val)){
+   for(const [k,v] of Object.entries(val))checkValue(`${ctx}.${k}`,lang,v);
+  }
+ };
+
+ // 1a. page-locale.js dictionary purity
+ const plSrc=await readFile('public/page-locale.js','utf8');
+ const plSb={
+  window:{location:{search:'',href:'https://goldenhimalpalace.com/',pathname:'/'},addEventListener(){},dispatchEvent(){}},
+  document:{documentElement:{lang:'zh-Hant'},body:{dataset:{page:'home'}},querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){}},
+  localStorage:{getItem:()=>null,setItem(){}},
+  navigator:{language:'zh-TW'},
+  URLSearchParams,URL,CustomEvent:function(){},
+  fetch:()=>Promise.resolve({ok:false}),
+  setTimeout,clearTimeout,console
+ };
+ vm.runInNewContext(plSrc.replace(/window\.GHVLocale\s*=\s*\{/,'window.__PL_TEXTS=texts;window.GHVLocale={'),plSb);
+ for(const lang of ['zh','en','ne']){
+  assert.ok(plSb.window.__PL_TEXTS?.[lang],`page-locale missing ${lang}`);
+  checkValue('page-locale',lang,plSb.window.__PL_TEXTS[lang]);
+ }
+
+ // 1b. staff-locale.js dictionary purity + completeness against simple.js, bulk JS, and backoffice.html
+ const slSrc=await readFile('public/staff-locale.js','utf8');
+ const slSb={window:{GHVLocale:{lang:'en'},addEventListener(){}},document:{querySelectorAll:()=>[]}};
+ vm.runInNewContext(slSrc.replace('window.GHVStaffLocale=t;','window.__SL_WORDS=words;window.GHVStaffLocale=t;'),slSb);
+ const words=slSb.window.__SL_WORDS;
+ assert.ok(words&&Object.keys(words).length>200,'staff-locale words should load');
+ for(const [zh,pair] of Object.entries(words)){
+  assert.ok(Array.isArray(pair)&&pair[0]&&pair[1],`staff-locale incomplete pair for ${zh}`);
+  checkValue(`staff-locale[${zh}]`,'en',pair[0]);
+  checkValue(`staff-locale[${zh}]`,'ne',pair[1]);
+ }
+
+ const simpleSrc=await readFile('public/simple.js','utf8');
+ const bulkSrc=await readFile('public/staff-registration-bulk.js','utf8');
+ const boHtml=await readFile('public/backoffice.html','utf8');
+ const memberHtml=await readFile('public/member.html','utf8');
+
+ const checkStaffKeys=(src,fnName,label)=>{
+  const re=new RegExp(`\\b${fnName}\\s*\\(([^\\n;]{1,300})\\)`,'g');
+  let m;
+  while((m=re.exec(src))){
+   const inner=m[1];
+   const strRe=/(['"])((?:\\.|(?!\1).)+)\1/g;
+   let sm;
+   while((sm=strRe.exec(inner))){
+    const s=sm[2];
+    if(CJK.test(s)){
+     assert.ok(Object.hasOwn(words,s),`missing staff-locale key from ${label}: ${JSON.stringify(s)}`);
+    }
+   }
+  }
+ };
+ checkStaffKeys(simpleSrc,'sw','simple.js');
+ checkStaffKeys(bulkSrc,'t','staff-registration-bulk.js');
+ for(const m of boHtml.matchAll(/data-staff-(?:text|placeholder|aria)="([^"]+)"/g)){
+  if(CJK.test(m[1]))assert.ok(Object.hasOwn(words,m[1]),`missing staff-locale key from backoffice.html: ${JSON.stringify(m[1])}`);
+ }
+
+ // 1c. stream-member-TEST.js dictionary purity + no origLabel caching + localized supportWa
+ const smSrc=await readFile('public/stream-member-TEST.js','utf8');
+ const smSb={};
+ const smDicts=['COPY','V2_COPY','FAIL','MODES','REVIEW','MANAGE','FILE_HELP'];
+ const smPrefix=smSrc.slice(smSrc.indexOf('const COPY='),smSrc.indexOf('const terminalChecks='));
+ vm.runInNewContext(smPrefix+'\nthis.__DICTS={COPY,V2_COPY,FAIL,MODES,REVIEW,MANAGE,FILE_HELP};',smSb);
+ for(const name of smDicts){
+  const d=smSb.__DICTS[name];
+  assert.ok(d,`stream-member-TEST missing ${name}`);
+  for(const lang of ['zh','en','ne'])checkValue(`stream-member-TEST.${name}`,lang,d[lang]);
+ }
+ assert.ok(!smSrc.includes('dataset.origLabel'),'stream-member-TEST.js must never cache dataset.origLabel');
+ assert.ok(smSrc.includes('supportWa.textContent='),'stream-member-TEST.js must dynamically localize supportWa.textContent');
+ assert.ok(smSrc.includes('WhatsApp Support')&&smSrc.includes('WhatsApp सहयोग'),'stream-member-TEST.js supportWa must include EN and NE labels');
+
+ // 1d. password-member.js dictionary purity
+ const pwSrc=await readFile('public/password-member.js','utf8');
+ const pwSb={};
+ const pwSlice=pwSrc.slice(pwSrc.indexOf('const dict='),pwSrc.indexOf('const formValue='));
+ vm.runInNewContext(pwSlice+'\nthis.__PW={dict,shell,officialDict,officialShell};',pwSb);
+ for(const [name,d] of Object.entries(pwSb.__PW)){
+  for(const lang of ['zh','en','ne']){
+   assert.ok(d[lang],`password-member.${name} missing ${lang}`);
+   checkValue(`password-member.${name}`,lang,d[lang]);
+  }
+ }
+ assert.ok(pwSb.__PW.dict.en.copyCode&&pwSb.__PW.dict.ne.copyCode&&pwSb.__PW.dict.zh.copyCode,'password-member must define copyCode in all 3 languages');
+
+ // 2. member.html Demo 2-5 Other options localized + memberDetailCopy LINE in all 3 languages
+ for(const pos of [2,3,4,5]){
+  const re=new RegExp(`<select name="demo_${pos}_language">[\\s\\S]*?<option value="Other" data-l="otherLang">`);
+  assert.match(memberHtml,re,`member.html Demo ${pos} Other option must include data-l="otherLang"`);
+ }
+ const detailMatch=simpleSrc.match(/function memberDetailCopy\(\)\{[\s\S]*?\n\}/);
+ assert.ok(detailMatch,'memberDetailCopy must exist');
+ const lineHits=[...detailMatch[0].matchAll(/contact_handle:'[^']*LINE[^']*'/g)];
+ assert.equal(lineHits.length,3,'memberDetailCopy contact_handle must include LINE in zh, en, and ne');
+
+ // 3. drawMemberSupplement uses dataset.supplementForm (not unconditional dataset.editing)
+ const suppMatch=simpleSrc.match(/function drawMemberSupplement\(box,a\)\{[\s\S]*?\n\}/);
+ assert.ok(suppMatch,'drawMemberSupplement must exist');
+ assert.ok(suppMatch[0].includes("form.dataset.supplementForm='true'"),'drawMemberSupplement must set dataset.supplementForm');
+ assert.ok(!suppMatch[0].includes("form.dataset.editing='true'"),'drawMemberSupplement must not unconditionally set dataset.editing=true');
+ assert.ok(simpleSrc.includes('./stream-member-TEST.js?v=20261231a')&&!simpleSrc.includes('./stream-member-TEST.js?v=20261228b'),'simple.js must use bumped stream-member-TEST.js?v=20261231a at all import sites');
+
+ // 4. official-backoffice-decor.js supports en/ne and ghv:languagechange
+ const decorSrc=await readFile('public/official-backoffice-decor.js','utf8');
+ assert.ok(decorSrc.includes('Official Site')&&decorSrc.includes('आधिकारिक साइट')&&decorSrc.includes("ghv:languagechange"),'official-backoffice-decor.js must localize for en/ne and listen to ghv:languagechange');
+});
+
+
 
 
 
