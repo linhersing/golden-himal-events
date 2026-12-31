@@ -1002,6 +1002,187 @@ test('Gate 20: trilingual purity across dictionaries, Stream upload buttons, 48h
  assert.ok(decorSrc.includes('Official Site')&&decorSrc.includes('आधिकारिक साइट')&&decorSrc.includes("ghv:languagechange"),'official-backoffice-decor.js must localize for en/ne and listen to ghv:languagechange');
 });
 
+test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII, and 4th tab wiring',async t=>{
+ const vm=await import('node:vm');
+ const {evaluateMonitorAlerts}=await import('../backend/organizer-monitor.js');
+ const raw=new DatabaseSync(':memory:');
+ t.after(()=>raw.close());
+ for(const file of [...MIGRATIONS,'1022_site_traffic.sql','1030_stream_sources_v2_TEST_ONLY.sql']){
+  raw.exec(await readFile(new URL('../backend/migrations/'+file,import.meta.url),'utf8'));
+ }
+ const DB={
+  prepare(sql){
+   let args=[];
+   return {
+    bind(...values){args=values;return this;},
+    first(){return raw.prepare(sql).get(...args)||null;},
+    all(){return {results:raw.prepare(sql).all(...args)};},
+    run(){return {meta:{changes:raw.prepare(sql).run(...args).changes}};}
+   };
+  }
+ };
+
+ const now=Math.floor(Date.parse('2027-01-05T10:00:00Z')/1000);
+ const origNow=Date.now;
+ Date.now=()=>now*1000;
+ t.after(()=>{Date.now=origNow;});
+
+ const secret='ghv-gate21-monitor-secret-key-0123456789abcdef';
+ const sign=v=>createHmac('sha256',secret).update(v).digest('hex');
+ const env={
+  DB,
+  STAGING_IDENTITY_SECRET:secret,
+  STAGING_E2E_ENABLED:'true',
+  STAGING_ONLINE_JUDGING_MODE:'all_stages_test',
+  STAGING_SUBMISSION_MODE:'links',
+  STAGING_STAFF_TURNSTILE_REQUIRED:'true',
+  STAGING_EMAIL_PROVIDER:'resend',
+  STAGING_RESEND_API_KEY:'re_guard_key_0123456789abcdefghij',
+  STAGING_RESEND_VERIFIED_DOMAIN:'voice.example.invalid',
+  STAGING_FROM_EMAIL:'verify@voice.example.invalid',
+  STAGING_ORGANIZER_EMAILS:'org@example.invalid',
+  STAGING_REVIEWER_EMAILS:'rev@example.invalid',
+  STAGING_ALLOWED_EMAILS:'sita.secret@example.invalid,john.secret@example.invalid,lin.secret@example.invalid',
+  GHV_REGISTRATION_WINDOW_MODE:'official'
+ };
+
+ // Accounts & sessions (organizer, reviewer, 3 verified members: ne, en, zh)
+ const insAcc=raw.prepare('INSERT INTO e2e_accounts(id,email_fingerprint,email_hint,role,verified_at,created_at) VALUES(?,?,?,?,?,?)');
+ const insSes=raw.prepare('INSERT INTO e2e_sessions(session_fingerprint,account_id,expires_at,created_at) VALUES(?,?,?,?)');
+ const makeCookie=(id,tok,role)=>{insSes.run(sign((role==='member'?'session:':'staff-session:')+tok),id,now+3600,now-60);return tok;};
+ insAcc.run('org-1',sign('email:org@example.invalid'),'o***@example.invalid','organizer',now-86400,now-86400);
+ insAcc.run('rev-1',sign('email:rev@example.invalid'),'r***@example.invalid','reviewer',now-86400,now-86400);
+ insAcc.run('m-ne',sign('email:sita.secret@example.invalid'),'s***@example.invalid','member',now-600,now-700);
+ insAcc.run('m-en',sign('email:john.secret@example.invalid'),'j***@example.invalid','member',now-600,now-700);
+ insAcc.run('m-zh',sign('email:lin.secret@example.invalid'),'l***@example.invalid','member',now-172800,now-172800);
+ const orgTok=makeCookie('org-1',sign('org-1:session'),'organizer');
+ const revTok=makeCookie('rev-1',sign('rev-1:session'),'reviewer');
+ const memTok=makeCookie('m-ne',sign('m-ne:session'),'member');
+
+ // 1. Non-organizer access strictly rejected 403
+ const callMonitor=(cookie,isStaff=true)=>handleE2E(new Request(HOST+'/api/e2e/organizer-monitor',{
+  headers:{Cookie:(isStaff?'__Host-ghv-staff=':'__Host-ghv-e2e=')+cookie}
+ }),env);
+ assert.equal((await callMonitor(memTok,false)).status,403,'member must not access organizer-monitor');
+ assert.equal((await callMonitor(revTok,true)).status,403,'reviewer must not access organizer-monitor');
+
+ // 2. Populate traffic, OTP challenges (unverified + failed today), languages, stream v2, applications (+1 recycled)
+ const nepalDay=new Date((now+20700)*1000).toISOString().slice(0,10);
+ raw.prepare('INSERT INTO ghv_site_traffic_sessions(id_hash,source_hash,started_at,last_seen_at,day) VALUES(?,?,?,?,?)').run('s1','h1',now-120,now-60,nepalDay);
+ raw.prepare('INSERT INTO ghv_site_traffic_sessions(id_hash,source_hash,started_at,last_seen_at,day) VALUES(?,?,?,?,?)').run('s2','h2',now-120,now-400,nepalDay);
+
+ const insOtp=raw.prepare('INSERT INTO e2e_email_challenges(id,email_fingerprint,code_fingerprint,kind,expires_at,used_at,attempts,created_at) VALUES(?,?,?,?,?,?,?,?)');
+ insOtp.run('c-ne',sign('email:sita.secret@example.invalid'),'cf1','member',now+600,now-500,1,now-700);
+ insOtp.run('c-en',sign('email:john.secret@example.invalid'),'cf2','member',now+600,now-500,1,now-700);
+ insOtp.run('c-zh',sign('email:lin.secret@example.invalid'),'cf3','member',now-1000,now-172000,1,now-172800);
+ insOtp.run('c-unv',sign('email:stuck@example.invalid'),'cf4','member',now+600,null,0,now-300);
+ insOtp.run('c-fail',sign('email:bounce@example.invalid'),'cf5','member',now+600,now-295,0,now-300);
+
+ const insBox=raw.prepare('INSERT INTO e2e_member_mailboxes(account_id,address_ciphertext,locale) VALUES(?,?,?)');
+ insBox.run('m-ne','enc-ne','ne');
+ insBox.run('m-en','enc-en','en');
+ insBox.run('m-zh','enc-zh','zh');
+
+ // Stream v2: m-ne ready (and submits), m-en ready (does NOT submit!), m-zh invalid + stuck
+ const insV2=raw.prepare('INSERT INTO e2e_stream_sources_v2_test(id,account_id,round_code,position,request_key,created_at,expires_at,next_check_at,original_bytes,format_hint,reserved_seconds,state,source_uid,source_seconds,final_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+ insV2.run('v2-ne','m-ne','2027-01',1,'rk1',now-500,now+3600,0,100000,'mp4',390,'ready','a'.repeat(32),75,75);
+ insV2.run('v2-en','m-en','2027-01',1,'rk2',now-400,now+3600,0,100000,'mp4',390,'ready','b'.repeat(32),70,70);
+ insV2.run('v2-inv','m-zh','2027-01',1,'rk3',now-300,now+3600,0,100000,'mp4',390,'invalid','c'.repeat(32),12,null);
+ insV2.run('v2-stk','m-en','2027-01',2,'rk4',now-1200,now+3600,0,100000,'mp4',390,'source_ambiguous','d'.repeat(32),null,null);
+
+ // Applications: m-ne active (direct upload, Area A, approved), m-zh active (external link, Area B, pending), m-en recycled (MUST be excluded!)
+ const insApp=raw.prepare('INSERT INTO e2e_applications(id,account_id,round_code,category,province,location_basis,affiliation,stage_name,song_title,original_artist,song_language,song_key,demo_url,phase,status,payment_status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+ insApp.run('app-ne','m-ne','2027-01','community','gandaki','residence','NA','Sita Thapa','Resham','Artist','Nepali','C major',null,'demo','submitted','unpaid',now-200,now-200);
+ insApp.run('app-zh','m-zh','2027-01','community','bagmati','residence','NA','Lin Chen','Moon','Artist','Chinese','G major','https://youtu.be/abc12345678','demo','submitted','unpaid',now-170000,now-170000);
+ insApp.run('app-en-del','m-en','2027-01','community','bagmati','residence','NA','John Secret','Song','Artist','English','D major','https://youtu.be/xyz12345678','demo','submitted','unpaid',now-100,now-100);
+ raw.prepare('INSERT INTO e2e_registration_controls(application_id,state,previous_status,version,last_event_id) VALUES(?,?,?,?,?)').run('app-en-del','deleted','submitted',1,'ev1');
+ raw.prepare('INSERT INTO e2e_stream_receipts_v2_test(application_id,position,source_id,account_id,round_code) VALUES(?,?,?,?,?)').run('app-ne',1,'v2-ne','m-ne','2027-01');
+ raw.prepare('INSERT INTO e2e_frontline_age_registration(application_id,competition_region,created_at) VALUES(?,?,?)').run('app-ne','A',now-200);
+ raw.prepare('INSERT INTO e2e_frontline_age_registration(application_id,competition_region,created_at) VALUES(?,?,?)').run('app-zh','B',now-170000);
+ raw.prepare('INSERT INTO e2e_test_application_approvals(application_id,approved_by,approved_at) VALUES(?,?,?)').run('app-ne','org-1',now-50);
+
+ const res=await callMonitor(orgTok,true);
+ assert.equal(res.status,200,'organizer must access organizer-monitor');
+ const report=await res.json();
+ assert.equal(report.ok,true);
+ assert.equal(report.timeZone,'Asia/Kathmandu');
+ assert.equal(report.funnel.total.visits,2);
+ assert.equal(report.funnel.today.visits,2);
+ assert.equal(report.stuck.onlineNow,1);
+ assert.equal(report.funnel.total.otpUsers,5);
+ assert.equal(report.funnel.today.otpUsers,4);
+ assert.equal(report.funnel.total.verified,3);
+ assert.equal(report.funnel.today.verified,2);
+ assert.equal(report.funnel.total.submitted,2,'recycled app must be excluded');
+ assert.equal(report.funnel.today.submitted,1,'only m-ne submitted today');
+ assert.equal(report.stuck.otpNotVerified,2);
+ assert.equal(report.stuck.loggedInNotSubmitted,1,'m-en has only recycled app');
+ assert.equal(report.stuck.videoReadyNotSubmitted,1,'m-en video ready without active app');
+ assert.equal(report.stuck.videoStuck,1);
+ assert.equal(report.stuck.videoInvalid24h,1);
+ assert.deepEqual(report.breakdowns.languages,{ne:1,en:1,zh:1,unknown:0});
+ assert.deepEqual(report.breakdowns.uploadMethods,{direct:1,externalLink:1});
+ assert.deepEqual(report.breakdowns.regions,{A:1,B:1,other:0});
+ assert.deepEqual(report.breakdowns.reviewPipeline,{pending:1,supplement:0,approved:1,rejected:0});
+ assert.equal(report.mail.otpFailedToday,1);
+ assert.equal(report.health,'critical');
+ assert.ok(report.alerts.some(a=>a.code==='otp_send_failed'));
+
+ // 3. Strict zero-PII check
+ const rawJson=JSON.stringify(report);
+ for(const secretVal of ['sita.secret','john.secret','lin.secret','Sita Thapa','John Secret','Lin Chen','m-ne','m-en','m-zh','app-ne','org-1']){
+  assert.ok(!rawJson.includes(secretVal),`organizer-monitor must never expose PII/ID: ${secretVal}`);
+ }
+
+ // 4. Alert rules unit checks
+ assert.equal(evaluateMonitorAlerts({windowPhase:'official_open',todayVisits:25,otpUsersToday:0}).alerts[0]?.code,'high_visits_no_otp');
+ assert.equal(evaluateMonitorAlerts({windowPhase:'testing',todayVisits:25,otpUsersToday:0}).alerts.length,0,'must not false-alarm during testing');
+ assert.equal(evaluateMonitorAlerts({otpUsersToday:10,verifiedToday:2,otpUsersTotal:10,verifiedTotal:2}).alerts[0]?.code,'otp_login_drop');
+ assert.equal(evaluateMonitorAlerts({videoStarted24h:4,videoInvalid24h:3}).alerts[0]?.code,'video_upload_failures');
+ assert.equal(evaluateMonitorAlerts({videoReadyNotSubmitted:2}).alerts[0]?.code,'uploaded_video_not_submitted');
+ assert.equal(evaluateMonitorAlerts({verifiedTotal:10,loggedInNotSubmitted:6}).alerts[0]?.code,'logged_in_not_submitted');
+ assert.equal(evaluateMonitorAlerts({reviewMailFailed:1}).alerts[0]?.code,'review_mail_failed');
+ const healthy=evaluateMonitorAlerts({windowPhase:'official_open',todayVisits:50,otpUsersToday:20,otpUsersTotal:20,verifiedToday:18,verifiedTotal:18,videoStarted24h:10,videoInvalid24h:0,loggedInNotSubmitted:2});
+ assert.equal(healthy.health,'ok');
+ assert.equal(healthy.alerts.length,0);
+
+ // 5. Trilingual purity of public/organizer-monitor.js
+ const monSrc=await readFile('public/organizer-monitor.js','utf8');
+ const monSb={};
+ const copySlice=monSrc.slice(monSrc.indexOf('const COPY='),monSrc.indexOf('let activeApi='));
+ vm.runInNewContext(copySlice+'\nthis.__COPY=COPY;',monSb);
+ const CJK=/[\u4E00-\u9FFF]/;
+ const CJK_PUNCT=/[：，。（）！？；「」『』、]/;
+ const DEV=/[\u0900-\u097F]/;
+ const checkCopy=(ctx,lang,val)=>{
+  if(typeof val==='string'){
+   if(lang==='en'||lang==='ne'){
+    assert.ok(!CJK.test(val),`${ctx} [${lang}] contains CJK: ${val}`);
+    assert.ok(!CJK_PUNCT.test(val),`${ctx} [${lang}] contains CJK punct: ${val}`);
+   }
+   if(lang==='zh'||lang==='en')assert.ok(!DEV.test(val),`${ctx} [${lang}] contains Devanagari: ${val}`);
+  }else if(typeof val==='function'){
+   const sample=val(5,3);
+   if(typeof sample==='string')checkCopy(ctx+'()',lang,sample);
+   else checkCopy(ctx+'()',lang,sample);
+  }else if(val&&typeof val==='object'){
+   for(const [k,v] of Object.entries(val))checkCopy(`${ctx}.${k}`,lang,v);
+  }
+ };
+ for(const lang of ['zh','en','ne'])checkCopy('organizer-monitor.COPY',lang,monSb.__COPY[lang]);
+
+ // 6. Backoffice HTML Tab 4 consolidation check
+ const boHtml=await readFile('public/backoffice.html','utf8');
+ assert.ok(boHtml.includes('data-monitor-tab="monitor"'),'backoffice must include 4th monitor tab button');
+ const monBlockStart=boHtml.indexOf('<div id="monitor-dashboard"');
+ assert.ok(monBlockStart>0,'backoffice must include #monitor-dashboard');
+ const monBlock=boHtml.slice(monBlockStart);
+ assert.ok(monBlock.includes('id="organizer-funnel-monitor"'),'#organizer-funnel-monitor must sit inside #monitor-dashboard');
+ assert.ok(monBlock.includes('id="organizer-paid-services"'),'#organizer-paid-services must sit inside #monitor-dashboard');
+ assert.ok(monBlock.includes('id="monitor-traffic-slot"'),'#monitor-traffic-slot must sit inside #monitor-dashboard');
+});
+
+
 
 
 

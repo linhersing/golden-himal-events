@@ -759,7 +759,7 @@ function setStreamGuide(ready){
 function authUI(signedIn){
  if(!staff&&!signedIn)setStreamGuide(false);
  if(staff)document.body.classList.toggle('staff-authenticated',signedIn);
- if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();clearStreamDiagnostics();window.GHVPaidServices?.clear();window.GHVSheetViewer?.clear();}
+ if(staff&&!signedIn){resetStaffSessionTimer();clearStaffContact();clearStaffWorkspace();clearStreamDiagnostics();window.GHVPaidServices?.clear();window.GHVOrganizerMonitor?.clear();window.GHVSheetViewer?.clear();if($('monitor-dashboard'))$('monitor-dashboard').hidden=true;}
  (staff?$('back-signin'):$('signin-panel')).hidden=signedIn;
  $(prefix+'-dashboard')?.setAttribute('hidden','');
  if(staff){
@@ -1063,16 +1063,24 @@ function setupFrontlineForm(enabled,birthDateMax){
  }
 }
 const isOfficialMode=()=>document.body?.dataset.ghvOfficialMode==='true';
+const canViewMonitor=()=>Boolean(account&&(role==='organizer'||(Array.isArray(account.available_roles)&&account.available_roles.includes('organizer'))));
 function applyStaffJudgingPolicy(value){
  if(value?.judging_policy)staffJudgingPolicy=value.judging_policy.mode==='all_stages_test'?{mode:'all_stages_test'}:{mode:'final_only'};
  const legacy=staffJudgingPolicy.mode==='all_stages_test',notice=$('staff-judging-notice');
  if(!legacy&&staffView==='advancement')staffView='role';
+ if(staffView==='monitor'&&!canViewMonitor())staffView='role';
  if(notice){
   const l=window.GHVLocale?.lang||'zh';
   const isEn=l.startsWith('en'),isNe=l==='ne';
   const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
   let legacyText='';
-  if(staffView==='advancement'){
+  if(staffView==='monitor'&&canViewMonitor()){
+   legacyText=t(
+    '第 4 步｜系統監控（僅主辦方可見）：整合報名卡關追蹤、6 階段漏斗、Cloudflare Stream／Resend 額度與網站造訪統計，純唯讀不影響選手報名。',
+    'Step 4 · System Monitor (organizer only): Unified read-only view of registration bottlenecks, 6-stage funnel, Cloudflare Stream / Resend quotas, and website visits.',
+    'चरण ४ · प्रणाली निगरानी (आयोजकका लागि मात्र): आवेदन अवरोध, ६ चरणको प्रवाह, Cloudflare Stream / Resend कोटा र वेबसाइट भ्रमण तथ्याङ्क।'
+   );
+  }else if(staffView==='advancement'){
    legacyText=t(
     '第 3 步｜晉級名單：檢視 A 區／B 區評分結果，勾選晉級「2/12 區域初賽」選手並寄發錄取通知信。',
     'Step 3 · Advancing List: Review Area A & B scores, select contestants advancing to Feb 12 Regional Round 1, and send notifications.',
@@ -1091,8 +1099,9 @@ function applyStaffJudgingPolicy(value){
     'चरण २ · मूल्याङ्कन: स्वीकृत सहभागी मात्र यहाँ देखिन्छन्। अंक: प्रविधि 0–60 + भाव 0–40 (उच्चतम डेमो स्वतः छानिन्छ)।'
    );
   }
-  notice.dataset.staffText=legacy?legacyText:isOfficialMode()?'海選、初選與晉級賽依賽程評選。請於後台核對報名資料與評分紀錄。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
-  notice.textContent=legacy?legacyText:sw(notice.dataset.staffText);
+  const useInlineNotice=legacy||(staffView==='monitor'&&canViewMonitor());
+  notice.dataset.staffText=useInlineNotice?legacyText:isOfficialMode()?'海選、初選與晉級賽依賽程評選。請於後台核對報名資料與評分紀錄。':'海選、初選與晉級賽由前線自行評選，平台不要求線上打分。決賽評分僅供受邀測試，正式使用待確認。';
+  notice.textContent=useInlineNotice?legacyText:sw(notice.dataset.staffText);
  }
  
  for(const option of $('organizer-status')?.options||[])if(['scored','unscored'].includes(option.value)){option.hidden=!legacy;option.disabled=!legacy;if(!legacy&&option.selected)$('organizer-status').value=''}
@@ -1101,17 +1110,20 @@ function applyStaffJudgingPolicy(value){
 function staffTabs(){
  const roles=account?.available_roles||[account?.role];
  const legacy=staffJudgingPolicy.mode==='all_stages_test';
- const isAdv=legacy&&staffView==='advancement';
+ const hasMon=canViewMonitor();
+ const isMon=hasMon&&staffView==='monitor';
+ const isAdv=legacy&&!isMon&&staffView==='advancement';
  const l=window.GHVLocale?.lang||'zh';
  const isEn=l.startsWith('en'),isNe=l==='ne';
  const t=(zh,en,ne)=>isNe?ne:isEn?en:zh;
  const tabsWrap=document.querySelector('.role-tabs');
  tabsWrap?.toggleAttribute('hidden',!account);
  tabsWrap?.classList.toggle('has-advancement-tab',Boolean(account&&legacy));
+ tabsWrap?.classList.toggle('has-monitor-tab',Boolean(account&&hasMon));
  document.querySelectorAll('[data-role-tab]').forEach(b=>{
   const tabRole=b.dataset.roleTab;
   b.hidden=!roles.includes(tabRole);
-  b.classList.toggle('active',!isAdv&&tabRole===role);
+  b.classList.toggle('active',!isAdv&&!isMon&&tabRole===role);
   if(tabRole==='organizer'){
    if(legacy){b.removeAttribute('data-t');b.textContent=t('① 主辦審核','1. Review','१. समीक्षा');}
    else{b.dataset.staffText='主辦方';b.textContent=sw('主辦方');}
@@ -1126,6 +1138,12 @@ function staffTabs(){
   advTab.hidden=!(account&&legacy);
   advTab.classList.toggle('active',isAdv);
   advTab.textContent=t('③ 晉級名單','3. Advancing','३. उत्तीर्ण');
+ }
+ const monTab=document.querySelector('[data-monitor-tab="monitor"]');
+ if(monTab){
+  monTab.hidden=!hasMon;
+  monTab.classList.toggle('active',isMon);
+  monTab.textContent=legacy?t('④ 系統監控','4. Monitor','४. निगरानी'):t('系統監控','Monitor','निगरानी');
  }
 }
 // An authenticated member may still have a transient application-list failure.
@@ -1498,12 +1516,14 @@ const change=$(staff?'back-change':'change-mail');change?.addEventListener('clic
   mailForm.elements.email.focus();
  }
 });
-$(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;staffView='role';authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
+$(prefix+'-logout')?.addEventListener('click',()=>{if(staff&&!confirm(sw('確定要登出主辦方後台嗎？')))return;run(async()=>{await api('logout',{});account=null;staffView='role';authUI(false);if(staff){staffTabs();$('staff-session-expired').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;if($('monitor-dashboard'))$('monitor-dashboard').hidden=true;}challenge=null;stopOtpReminder();authForms(true);localizedStatus('signedOut')})});
 }
 async function renderAdvancementView(){
- const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),january=$('january-roster-tools'),panel=$('january-test-roster');
+ const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),mon=$('monitor-dashboard'),january=$('january-roster-tools'),panel=$('january-test-roster');
  if(org)org.hidden=true;
  if(judge)judge.hidden=true;
+ if(mon)mon.hidden=true;
+ window.GHVOrganizerMonitor?.clear();
  if(!adv||!january||!panel)return;
  const enabled=staffJudgingPolicy.mode==='all_stages_test';
  adv.hidden=!enabled;
@@ -1530,7 +1550,25 @@ async function renderAdvancementView(){
   ));
  }
 }
-async function dashboard(){if(!account)return;if(staff){if(staffView==='advancement'&&staffJudgingPolicy.mode==='all_stages_test'){clearAdminRegistrations();await renderAdvancementView();}else if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}
+async function renderMonitorView(){
+ const org=$('organizer-dashboard'),judge=$('judge-dashboard'),adv=$('advancement-dashboard'),mon=$('monitor-dashboard');
+ if(org)org.hidden=true;
+ if(judge)judge.hidden=true;
+ if(adv)adv.hidden=true;
+ if(!mon||!canViewMonitor())return;
+ if(role!=='organizer'){
+  const v=await api('switch-role',{role:'organizer'});
+  const updated=await api('me');
+  account=updated.account||v.account;role=account.role;trackStaffSession(updated);
+  applyStaffJudgingPolicy(updated);staffTabs();
+ }
+ if(!account||role!=='organizer')return;
+ mon.hidden=false;
+ const monitorActor=account.id;
+ window.GHVOrganizerMonitor?.mount({api,isCurrent:()=>staffView==='monitor'&&role==='organizer'&&account?.id===monitorActor});
+ window.GHVPaidServices?.mount({api,isCurrent:()=>role==='organizer'&&account?.id===monitorActor});
+}
+async function dashboard(){if(!account)return;if(staff){if(staffView==='monitor'&&canViewMonitor()){clearAdminRegistrations();await renderMonitorView();}else if(staffView==='advancement'&&staffJudgingPolicy.mode==='all_stages_test'){clearAdminRegistrations();await renderAdvancementView();}else if(role==='organizer')await renderOrganizer();else{clearAdminRegistrations();await renderJudge()}}else await renderMember()}
 function memberCanEdit(a){
  if(a.status==='withdrawn'||a.status==='rejected')return false;
  return a.can_edit===true||a.can_edit===1||a.can_edit==='1'||
@@ -2931,7 +2969,7 @@ function setupStreamDiagnostics(apps,openEntry){
 async function renderOrganizer(){
  clearStaffWorkspace();
  const dashboard=$('organizer-dashboard');
- dashboard.hidden=false;$('judge-dashboard').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;
+ dashboard.hidden=false;$('judge-dashboard').hidden=true;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;if($('monitor-dashboard'))$('monitor-dashboard').hidden=true;window.GHVOrganizerMonitor?.clear();
  paintOrganizerOverview(null);$('organizer-overview-error').hidden=true;
  let v;
  try{v=await api('organizer-queue?view=workbench')}
@@ -3629,9 +3667,9 @@ async function renderOrganizer(){
 }
 
 async function renderJudge(){
- clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();clearStreamDiagnostics();window.GHVPaidServices?.clear();window.GHVSheetViewer?.clear();
+ clearStaffWorkspace();clearStaffContact();clearAdminRegistrations();clearStreamDiagnostics();window.GHVPaidServices?.clear();window.GHVOrganizerMonitor?.clear();window.GHVSheetViewer?.clear();
  $('organizer-correction-list').replaceChildren();
- $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;
+ $('organizer-dashboard').hidden=true;$('judge-dashboard').hidden=false;if($('advancement-dashboard'))$('advancement-dashboard').hidden=true;if($('monitor-dashboard'))$('monitor-dashboard').hidden=true;
  const v=await api('reviewer-queue?view=workbench');
  applyStaffJudgingPolicy(v);staffTabs();
  const queue=(v.queue||[]).filter(entry=>staffJudgingPolicy.mode==='all_stages_test'||entry.phase==='final');
@@ -4427,7 +4465,7 @@ const application=$('application-form'),details=$('application-details'),start=$
  // The #register deep link is handled by the same always-visible registration section.
  loadSession();
 }else if(page==='back'){
- window.addEventListener('ghv:languagechange',()=>{if(statusBox&&!statusBox.dataset.l)statusBox.hidden=true;applyStaffJudgingPolicy();staffTabs();if(account){if(staffView==='advancement')run(renderAdvancementView);else{window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}}});
+ window.addEventListener('ghv:languagechange',()=>{if(statusBox&&!statusBox.dataset.l)statusBox.hidden=true;applyStaffJudgingPolicy();staffTabs();if(account){if(staffView==='monitor'){window.GHVOrganizerMonitor?.relocalize();window.GHVPaidServices?.relocalize()}else if(staffView==='advancement')run(renderAdvancementView);else{window.staffRelocalize?.();streamDiagRelocalize?.();window.GHVPaidServices?.relocalize();window.GHVSheetViewer?.relocalize()}}});
  setupAuth();staffTabs();
  document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>{
   const next=button.dataset.roleTab;
@@ -4452,6 +4490,24 @@ const application=$('application-form'),details=$('application-details'),start=$
    applyStaffJudgingPolicy();staffTabs();await dashboard();
    const l=window.GHVLocale?.lang||'zh';
    status(l==='ne'?'उत्तीर्ण सूचीमा सारियो।':l.startsWith('en')?'Switched to Advancing List.':'已切換為海選晉級名單。');
+  });
+ });
+ document.querySelector('[data-monitor-tab="monitor"]')?.addEventListener('click',()=>{
+  if(!account||!canViewMonitor()||staffView==='monitor')return;
+  run(async()=>{
+   staffView='monitor';
+   applyStaffJudgingPolicy();staffTabs();await dashboard();
+   const l=window.GHVLocale?.lang||'zh';
+   status(l==='ne'?'प्रणाली निगरानीमा सारियो।':l.startsWith('en')?'Switched to System Monitor.':'已切換為系統監控。');
+  });
+ });
+ $('paid-services-top-alert-link')?.addEventListener('click',event=>{
+  if(!account||!canViewMonitor())return;
+  event.preventDefault();
+  run(async()=>{
+   staffView='monitor';
+   applyStaffJudgingPolicy();staffTabs();await dashboard();
+   requestAnimationFrame(()=>$('organizer-paid-services')?.scrollIntoView({block:'start',behavior:'smooth'}));
   });
  });
  $('advancement-refresh-btn')?.addEventListener('click',()=>{if(account)run(renderAdvancementView)});

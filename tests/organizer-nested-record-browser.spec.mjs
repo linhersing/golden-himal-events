@@ -296,10 +296,12 @@ test('quiet footer survives refresh and navigation with one anonymous session, i
 });
 test('organizer can open daily totals, while a reviewer has no private metrics panel',async({page})=>{
  await serve(page);await page.goto('/backoffice.html');
+ await page.locator('[data-monitor-tab="monitor"]').click();
  const details=page.locator('#organizer-site-traffic');await expect(details).toBeVisible();
- await details.locator('summary').click();await expect(details).toContainText('42');await expect(details).toContainText('2026年12月3日');
+ await expect(details).toContainText('42');await expect(details).toContainText('2026年12月3日');
  await page.locator('[data-lang=en]').click();await expect(details).toContainText('Today');
  const another=await page.context().newPage();await serve(another,'reviewer');await another.goto('/backoffice.html');
+ await expect(another.locator('[data-monitor-tab="monitor"]')).toBeHidden();
  await expect(another.locator('#organizer-site-traffic')).toBeHidden();
 });
 test('failed optional metrics do not show invented zeros or break the homepage',async({page})=>{
