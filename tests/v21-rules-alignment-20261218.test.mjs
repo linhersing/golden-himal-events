@@ -69,3 +69,107 @@ test('Finalized Voice of Golden Himal (+9779802888858) and Golden Himal Palace (
  assert.ok(!brief.includes('歌唱嘉年華'),'print-brief retired old name');
  assert.ok(!brief.includes('V21'),'print-brief does not expose internal draft tag');
 });
+
+test('V21 protective clauses and Nepali parity exist cleanly in all three languages with zero script leakage',()=>{
+ const news=read('public/news.html');
+ const CJK=/[\u4e00-\u9fff]/;
+ const CJK_PUNCT=/[。｜、，；：（）「」]/;
+ const newPairs=[
+  ['awardPayoutLabel','awardPayoutRule'],
+  ['awardVoucherLabel','awardVoucherRule'],
+  ['awardContractLabel','awardContractRule'],
+  ['ruleLiveExpensesLabel','ruleLiveExpensesRule'],
+  ['ruleLiveBackingLabel','ruleLiveBackingRule'],
+  ['ruleCheckinMediaLabel','ruleCheckinMediaRule'],
+  ['ruleTiebreakerLabel','ruleTiebreakerRule'],
+  ['ruleFairnessChangesLabel','ruleFairnessChangesRule']
+ ];
+ const checkedKeys=[
+  ...newPairs.flat(),
+  'news03body','registrationPrepareBody','agePrepareBody','news06lead',
+  'news02body','ageNewsBody','awardFaq2A','ruleSong','ruleAccompaniment','scoring'
+ ];
+ assert.ok(news.includes('class="news-key-points"'),'news.html must include flat news-key-points lists');
+ for(const [labelKey,ruleKey] of newPairs){
+  assert.ok(news.includes(`data-l="${labelKey}"`),`news.html missing ${labelKey}`);
+  assert.ok(news.includes(`data-l="${ruleKey}"`),`news.html missing ${ruleKey}`);
+ }
+ for(const lang of ['zh','en','ne']){
+  const loc=loadLocale(lang);
+  for(const key of checkedKeys){
+   const val=loc.t(key);
+   assert.ok(typeof val==='string'&&val.trim().length>0&&val!==key,`${lang} missing ${key}`);
+   if(lang==='en'||lang==='ne'){
+    assert.ok(!CJK.test(val),`${lang} ${key} contains CJK characters: ${val}`);
+    assert.ok(!CJK_PUNCT.test(val),`${lang} ${key} contains CJK punctuation: ${val}`);
+   }
+  }
+  assert.ok(loc.t('registrationPrepareBody')===loc.t('agePrepareBody'),`${lang} registrationPrepareBody and agePrepareBody must match`);
+  assert.ok(loc.t('news02body')===loc.t('ageNewsBody'),`${lang} news02body and ageNewsBody must match`);
+ }
+ assert.ok(loadLocale('zh').t('registrationPrepareBody').includes('選填'));
+ assert.ok(loadLocale('en').t('registrationPrepareBody').toLowerCase().includes('optional'));
+ assert.ok(loadLocale('ne').t('registrationPrepareBody').includes('वैकल्पिक'));
+ assert.ok(loadLocale('ne').t('news02body').includes('सम्झौता'));
+ assert.ok(loadLocale('ne').t('ageNewsBody').includes('सम्झौता'));
+ assert.ok(loadLocale('ne').t('ruleSong').includes('सम्झौता'));
+ assert.ok(loadLocale('ne').t('ruleAccompaniment').includes('सट्टा'));
+ assert.ok(loadLocale('ne').t('scoring').includes('अर्को चरणमा सारिँदैन'));
+ assert.ok(loadLocale('ne').t('awardFaq2A').includes('आगामी सिजन'));
+ assert.ok(loadLocale('zh').t('news03body').includes('海選結果公布'));
+ assert.ok(loadLocale('en').t('news03body').includes('until audition results are announced'));
+ assert.ok(loadLocale('ne').t('news03body').includes('अडिसन नतिजा प्रकाशित नभएसम्म'));
+});
+
+test('Official-mode registrationPrepareStatus and printBriefState have zero Chinese punctuation in EN and NE',async()=>{
+ const src=read('public/registration-window-ui.js');
+ const payload={
+  ok:true,mode:'official',officialMode:true,phase:'official_open',competitionStage:'audition_open',
+  opensAt:'2026-12-31T16:00:00.000Z',closesAt:'2027-01-31T18:15:00.000Z',serverNow:'2027-01-01T00:10:00.000Z'
+ };
+ for(const lang of ['zh','en','ne']){
+  const els={
+   registrationPrepareStatus:{dataset:{l:'registrationPrepareStatus'},textContent:''},
+   printBriefState:{dataset:{l:'printBriefState'},textContent:''}
+  };
+  const ctx={
+   window:{
+    GHVLocale:{lang,setOfficial(){}},
+    addEventListener(){},
+    dispatchEvent(){}
+   },
+   document:{
+    documentElement:{lang:lang==='zh'?'zh-Hant':lang},
+    body:{dataset:{page:'news'}},
+    hidden:false,
+    getElementById:()=>null,
+    querySelector:()=>null,
+    querySelectorAll:sel=>sel==='[data-l],[data-t]'?Object.values(els):[],
+    addEventListener(){}
+   },
+   fetch:()=>Promise.resolve({ok:true,json:()=>Promise.resolve(payload)}),
+   CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
+   setTimeout:()=>0,
+   clearTimeout(){},
+   setInterval:()=>0,
+   queueMicrotask:fn=>fn(),
+   console
+  };
+  runInNewContext(src,ctx,{filename:'registration-window-ui.js',timeout:1500});
+  await new Promise(r=>setTimeout(r,20));
+  const prep=els.registrationPrepareStatus.textContent;
+  const brief=els.printBriefState.textContent;
+  assert.ok(prep.length>0,`${lang} registrationPrepareStatus populated`);
+  assert.ok(brief.length>0,`${lang} printBriefState populated`);
+  if(lang==='zh'){
+   assert.ok(prep.includes('。'),'zh registrationPrepareStatus uses Chinese period');
+   assert.ok(brief.includes('｜'),'zh printBriefState uses Chinese bar');
+  }else{
+   assert.ok(!prep.includes('。'),`${lang} registrationPrepareStatus must not contain Chinese period: ${prep}`);
+   assert.ok(!brief.includes('｜'),`${lang} printBriefState must not contain Chinese bar: ${brief}`);
+   assert.ok(prep.includes(' — '),`${lang} registrationPrepareStatus uses clean separator: ${prep}`);
+   assert.ok(brief.includes(' · '),`${lang} printBriefState uses clean separator: ${brief}`);
+  }
+ }
+});
+
