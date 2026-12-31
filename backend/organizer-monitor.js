@@ -1,11 +1,16 @@
-// Organizer-only read-only registration funnel & bottleneck monitor.
-// Queries ONLY existing D1 tables defensively: zero migrations, zero writes, zero PII.
+// Organizer-only read-only registration funnel, bottleneck & whole-site health monitor.
+// Queries ONLY existing D1 tables defensively + read-only Stream usage probe: zero migrations, zero writes, zero PII, zero secrets.
 import {registrationWindow} from './registration-window.js';
+import {makeStreamTestAdapter} from './stream-provider-TEST.js';
+import {mailProviderReady,mailSenderReady} from './staging-mail.js';
 
 const NEPAL_OFFSET_SECONDS=20700; // UTC+05:45 (Asia/Kathmandu)
+const PLAYER_HOST_RE=/^customer-[a-z0-9]+\.cloudflarestream\.com$/;
+const round1=n=>Math.round((n+1e-9)*10)/10;
 
 const nepalDayOf=nowSeconds=>new Date((nowSeconds+NEPAL_OFFSET_SECONDS)*1000).toISOString().slice(0,10);
 const nepalDayStartOf=dayStr=>Math.floor(Date.parse(dayStr+'T00:00:00Z')/1000)-NEPAL_OFFSET_SECONDS;
+const utcDayStartOf=nowSeconds=>{const d=new Date(nowSeconds*1000);return Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/1000);};
 
 async function existingTables(db,names){
  if(!db||!names.length)return new Set();
@@ -76,10 +81,152 @@ export function evaluateMonitorAlerts({
  return {health,alerts};
 }
 
-export async function buildOrganizerMonitorReport({db,env={},actor,now=Math.floor(Date.now()/1000)}={}){
+export function evaluateSystemHealthChecks({
+ windowPhase='testing',
+ streamFlagsReady=false,
+ openToAllMembers=false,
+ streamSchemaReady=false,
+ playerHostOk=false,
+ streamConfigured=false,
+ streamApiOk=false,
+ percentUsed=null,
+ remainingSeconds=null,
+ videoStarted24h=0,
+ videoInvalid24h=0,
+ videoStuck=0,
+ videoInFlight=0,
+ supplementReady=false,
+ mailReady=false,
+ serverPlan='free',
+ todayMailSent=0,
+ otpFailedToday=0,
+ reviewMailFailed=0,
+ otpDrop=false,
+ e2eEnabled=false,
+ dbCoreReady=false,
+ submittedTotal=0,
+ submittedToday=0,
+ funnelAttention=false,
+ staffTurnstileRequired=false,
+ turnstileReady=false,
+ trafficAvailable=false,
+ onlineNow=null,
+ todayVisits=null
+}={}){
+ // 1. Video upload engine (Cloudflare Stream direct upload)
+ let vidLight='green',vidReason='healthy';
+ if(!streamFlagsReady||!streamSchemaReady||!playerHostOk||!streamConfigured){
+  vidLight='red';vidReason='config_missing';
+ }else if(!streamApiOk){
+  vidLight='red';vidReason='stream_api_unreachable';
+ }else if((Number.isFinite(percentUsed)&&percentUsed>=85)||(Number.isFinite(remainingSeconds)&&remainingSeconds<90)){
+  vidLight='red';vidReason='quota_critical';
+ }else if(videoStuck>=3||(videoInvalid24h>=3&&videoInvalid24h/Math.max(1,videoStarted24h)>=0.35)){
+  vidLight='red';vidReason='upload_failures_high';
+ }else if(!openToAllMembers){
+  vidLight='yellow';vidReason='invite_only';
+ }else if(Number.isFinite(percentUsed)&&percentUsed>=70){
+  vidLight='yellow';vidReason='quota_warning';
+ }else if(videoStuck>=1||videoInvalid24h>=2){
+  vidLight='yellow';vidReason='uploads_need_attention';
+ }
+ const videoUploadEngine={
+  id:'video_upload_engine',
+  group:'video',
+  light:vidLight,
+  reason:vidReason,
+  metrics:{
+   percentUsed:Number.isFinite(percentUsed)?percentUsed:null,
+   remainingMinutes:Number.isFinite(remainingSeconds)?Math.max(0,round1(remainingSeconds/60)):null,
+   videoInvalid24h,
+   videoStuck,
+   videoInFlight
+  }
+ };
+
+ // 2. 48h supplement direct video upload
+ let supLight='green',supReason='healthy';
+ if(!supplementReady){supLight='red';supReason='supplement_unavailable';}
+ else if(vidLight==='red'){supLight='red';supReason='engine_down';}
+ else if(vidLight==='yellow'){supLight='yellow';supReason='engine_warning';}
+ const videoSupplementUpload={
+  id:'video_supplement_upload',
+  group:'video',
+  light:supLight,
+  reason:supReason,
+  metrics:{supplementReady}
+ };
+
+ // 3. Video playback & embed (Stream private player + YouTube embed origin check augmented client-side)
+ let playLight='green',playReason='healthy';
+ if(!playerHostOk||!streamConfigured){playLight='red';playReason='player_not_configured';}
+ else if(!streamApiOk){playLight='yellow';playReason='stream_probe_unverified';}
+ const videoPlaybackEmbed={
+  id:'video_playback_embed',
+  group:'video',
+  light:playLight,
+  reason:playReason,
+  metrics:{playerHostOk,streamApiOk}
+ };
+
+ // 4. Email delivery (Resend / OTP / review notices)
+ let mailLight='green',mailReason='healthy';
+ if(!mailReady){mailLight='red';mailReason='mail_not_configured';}
+ else if(otpFailedToday>0){mailLight='red';mailReason='otp_send_failed';}
+ else if(serverPlan!=='pro'&&todayMailSent>=95){mailLight='red';mailReason='mail_quota_critical';}
+ else if(reviewMailFailed>0){mailLight='yellow';mailReason='review_mail_failed';}
+ else if(otpDrop){mailLight='yellow';mailReason='otp_login_drop';}
+ else if(serverPlan!=='pro'&&todayMailSent>=70){mailLight='yellow';mailReason='mail_quota_warning';}
+ const emailDelivery={
+  id:'email_delivery',
+  group:'site',
+  light:mailLight,
+  reason:mailReason,
+  metrics:{todayMailSent,otpFailedToday,reviewMailFailed,serverPlan}
+ };
+
+ // 5. Registration database & funnel
+ let dbLight='green',dbReason='healthy';
+ if(!e2eEnabled||!dbCoreReady){dbLight='red';dbReason='db_unavailable';}
+ else if(funnelAttention){dbLight='yellow';dbReason='funnel_attention';}
+ const registrationDb={
+  id:'registration_db',
+  group:'site',
+  light:dbLight,
+  reason:dbReason,
+  metrics:{submittedTotal,submittedToday,windowPhase}
+ };
+
+ // 6. Human check (Turnstile) & site traffic
+ let siteLight='green',siteReason='healthy';
+ if(staffTurnstileRequired&&!turnstileReady){siteLight='red';siteReason='turnstile_missing';}
+ else if(!turnstileReady){siteLight='yellow';siteReason='turnstile_optional_missing';}
+ else if(!trafficAvailable){siteLight='yellow';siteReason='traffic_unavailable';}
+ const turnstileSite={
+  id:'turnstile_site',
+  group:'site',
+  light:siteLight,
+  reason:siteReason,
+  metrics:{onlineNow:onlineNow??null,todayVisits:todayVisits??null}
+ };
+
+ const systemChecks=[
+  videoUploadEngine,
+  videoSupplementUpload,
+  videoPlaybackEmbed,
+  emailDelivery,
+  registrationDb,
+  turnstileSite
+ ];
+ const overallLight=systemChecks.some(c=>c.light==='red')?'red':systemChecks.some(c=>c.light==='yellow')?'yellow':'green';
+ return {overallLight,systemChecks};
+}
+
+export async function buildOrganizerMonitorReport({db,env={},actor,provider,now=Math.floor(Date.now()/1000)}={}){
  if(actor?.role!=='organizer')return {ok:false,error:'organizer_only'};
  const nepalDay=nepalDayOf(now);
  const nepalDayStart=nepalDayStartOf(nepalDay);
+ const utcDayStart=utcDayStartOf(now);
  const last24hStart=now-86400;
  const stuckBefore=now-900;
  let windowPhase='testing';
@@ -249,7 +396,56 @@ export async function buildOrganizerMonitorReport({db,env={},actor,now=Math.floo
   reviewPipeline.pending=Math.max(0,submittedTotal-reviewPipeline.rejected-reviewPipeline.approved-reviewPipeline.supplement);
  }
 
- const {health,alerts}=evaluateMonitorAlerts({
+ // 7. Live read-only system health lights (zero writes, zero secret leakage)
+ const streamFlagsReady=env.STAGING_STREAM_INTAKE_TEST_ENABLED==='true'&&env.STAGING_STREAM_REGISTRATION_TEST_ENABLED==='true'&&env.STAGING_STREAM_V2_TEST_ENABLED==='true';
+ const openToAllMembers=env.STAGING_STREAM_OPEN_TO_ALL_MEMBERS==='true';
+ const streamSchemaReady=['e2e_stream_intents_test','e2e_stream_receipts_test','e2e_stream_sources_v2_test','e2e_stream_receipts_v2_test'].every(t=>tables.has(t));
+ const playerHostOk=PLAYER_HOST_RE.test(env.STAGING_STREAM_PLAYER_HOST||'');
+ const streamAdapter=provider!==undefined
+  ?provider
+  :makeStreamTestAdapter({accountId:env.STAGING_STREAM_ACCOUNT_ID,apiToken:env.STAGING_STREAM_API_TOKEN});
+ const streamConfigured=Boolean(streamAdapter);
+ let usage=null;
+ if(streamAdapter){
+  try{usage=await streamAdapter.storageUsage();}catch{usage={ok:false,reason:'provider_unavailable'};}
+ }
+ const streamApiOk=Boolean(
+  usage?.ok&&Number.isSafeInteger(usage.paidSeconds)&&usage.paidSeconds>0&&
+  Number.isSafeInteger(usage.occupiedSeconds)&&usage.occupiedSeconds>=0
+ );
+ let pendingReservedSeconds=0;
+ if(tables.has('e2e_stream_sources_v2_test')){
+  pendingReservedSeconds+=await scalar(db,"SELECT COALESCE(SUM(reserved_seconds),0) AS n FROM e2e_stream_sources_v2_test WHERE state NOT IN ('ready','source_ready','deleted','invalid') AND 1=?",1);
+ }
+ if(tables.has('e2e_stream_intents_test')){
+  pendingReservedSeconds+=await scalar(db,"SELECT COALESCE(SUM(reserved_seconds),0) AS n FROM e2e_stream_intents_test WHERE state NOT IN ('ready','deleted','invalid') AND 1=?",1);
+ }
+ const percentUsed=streamApiOk?round1((usage.occupiedSeconds+pendingReservedSeconds)/usage.paidSeconds*100):null;
+ const remainingSeconds=streamApiOk?Math.max(0,usage.paidSeconds-(usage.occupiedSeconds+pendingReservedSeconds)):null;
+
+ let supplementColReady=false;
+ if(tables.has('e2e_stream_sources_v2_test')){
+  try{
+   supplementColReady=Boolean(await db.prepare("SELECT 1 FROM pragma_table_info('e2e_stream_sources_v2_test') WHERE name='supplement_application_id'").first());
+  }catch{supplementColReady=false;}
+ }
+ const supplementReady=streamFlagsReady&&streamSchemaReady&&tables.has('e2e_test_video_supplements')&&supplementColReady&&env.STAGING_TEST_APPROVAL_ENABLED==='true';
+
+ let todayMailSent=0;
+ if(tables.has('e2e_email_challenges')){
+  todayMailSent+=await scalar(db,'SELECT COUNT(*) AS n FROM e2e_email_challenges WHERE created_at>=?',utcDayStart);
+ }
+ for(const tbl of ['e2e_member_review_mail','e2e_test_rejection_mail']){
+  if(tables.has(tbl)){
+   todayMailSent+=await scalar(db,"SELECT COUNT(*) AS n FROM "+tbl+" WHERE queued_at>=? AND status='accepted'",utcDayStart);
+  }
+ }
+ const mailReady=Boolean(mailProviderReady(env)&&mailSenderReady(env));
+ const serverPlan=env.GHV_RESEND_PLAN==='pro'?'pro':'free';
+ const dbCoreReady=['e2e_accounts','e2e_sessions','e2e_applications','e2e_registration_controls'].every(t=>tables.has(t))&&(tables.has('e2e_frontline_age_registration')||tables.has('e2e_frontline_2027_registration'));
+ const turnstileReady=typeof env.STAGING_TURNSTILE_SITE_KEY==='string'&&env.STAGING_TURNSTILE_SITE_KEY.trim().length>=10&&typeof env.STAGING_TURNSTILE_SECRET_KEY==='string'&&env.STAGING_TURNSTILE_SECRET_KEY.trim().length>=10;
+
+ const {health:alertHealth,alerts}=evaluateMonitorAlerts({
   windowPhase,
   todayVisits,
   otpUsersToday,
@@ -265,13 +461,51 @@ export async function buildOrganizerMonitorReport({db,env={},actor,now=Math.floo
   reviewMailFailed
  });
 
+ const {overallLight:checksLight,systemChecks}=evaluateSystemHealthChecks({
+  windowPhase,
+  streamFlagsReady,
+  openToAllMembers,
+  streamSchemaReady,
+  playerHostOk,
+  streamConfigured,
+  streamApiOk,
+  percentUsed,
+  remainingSeconds,
+  videoStarted24h,
+  videoInvalid24h,
+  videoStuck,
+  videoInFlight,
+  supplementReady,
+  mailReady,
+  serverPlan,
+  todayMailSent,
+  otpFailedToday,
+  reviewMailFailed,
+  otpDrop:alerts.some(a=>a.code==='otp_login_drop'),
+  e2eEnabled:env.STAGING_E2E_ENABLED==='true',
+  dbCoreReady,
+  submittedTotal,
+  submittedToday,
+  funnelAttention:alerts.some(a=>['high_visits_no_otp','logged_in_not_submitted','uploaded_video_not_submitted'].includes(a.code)),
+  staffTurnstileRequired:env.STAGING_STAFF_TURNSTILE_REQUIRED==='true',
+  turnstileReady,
+  trafficAvailable,
+  onlineNow,
+  todayVisits
+ });
+
+ const overallLight=(checksLight==='red'||alertHealth==='critical')?'red':(checksLight==='yellow'||alertHealth==='warning')?'yellow':'green';
+ const health=overallLight==='red'?'critical':overallLight==='yellow'?'warning':'ok';
+
  return {
   ok:true,
   checkedAt:new Date(now*1000).toISOString(),
   timeZone:'Asia/Kathmandu',
   nepalDay,
   windowPhase,
+  overallLight,
   health,
+  systemChecks,
   alerts,
   stuck:{
    onlineNow,

@@ -74,7 +74,53 @@
    revSupplement:'48h 補件中',
    revApproved:'已核准',
    revRejected:'未通過',
-   mailNote:(failed,queued)=>failed>0||queued>0?`審核通知佇列：待寄 ${queued} 封 · 失敗 ${failed} 封`:'審核通知信佇列正常（0 失敗）'
+   mailNote:(failed,queued)=>failed>0||queued>0?`審核通知佇列：待寄 ${queued} 封 · 失敗 ${failed} 封`:'審核通知信佇列正常（0 失敗）',
+   healthLightsHeading:'全站與影片上傳健康總覽',
+   lightLabels:{green:'🟢 正常健康',yellow:'🟡 需留意',red:'🔴 異常'},
+   groups:{video:'影片上傳與播放',site:'全站基礎服務'},
+   modeLabels:{testing:'測試模式',official_countdown:'開賽倒數中',official_open:'正式開放中',closed:'報名已截止'},
+   checkTitles:{
+    video_upload_engine:'手機／電腦影片直傳',
+    video_supplement_upload:'48 小時補件影片直傳',
+    video_playback_embed:'站內影片播放與嵌入',
+    email_delivery:'驗證信與通知信',
+    registration_db:'報名系統與資料庫',
+    turnstile_site:'真人驗證與造訪偵測'
+   },
+   checkReasons:{
+    healthy:(id,m)=>{
+     if(id==='video_upload_engine')return `雲端連線正常｜已用 ${m.percentUsed??0}%｜剩 ${m.remainingMinutes??'—'} 分鐘`;
+     if(id==='video_supplement_upload')return '補件影片直傳通道就緒';
+     if(id==='video_playback_embed')return '直傳播放器與 YouTube 來源標頭正常';
+     if(id==='email_delivery')return m.serverPlan==='pro'?`寄信正常｜今日已寄 ${m.todayMailSent??0} 封（Pro）`:`寄信正常｜今日已寄 ${m.todayMailSent??0} / 100 封`;
+     if(id==='registration_db')return `資料庫正常｜有效報名 ${m.submittedTotal??0} 筆（今日 ${m.submittedToday??0}）`;
+     return `防護與流量正常｜在線 ${m.onlineNow??0} 人｜今日 ${m.todayVisits??0}`;
+    },
+    config_missing:()=>'影片直傳開關、金鑰或資料表設定不完整，請立刻通知工程檢查。',
+    stream_api_unreachable:()=>'暫時無法連上 Cloudflare Stream 偵測容量，請確認金鑰與服務狀態。',
+    quota_critical:(_,m)=>`雲端影片空間告急（已用 ${m.percentUsed??'—'}%，剩 ${m.remainingMinutes??0} 分鐘），請加購或引導貼外部連結。`,
+    upload_failures_high:(_,m)=>`近 24 小時上傳異常偏高（失敗 ${m.videoInvalid24h??0} · 卡住 ${m.videoStuck??0}），請立刻排查。`,
+    invite_only:()=>'目前僅限受邀帳號直傳，尚未對全部會員開放。',
+    quota_warning:(_,m)=>`影片空間已達 ${m.percentUsed??'—'}%（剩 ${m.remainingMinutes??'—'} 分鐘），建議留意容量。`,
+    uploads_need_attention:(_,m)=>`偵測到上傳卡住 ${m.videoStuck??0} 筆或失敗 ${m.videoInvalid24h??0} 筆，建議觀察紀錄。`,
+    supplement_unavailable:()=>'48 小時補件影片直傳尚未完整就緒，請檢查欄位或開關。',
+    engine_down:()=>'因主要影片直傳異常，補件上傳也會受影響，請先排查上方紅燈。',
+    engine_warning:()=>'主要影片直傳出現黃燈提醒，補件上傳請一併留意。',
+    player_not_configured:()=>'私人播放器網域或金鑰未設定完成，直傳影片可能無法預覽。',
+    stream_probe_unverified:()=>'尚未能向 Cloudflare Stream 確認播放器連線狀態。',
+    referrer_blocked:()=>'後台頁首來源標頭非 strict-origin-when-cross-origin，YouTube 可能再現錯誤 153。',
+    mail_not_configured:()=>'寄信服務金鑰或寄件人尚未設定完成，選手可能收不到驗證碼。',
+    otp_send_failed:(_,m)=>`今日有 ${m.otpFailedToday??0} 筆驗證信疑似寄送失敗，請立即查看 Resend。`,
+    mail_quota_critical:(_,m)=>`今日寄信達 ${m.todayMailSent??0} / 100 封免費上限，即將停寄驗證碼。`,
+    review_mail_failed:(_,m)=>`有 ${m.reviewMailFailed??0} 封審核通知信失敗，請補寄或改用 WhatsApp。`,
+    otp_login_drop:()=>'要了驗證碼卻沒完成登入的比例偏高，請留意信件是否掉垃圾桶。',
+    mail_quota_warning:(_,m)=>`今日已寄 ${m.todayMailSent??0} / 100 封，接近免費版單日上限。`,
+    db_unavailable:()=>'核心報名資料表或後端開關未就緒，請立刻排查。',
+    funnel_attention:()=>'有部分選手停在登入或傳完影片未送出，請看下方提醒。',
+    turnstile_missing:()=>'後台已啟用真人驗證，但缺少 Turnstile 金鑰設定。',
+    turnstile_optional_missing:()=>'尚未設定完整 Turnstile 金鑰，建議開賽前確認。',
+    traffic_unavailable:()=>'網站造訪統計資料表尚未就緒，但不影響選手報名。'
+   }
   },
   en:{
    eyebrow:'SYSTEM MONITOR · READ-ONLY LIVE TRACKING',
@@ -147,7 +193,53 @@
    revSupplement:'48h supplement',
    revApproved:'Approved',
    revRejected:'Not approved',
-   mailNote:(failed,queued)=>failed>0||queued>0?`Review mail queue: ${queued} queued · ${failed} failed`:'Review mail queue healthy (0 failed)'
+   mailNote:(failed,queued)=>failed>0||queued>0?`Review mail queue: ${queued} queued · ${failed} failed`:'Review mail queue healthy (0 failed)',
+   healthLightsHeading:'Site & Video Upload Health',
+   lightLabels:{green:'🟢 Healthy',yellow:'🟡 Watch',red:'🔴 Issue'},
+   groups:{video:'Video Upload & Playback',site:'Core Site Services'},
+   modeLabels:{testing:'Testing mode',official_countdown:'Countdown',official_open:'Official open',closed:'Closed'},
+   checkTitles:{
+    video_upload_engine:'Direct Video Upload',
+    video_supplement_upload:'48h Supplement Upload',
+    video_playback_embed:'In-Page Video Playback',
+    email_delivery:'OTP & Notice Email',
+    registration_db:'Registration & Database',
+    turnstile_site:'Human Check & Traffic'
+   },
+   checkReasons:{
+    healthy:(id,m)=>{
+     if(id==='video_upload_engine')return `Cloudflare connected · ${m.percentUsed??0}% used · ${m.remainingMinutes??'—'} min left`;
+     if(id==='video_supplement_upload')return 'Supplement direct upload is ready';
+     if(id==='video_playback_embed')return 'Stream player & YouTube origin policy OK';
+     if(id==='email_delivery')return m.serverPlan==='pro'?`Healthy · ${m.todayMailSent??0} sent today (Pro)`:`Healthy · ${m.todayMailSent??0} / 100 sent today`;
+     if(id==='registration_db')return `DB healthy · ${m.submittedTotal??0} active (${m.submittedToday??0} today)`;
+     return `Healthy · ${m.onlineNow??0} online · ${m.todayVisits??0} today`;
+    },
+    config_missing:()=>'Video upload flags, keys, or tables are incomplete.',
+    stream_api_unreachable:()=>'Could not reach Cloudflare Stream to verify storage.',
+    quota_critical:(_,m)=>`Stream storage critical (${m.percentUsed??'—'}% used, ${m.remainingMinutes??0} min left).`,
+    upload_failures_high:(_,m)=>`High upload issues in 24h (${m.videoInvalid24h??0} invalid · ${m.videoStuck??0} stuck).`,
+    invite_only:()=>'Direct upload is still limited to invited accounts.',
+    quota_warning:(_,m)=>`Stream storage at ${m.percentUsed??'—'}% (${m.remainingMinutes??'—'} min left).`,
+    uploads_need_attention:(_,m)=>`${m.videoStuck??0} stuck or ${m.videoInvalid24h??0} invalid upload(s) detected.`,
+    supplement_unavailable:()=>'48h supplement direct upload is not fully configured.',
+    engine_down:()=>'Affected by main video upload outage above.',
+    engine_warning:()=>'Main video upload shows a watch notice above.',
+    player_not_configured:()=>'Private player host or Stream credentials missing.',
+    stream_probe_unverified:()=>'Could not confirm Stream player status via API.',
+    referrer_blocked:()=>'Backoffice referrer meta is not strict-origin-when-cross-origin; YouTube Error 153 may return.',
+    mail_not_configured:()=>'Email provider key or sender is not configured.',
+    otp_send_failed:(_,m)=>`${m.otpFailedToday??0} OTP email send issue(s) today.`,
+    mail_quota_critical:(_,m)=>`${m.todayMailSent??0} / 100 free daily emails sent.`,
+    review_mail_failed:(_,m)=>`${m.reviewMailFailed??0} review notification email(s) failed.`,
+    otp_login_drop:()=>'Low OTP-to-login rate; check spam folder delivery.',
+    mail_quota_warning:(_,m)=>`${m.todayMailSent??0} / 100 daily emails used.`,
+    db_unavailable:()=>'Core registration tables or backend flag unavailable.',
+    funnel_attention:()=>'Some entrants paused before submitting; see alerts above.',
+    turnstile_missing:()=>'Turnstile is required but keys are missing.',
+    turnstile_optional_missing:()=>'Turnstile keys are not fully configured.',
+    traffic_unavailable:()=>'Traffic stats table not ready (registration unaffected).'
+   }
   },
   ne:{
    eyebrow:'प्रणाली निगरानी · प्रत्यक्ष तथ्याङ्क',
@@ -220,7 +312,53 @@
    revSupplement:'४८ घण्टा सुधार',
    revApproved:'स्वीकृत',
    revRejected:'स्वीकृत भएन',
-   mailNote:(failed,queued)=>failed>0||queued>0?`समीक्षा इमेल सूची: ${queued} बाँकी · ${failed} असफल`:'समीक्षा इमेल सूची सामान्य छ (० असफल)'
+   mailNote:(failed,queued)=>failed>0||queued>0?`समीक्षा इमेल सूची: ${queued} बाँकी · ${failed} असफल`:'समीक्षा इमेल सूची सामान्य छ (० असफल)',
+   healthLightsHeading:'वेबसाइट र भिडियो अपलोड स्वास्थ्य',
+   lightLabels:{green:'🟢 सामान्य',yellow:'🟡 ध्यान',red:'🔴 समस्या'},
+   groups:{video:'भिडियो अपलोड र प्लेब्याक',site:'मुख्य वेबसाइट सेवा'},
+   modeLabels:{testing:'परीक्षण चरण',official_countdown:'काउन्टडाउन',official_open:'औपचारिक खुला',closed:'बन्द'},
+   checkTitles:{
+    video_upload_engine:'सिधा भिडियो अपलोड',
+    video_supplement_upload:'४८ घण्टा सुधार अपलोड',
+    video_playback_embed:'पृष्ठभित्र भिडियो प्लेब्याक',
+    email_delivery:'OTP र सूचना इमेल',
+    registration_db:'दर्ता प्रणाली र डाटाबेस',
+    turnstile_site:'मानव प्रमाणीकरण र ट्राफिक'
+   },
+   checkReasons:{
+    healthy:(id,m)=>{
+     if(id==='video_upload_engine')return `Cloudflare जोडिएको · ${m.percentUsed??0}% प्रयोग · ${m.remainingMinutes??'—'} मिनेट बाँकी`;
+     if(id==='video_supplement_upload')return 'सुधार भिडियो अपलोड तयार छ';
+     if(id==='video_playback_embed')return 'प्लेयर र YouTube स्रोत नीति सामान्य छ';
+     if(id==='email_delivery')return m.serverPlan==='pro'?`सामान्य · आज ${m.todayMailSent??0} पठाइयो (Pro)`:`सामान्य · आज ${m.todayMailSent??0} / 100 पठाइयो`;
+     if(id==='registration_db')return `डाटाबेस सामान्य · ${m.submittedTotal??0} सक्रिय (आज ${m.submittedToday??0})`;
+     return `सामान्य · ${m.onlineNow??0} अनलाइन · आज ${m.todayVisits??0}`;
+    },
+    config_missing:()=>'भिडियो अपलोड सेटिङ वा तालिका अधुरो छ।',
+    stream_api_unreachable:()=>'Cloudflare Stream मा जडान हुन सकेन।',
+    quota_critical:(_,m)=>`भण्डारण सीमा नजिक (${m.percentUsed??'—'}%, ${m.remainingMinutes??0} मिनेट बाँकी)।`,
+    upload_failures_high:(_,m)=>`२४ घण्टामा धेरै अपलोड समस्या (${m.videoInvalid24h??0} असफल · ${m.videoStuck??0} अड्किएको)।`,
+    invite_only:()=>'सिधा अपलोड अझै आमन्त्रित खातामा मात्र सीमित छ।',
+    quota_warning:(_,m)=>`भिडियो भण्डारण ${m.percentUsed??'—'}% पुग्यो (${m.remainingMinutes??'—'} मिनेट बाँकी)।`,
+    uploads_need_attention:(_,m)=>`${m.videoStuck??0} अड्किएको वा ${m.videoInvalid24h??0} असफल अपलोड भेटियो।`,
+    supplement_unavailable:()=>'४८ घण्टा सुधार अपलोड तयार छैन।',
+    engine_down:()=>'मुख्य भिडियो अपलोड समस्याले प्रभावित।',
+    engine_warning:()=>'मुख्य भिडियो अपलोडमा पहेँलो चेतावनी छ।',
+    player_not_configured:()=>'निजी प्लेयर वा कुञ्जी सेट गरिएको छैन।',
+    stream_probe_unverified:()=>'API बाट प्लेयर स्थिति पुष्टि भएन।',
+    referrer_blocked:()=>'स्रोत नीति strict-origin-when-cross-origin छैन; YouTube त्रुटि 153 आउन सक्छ।',
+    mail_not_configured:()=>'इमेल सेवा कुञ्जी वा प्रेषक सेट छैन।',
+    otp_send_failed:(_,m)=>`आज ${m.otpFailedToday??0} OTP इमेल समस्या देखियो।`,
+    mail_quota_critical:(_,m)=>`आज ${m.todayMailSent??0} / 100 नि:शुल्क इमेल प्रयोग भयो।`,
+    review_mail_failed:(_,m)=>`${m.reviewMailFailed??0} समीक्षा इमेल असफल भयो।`,
+    otp_login_drop:()=>'OTP पछि लगइन दर कम छ; स्प्याम फोल्डर जाँच गर्नुहोस्।',
+    mail_quota_warning:(_,m)=>`आज ${m.todayMailSent??0} / 100 इमेल प्रयोग भयो।`,
+    db_unavailable:()=>'मुख्य दर्ता डाटाबेस वा सेवा उपलब्ध छैन।',
+    funnel_attention:()=>'केही प्रतियोगी पेश नगरी रोकिएका छन्; माथिको चेतावनी हेर्नुहोस्।',
+    turnstile_missing:()=>'Turnstile आवश्यक छ तर कुञ्जी सेट छैन।',
+    turnstile_optional_missing:()=>'Turnstile कुञ्जी पूर्ण छैन।',
+    traffic_unavailable:()=>'ट्राफिक तथ्याङ्क तयार छैन (दर्तामा असर छैन)।'
+   }
   }
  };
 
@@ -296,13 +434,37 @@
    return;
   }
 
-  // 1. Health & bottleneck alerts
-  const healthBar=el('div',null,`monitor-health-bar is-${state.health||'ok'}`);
+  // 1. Adjust traffic-light checks with live client-side DOM/toggle state
+  const referrerOk=(()=>{try{return document.querySelector('meta[name="referrer"]')?.getAttribute('content')==='strict-origin-when-cross-origin'}catch{return true}})();
+  const proOverride=(()=>{try{return localStorage.getItem('ghv_organizer_resend_pro_v1')==='true'}catch{return false}})();
+  const rawChecks=Array.isArray(state.systemChecks)?state.systemChecks:[];
+  const effectiveChecks=rawChecks.map(chk=>{
+   const metrics={...(chk.metrics||{})};
+   if(chk.id==='video_playback_embed'&&!referrerOk){
+    return {...chk,light:'red',reason:'referrer_blocked',metrics};
+   }
+   if(chk.id==='email_delivery'&&proOverride&&['mail_quota_warning','mail_quota_critical'].includes(chk.reason)){
+    metrics.serverPlan='pro';
+    return {...chk,light:'green',reason:'healthy',metrics};
+   }
+   return {...chk,metrics};
+  });
+  const hasAlertCrit=Array.isArray(state.alerts)&&state.alerts.some(a=>a.level==='critical');
+  const hasAlertWarn=Array.isArray(state.alerts)&&state.alerts.some(a=>a.level==='warning');
+  const effectiveLight=(effectiveChecks.some(c=>c.light==='red')||hasAlertCrit||state.overallLight==='red'&&!effectiveChecks.length||state.health==='critical')?'red'
+   :(effectiveChecks.some(c=>c.light==='yellow')||hasAlertWarn||state.overallLight==='yellow'&&!effectiveChecks.length||state.health==='warning')?'yellow':'green';
+  const barTone=effectiveLight==='red'?'critical':effectiveLight==='yellow'?'warning':'ok';
+
+  // Top overall health banner + mode pill
+  const healthBar=el('div',null,`monitor-health-bar is-${barTone}`);
   healthBar.setAttribute('role','status');
-  const healthMsg=state.health==='critical'?t.healthCrit:state.health==='warning'?t.healthWarn:t.healthOk;
+  const healthMsg=effectiveLight==='red'?t.healthCrit:effectiveLight==='yellow'?t.healthWarn:t.healthOk;
   healthBar.append(el('strong',healthMsg));
-  const latestLine=el('span',`${t.lastSubmit}${formatRelative(state.stuck?.lastSubmittedAt,t)}`,'monitor-latest-submit');
-  healthBar.append(latestLine);
+  const metaGroup=el('div',null,'monitor-health-meta');
+  const modeLabel=t.modeLabels?.[state.windowPhase];
+  if(modeLabel)metaGroup.append(el('span',modeLabel,'monitor-mode-pill'));
+  metaGroup.append(el('span',`${t.lastSubmit}${formatRelative(state.stuck?.lastSubmittedAt,t)}`,'monitor-latest-submit'));
+  healthBar.append(metaGroup);
   root.append(healthBar);
 
   if(Array.isArray(state.alerts)&&state.alerts.length){
@@ -316,6 +478,31 @@
     list.append(li);
    }
    root.append(list);
+  }
+
+  // 1B. 6-card whole-site & video upload traffic-light health matrix
+  if(effectiveChecks.length){
+   root.append(el('h3',t.healthLightsHeading,'monitor-subhead'));
+   const healthGrid=el('div',null,'monitor-health-grid');
+   for(const chk of effectiveChecks){
+    const light=chk.light==='red'?'red':chk.light==='yellow'?'yellow':'green';
+    const card=el('article',null,`monitor-health-card is-${light}`);
+    card.dataset.healthCheck=chk.id;
+    card.dataset.healthLight=light;
+    const top=el('div',null,'monitor-health-card-top');
+    const titleWrap=el('div');
+    titleWrap.append(
+     el('div',t.groups?.[chk.group]||'', 'monitor-health-group'),
+     el('h4',t.checkTitles?.[chk.id]||chk.id,'monitor-health-card-title')
+    );
+    const badge=el('span',t.lightLabels?.[light]||light,'monitor-light-badge');
+    top.append(titleWrap,badge);
+    const reasonFn=t.checkReasons?.[chk.reason];
+    const detail=reasonFn?reasonFn(chk.id,chk.metrics||{}):(t.checkReasons?.healthy(chk.id,chk.metrics||{})||'');
+    card.append(top,el('p',detail,'monitor-health-detail'));
+    healthGrid.append(card);
+   }
+   root.append(healthGrid);
   }
 
   // 2. Live stuck-user snapshot (4 flat cards)

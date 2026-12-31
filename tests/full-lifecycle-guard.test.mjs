@@ -1004,7 +1004,7 @@ test('Gate 20: trilingual purity across dictionaries, Stream upload buttons, 48h
 
 test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII, and 4th tab wiring',async t=>{
  const vm=await import('node:vm');
- const {evaluateMonitorAlerts}=await import('../backend/organizer-monitor.js');
+ const {evaluateMonitorAlerts,evaluateSystemHealthChecks,buildOrganizerMonitorReport}=await import('../backend/organizer-monitor.js');
  const raw=new DatabaseSync(':memory:');
  t.after(()=>raw.close());
  for(const file of [...MIGRATIONS,'1022_site_traffic.sql','1030_stream_sources_v2_TEST_ONLY.sql']){
@@ -1146,6 +1146,53 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  assert.equal(healthy.health,'ok');
  assert.equal(healthy.alerts.length,0);
 
+ // 4B. Traffic-light whole-site & video upload health matrix (green / yellow / red + zero secrets)
+ const baseHealth={
+  windowPhase:'official_open',streamFlagsReady:true,openToAllMembers:true,streamSchemaReady:true,
+  playerHostOk:true,streamConfigured:true,streamApiOk:true,percentUsed:20,remainingSeconds:48000,
+  videoStarted24h:5,videoInvalid24h:0,videoStuck:0,videoInFlight:0,supplementReady:true,
+  mailReady:true,serverPlan:'free',todayMailSent:10,otpFailedToday:0,reviewMailFailed:0,otpDrop:false,
+  e2eEnabled:true,dbCoreReady:true,submittedTotal:5,submittedToday:2,funnelAttention:false,
+  staffTurnstileRequired:true,turnstileReady:true,trafficAvailable:true,onlineNow:3,todayVisits:15
+ };
+ const gRes=evaluateSystemHealthChecks(baseHealth);
+ assert.equal(gRes.overallLight,'green');
+ assert.equal(gRes.systemChecks.length,6);
+ assert.ok(gRes.systemChecks.every(c=>c.light==='green'));
+ const yRes=evaluateSystemHealthChecks({...baseHealth,percentUsed:75,videoStuck:1});
+ assert.equal(yRes.overallLight,'yellow');
+ assert.equal(yRes.systemChecks.find(c=>c.id==='video_upload_engine').light,'yellow');
+ assert.equal(yRes.systemChecks.find(c=>c.id==='video_supplement_upload').light,'yellow');
+ const rRes=evaluateSystemHealthChecks({...baseHealth,streamApiOk:false});
+ assert.equal(rRes.overallLight,'red');
+ assert.equal(rRes.systemChecks.find(c=>c.id==='video_upload_engine').light,'red');
+ assert.equal(rRes.systemChecks.find(c=>c.id==='video_supplement_upload').light,'red');
+ const rFull=evaluateSystemHealthChecks({...baseHealth,percentUsed:90,remainingSeconds:100});
+ assert.equal(rFull.overallLight,'red');
+ assert.equal(rFull.systemChecks.find(c=>c.id==='video_upload_engine').reason,'quota_critical');
+ const secretEnv={
+  ...env,
+  STAGING_STREAM_INTAKE_TEST_ENABLED:'true',
+  STAGING_STREAM_REGISTRATION_TEST_ENABLED:'true',
+  STAGING_STREAM_V2_TEST_ENABLED:'true',
+  STAGING_STREAM_OPEN_TO_ALL_MEMBERS:'true',
+  STAGING_STREAM_ACCOUNT_ID:'secret-cf-acct-99999',
+  STAGING_STREAM_API_TOKEN:'secret-cf-tok-88888',
+  STAGING_STREAM_PLAYER_HOST:'customer-secretabc123.cloudflarestream.com',
+  STAGING_TEST_APPROVAL_ENABLED:'true',
+  STAGING_TURNSTILE_SITE_KEY:'0xSECRET_SITE_KEY_12345',
+  STAGING_TURNSTILE_SECRET_KEY:'0xSECRET_PRIV_KEY_67890'
+ };
+ const liveReport=await buildOrganizerMonitorReport({
+  db:DB,env:secretEnv,actor:{id:'org-1',role:'organizer'},now,
+  provider:{storageUsage:async()=>({ok:true,paidSeconds:60000,occupiedSeconds:1200,videoCount:10})}
+ });
+ assert.equal(liveReport.systemChecks.length,6);
+ const liveJson=JSON.stringify(liveReport);
+ for(const sec of ['secret-cf-acct-99999','secret-cf-tok-88888','customer-secretabc123.cloudflarestream.com','0xSECRET_SITE_KEY_12345','0xSECRET_PRIV_KEY_67890','re_guard_key_0123456789abcdefghij']){
+  assert.ok(!liveJson.includes(sec),`monitor report must NEVER leak secret: ${sec}`);
+ }
+
  // 5. Trilingual purity of public/organizer-monitor.js
  const monSrc=await readFile('public/organizer-monitor.js','utf8');
  const monSb={};
@@ -1154,6 +1201,7 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  const CJK=/[\u4E00-\u9FFF]/;
  const CJK_PUNCT=/[：，。（）！？；「」『』、]/;
  const DEV=/[\u0900-\u097F]/;
+ const sampleMetrics={percentUsed:40,remainingMinutes:600,todayMailSent:12,submittedTotal:20,submittedToday:5,onlineNow:6,todayVisits:30,videoInvalid24h:1,videoStuck:1,otpFailedToday:1,reviewMailFailed:1,serverPlan:'free'};
  const checkCopy=(ctx,lang,val)=>{
   if(typeof val==='string'){
    if(lang==='en'||lang==='ne'){
@@ -1162,9 +1210,14 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
    }
    if(lang==='zh'||lang==='en')assert.ok(!DEV.test(val),`${ctx} [${lang}] contains Devanagari: ${val}`);
   }else if(typeof val==='function'){
-   const sample=val(5,3);
-   if(typeof sample==='string')checkCopy(ctx+'()',lang,sample);
-   else checkCopy(ctx+'()',lang,sample);
+   if(ctx.endsWith('.healthy')){
+    for(const id of ['video_upload_engine','video_supplement_upload','video_playback_embed','email_delivery','registration_db','turnstile_site']){
+     checkCopy(`${ctx}(${id})`,lang,val(id,sampleMetrics));
+     checkCopy(`${ctx}(${id},pro)`,lang,val(id,{...sampleMetrics,serverPlan:'pro'}));
+    }
+   }else{
+    checkCopy(ctx+'()',lang,val(5,sampleMetrics));
+   }
   }else if(val&&typeof val==='object'){
    for(const [k,v] of Object.entries(val))checkCopy(`${ctx}.${k}`,lang,v);
   }
