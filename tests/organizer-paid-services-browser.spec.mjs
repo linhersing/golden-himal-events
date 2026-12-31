@@ -53,13 +53,14 @@ test('paid services monitor is visible ONLY to organizer, updates dynamically on
  await page.setViewportSize({width:1280,height:900});
  await page.goto('/backoffice.html');
  const section=page.locator('#organizer-paid-services');
- await expect(section).toBeVisible();
- // Paid services monitor must sit BELOW the contestant roster (for admin/designers, not blocking frontline review).
- const rosterBox=await page.locator('#organizer-roster-panel').boundingBox();
- const paidBox=await section.boundingBox();
- expect(paidBox.y).toBeGreaterThanOrEqual(rosterBox.y+rosterBox.height-2);
- // When both services are healthy, the top alert strip stays strictly hidden.
+ const monTab=page.locator('[data-monitor-tab="monitor"]');
+ await expect(monTab).toBeVisible();
+ // While on Tab 1 with healthy services, top alert stays hidden and Tab 4 panel is hidden.
  await expect(page.locator('#paid-services-top-alert')).toBeHidden();
+ await expect(section).toBeHidden();
+ // Open Tab 4 (System Monitor) to verify consolidated quota center.
+ await monTab.click();
+ await expect(section).toBeVisible();
  await expect(section).toContainText('付費服務主動偵測與額度應對中心');
  await expect(page.locator('#paid-card-stream .paid-status-badge')).toContainText('安全充裕');
  await expect(page.locator('#paid-card-stream')).toContainText('暫時不需加購');
@@ -76,19 +77,23 @@ test('paid services monitor is visible ONLY to organizer, updates dynamically on
  // Dynamic update: simulate critical surge (Stream 90% + Resend 97/100) and click manual refresh
  currentReport=makeReport({streamPct:90,todaySent:97,monthSent:410});
  await page.locator('#paid-services-refresh').click();
- // Top alert strip automatically surfaces on critical/warning surge with jump link to bottom center.
- await expect(page.locator('#paid-services-top-alert')).toBeVisible();
- await expect(page.locator('#paid-services-top-alert')).toContainText('Cloudflare Stream');
  await expect(page.locator('#paid-card-stream .paid-status-badge')).toContainText('緊急爆量');
  await expect(page.locator('#paid-card-stream')).toContainText('YouTube / Google Drive');
  await expect(page.locator('#paid-card-resend .paid-status-badge')).toContainText('單日滿額應對');
  await expect(page.locator('#paid-card-resend')).toContainText('免 Email 帳號密碼＋救援碼');
+ // Switch back to Tab 1 and verify top surge alert appears and jumps directly to Tab 4.
+ await page.locator('[data-role-tab="organizer"]').click();
+ await expect(page.locator('#paid-services-top-alert')).toBeVisible();
+ await expect(page.locator('#paid-services-top-alert')).toContainText('Cloudflare Stream');
+ await page.locator('#paid-services-top-alert-link').click();
+ await expect(section).toBeVisible();
 
  // Toggle "I upgraded to Resend Pro" -> clears 100/day warning and persists across reload
  await page.locator('#paid-resend-pro-toggle').check();
  await expect(page.locator('#paid-card-resend .paid-status-badge')).toContainText('安全充裕');
  await expect(page.locator('#paid-card-resend')).toContainText('50000 封');
  await page.reload();
+ await monTab.click();
  await expect(page.locator('#paid-resend-pro-toggle')).toBeChecked();
  await expect(page.locator('#paid-card-resend .paid-status-badge')).toContainText('安全充裕');
 
@@ -115,6 +120,7 @@ test('reviewer and unauthenticated visitor never see paid services panel or call
  });
  await page.goto('/backoffice.html');
  await expect(page.locator('#judge-dashboard')).toBeVisible();
+ await expect(page.locator('[data-monitor-tab="monitor"]')).toBeHidden();
  await expect(page.locator('#organizer-paid-services')).toBeHidden();
  expect(paidApiCalls).toBe(0);
 });

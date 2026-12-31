@@ -13,9 +13,10 @@
  const css=node('link');css.rel='stylesheet';css.href=new URL('site-traffic.css',document.currentScript?.src||location.href).href;document.head.append(css);
  const footer=node('div');footer.id='site-traffic';footer.className='site-traffic';footer.hidden=true;footer.setAttribute('aria-live','off');document.body.append(footer);
  let lastStats=null,inFlight=false,timer=null,memorySession=null,privateStats=null,privateGeneration=0;
- const dashboard=document.getElementById('organizer-dashboard');
+ const trafficSlot=document.getElementById('monitor-traffic-slot');
+ const dashboard=trafficSlot?document.getElementById('monitor-dashboard'):document.getElementById('organizer-dashboard');
  const details=dashboard?node('details'):null,summary=details?node('summary'):null,privateBody=details?node('div'):null;
- if(details){details.id='organizer-site-traffic';details.className='site-traffic-admin';details.hidden=true;details.append(summary,privateBody);dashboard.append(details)}
+ if(details){details.id='organizer-site-traffic';details.className='site-traffic-admin';details.hidden=true;details.append(summary,privateBody);(trafficSlot||dashboard).append(details)}
  const valid=data=>data?.ok===true&&['total','online','since'].every(key=>Number.isSafeInteger(data[key])&&data[key]>=0);
  function paint(){
   const t=words();footer.setAttribute('aria-label',t.title);footer.title=t.help;
@@ -62,7 +63,9 @@
  }
  function watchRole(){
   privateGeneration++;privateStats=null;if(!details)return;
-  details.hidden=dashboard.hidden;if(details.hidden){details.open=false;privateBody.replaceChildren()}
+  details.hidden=dashboard.hidden;
+  if(details.hidden){details.open=false;privateBody.replaceChildren()}
+  else if(trafficSlot){if(!details.open)details.open=true;else privateRefresh()}
  }
  if(details){details.addEventListener('toggle',()=>{if(details.open)privateRefresh()});new MutationObserver(watchRole).observe(dashboard,{attributes:true,attributeFilter:['hidden']});watchRole()}
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
