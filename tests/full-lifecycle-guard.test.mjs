@@ -1268,6 +1268,124 @@ test('Gate 22: YouTube embed referrer policy prevents Error 153 across backoffic
  assert.ok(memberEntryJs.includes("frame.referrerPolicy='strict-origin-when-cross-origin'"));
 });
 
+test('Gate 23: Step 1 approval email & portal clearly separate qualification from Round 1 advancement, non-advancing portal status syncs with roster & Recycle Bin, and all 3 languages stay pure',async t=>{
+ const vm=await import('node:vm');
+ const {reviewMail,advancementMail}=await import('../backend/member-mail-copy.js');
+ const CJK=/[\u4E00-\u9FFF]/;
+ const CJK_PUNCT=/[：，。（）！？；「」『』、]/;
+ const DEV=/[\u0900-\u097F]/;
+ const checkPure=(ctx,lang,val)=>{
+  if(lang==='en'||lang==='ne'){
+   assert.ok(!CJK.test(val),`${ctx} [${lang}] contains CJK: ${val}`);
+   assert.ok(!CJK_PUNCT.test(val),`${ctx} [${lang}] contains CJK punctuation: ${val}`);
+  }
+  if(lang==='zh'||lang==='en')assert.ok(!DEV.test(val),`${ctx} [${lang}] contains Devanagari: ${val}`);
+ };
+
+ // 1. Step 1 approval email vs Step 3 advancement email wording & strict purity across ALL 3 languages
+ const appUuid='11111111-2222-4333-8444-555555555555';
+ const warningChecks={
+  zh:['並非','晉級'],
+  en:['NOT an advancement notice','not yet advanced'],
+  ne:['छनोट भएको सूचना होइन','अझै छनोट नभएको']
+ };
+ const celebrateChecks={
+  zh:'恭喜',
+  en:'congratulations',
+  ne:'बधाई'
+ };
+ for(const lang of ['zh','en','ne']){
+  const appr=reviewMail({locale:lang,kind:'approved',applicationId:appUuid});
+  for(const part of ['subject','text','html']){
+   const s=String(appr[part]||'');
+   checkPure(`reviewMail(approved).${part}`,lang,s);
+   assert.ok(!s.includes('恭喜'),`Step 1 approved ${lang}.${part} must not contain 恭喜`);
+   assert.ok(!/congratulations/i.test(s),`Step 1 approved ${lang}.${part} must not contain congratulations`);
+   assert.ok(!s.includes('बधाई'),`Step 1 approved ${lang}.${part} must not contain बधाई`);
+  }
+  for(const must of warningChecks[lang]){
+   assert.ok((appr.subject+' '+appr.text+' '+appr.html).includes(must),`Step 1 approved ${lang} missing explicit warning: ${must}`);
+  }
+  assert.ok(appr.subject.includes(warningChecks[lang][1])||appr.text.includes(warningChecks[lang][1]),`Step 1 approved ${lang} missing ${warningChecks[lang][1]}`);
+  const sup=reviewMail({locale:lang,kind:'supplement',applicationId:appUuid,deadline:Date.UTC(2027,0,10,12,0)/1000});
+  const rej=reviewMail({locale:lang,kind:'rejected',applicationId:appUuid,reasonCode:'audio_quality',reasonNote:lang==='zh'?'請降低背景雜音':'Please reduce background noise.'});
+  const adv=advancementMail({locale:lang,stageName:'Test Star',applicationId:appUuid,region:'A'});
+  for(const [name,mail] of [['supplement',sup],['rejected',rej],['advancement',adv]]){
+   for(const part of ['subject','text','html'])checkPure(`reviewMail(${name}).${part}`,lang,String(mail[part]||''));
+  }
+  assert.ok((adv.subject+' '+adv.text+' '+adv.html).toLowerCase().includes(celebrateChecks[lang].toLowerCase()),`advancementMail ${lang} must retain celebratory wording`);
+ }
+
+ // 2. End-to-end backend test of non-advancing status + Recycle Bin sync + testing/official timing
+ const {env,call,sampleEntry}=await createFixture(t);
+ const subZh=await call('applications','singer_zh',sampleEntry({stageName:'AdvanceWinner',region:'A',locale:'zh',contactEmail:'winner@example.invalid',demoCount:1}));
+ const subEn=await call('applications','singer_en',sampleEntry({stageName:'PoliteThanks',region:'A',locale:'en',contactEmail:'thanks@example.invalid',demoCount:1}));
+ assert.equal(subZh.status,201);assert.equal(subEn.status,201);
+ const idZh=subZh.data.application_id,idEn=subEn.data.application_id;
+ assert.equal((await call('approve-test-application','organizer1',{application_id:idZh})).status,200);
+ assert.equal((await call('approve-test-application','organizer1',{application_id:idEn})).status,200);
+ assert.equal((await call('january-video-score','judge1',{application_id:idZh,position:1,technique:55,interpretation:36,no_conflict:true})).status,201);
+ assert.equal((await call('january-video-score','judge1',{application_id:idEn,position:1,technique:48,interpretation:32,no_conflict:true})).status,201);
+
+ // Before roster confirmation, neither contestant shows advanced or not_selected
+ const zhPre=(await call('applications','singer_zh')).data.applications.find(a=>a.id===idZh);
+ const enPre=(await call('applications','singer_en')).data.applications.find(a=>a.id===idEn);
+ assert.equal(zhPre.advanced_round1,undefined);assert.equal(zhPre.audition_result,undefined);
+ assert.equal(enPre.advanced_round1,undefined);assert.equal(enPre.audition_result,undefined);
+
+ // Confirm ONLY singer_zh in Area A
+ const pub=await call('january-test-roster','organizer1',{region:'A',selected_ids:[idZh],send_email:false});
+ assert.equal(pub.status,201,JSON.stringify(pub.data));
+
+ const zhPost=(await call('applications','singer_zh')).data.applications.find(a=>a.id===idZh);
+ const enPost=(await call('applications','singer_en')).data.applications.find(a=>a.id===idEn);
+ assert.equal(zhPost.advanced_round1,true);
+ assert.equal(zhPost.audition_result,undefined);
+ assert.equal(enPost.advanced_round1,undefined);
+ assert.equal(enPost.audition_result,'not_selected');
+ assert.equal(enPost.demo_technique,undefined,'member API must never leak numeric score');
+ assert.equal(enPost.average,undefined,'member API must never leak average score');
+
+ // Recycle winner -> region has 0 live advancing entries -> singer_en reverts to undefined
+ const regList=await call('organizer-registrations?state=all','organizer1');
+ const recZh=regList.data.registrations.find(r=>r.id===idZh);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:idZh,action:'delete',version:recZh.version,updated_at:recZh.updated_at,force:true})).status,200);
+ const enAfterTrash=(await call('applications','singer_en')).data.applications.find(a=>a.id===idEn);
+ assert.equal(enAfterTrash.audition_result,undefined,'recycling sole advancing entry must revert region non-advancing status');
+
+ // Restore winner -> singer_en returns to not_selected
+ const delList=await call('organizer-registrations?state=deleted','organizer1');
+ const delZh=delList.data.registrations.find(r=>r.id===idZh);
+ assert.equal((await call('organizer-registration-action','organizer1',{id:idZh,action:'restore',version:delZh.version,updated_at:delZh.updated_at,force:true})).status,200);
+ const enAfterRestore=(await call('applications','singer_en')).data.applications.find(a=>a.id===idEn);
+ assert.equal(enAfterRestore.audition_result,'not_selected','restoring advancing entry must restore non-advancing status');
+
+ // Unscored approved entry in testing mode must NOT prematurely show not_selected; in official mode it MUST
+ const subLate=await call('applications','singer_late',sampleEntry({stageName:'UnscoredApproved',region:'A',locale:'zh',contactEmail:'unscored@example.invalid',demoCount:1}));
+ assert.equal(subLate.status,201);
+ const idLate=subLate.data.application_id;
+ assert.equal((await call('approve-test-application','organizer1',{application_id:idLate})).status,200);
+ const lateTest=(await call('applications','singer_late')).data.applications.find(a=>a.id===idLate);
+ assert.equal(lateTest.audition_result,undefined,'testing mode must not mark unscored entry not_selected');
+ env.GHV_REGISTRATION_WINDOW_MODE='official';
+ const lateOfficial=(await call('applications','singer_late')).data.applications.find(a=>a.id===idLate);
+ assert.equal(lateOfficial.audition_result,'not_selected','official mode must mark non-roster approved entry not_selected');
+
+ // 3. Trilingual purity check on memberResultCopy() in public/simple.js
+ const simpleJs=await readFile(new URL('../public/simple.js',import.meta.url),'utf8');
+ const fnMatch=simpleJs.match(/function memberResultCopy\(\)\{[\s\S]*?\n\}/);
+ assert.ok(fnMatch,'memberResultCopy must exist in public/simple.js');
+ for(const lang of ['zh','en','ne']){
+  const sb={window:{GHVLocale:{lang}}};
+  vm.runInNewContext(fnMatch[0]+'\nthis.__out=memberResultCopy();',sb);
+  for(const [k,v] of Object.entries(sb.__out)){
+   assert.ok(typeof v==='string'&&v.length>0,`memberResultCopy.${lang}.${k} must be non-empty`);
+   checkPure(`memberResultCopy.${k}`,lang,v);
+  }
+  assert.ok(!sb.__out.awaitingBadge.includes('恭喜')&&!/congratulations/i.test(sb.__out.awaitingTitle)&&!sb.__out.awaitingTitle.includes('बधाई'),`awaiting copy [${lang}] must not celebrate advancement`);
+ }
+});
+
 
 
 

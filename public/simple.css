@@ -3284,6 +3284,100 @@ body[data-page="back"] .staff-video-toolbar .organizer-record-watch:hover{
  line-height:1.55;
  color:#3c2512;
 }
+.member-receipt-banner.is-awaiting-judging{
+ background:#fbf6ec!important;
+ border:1.5px solid #d9bf8e!important;
+ box-shadow:none;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.member-receipt-banner.is-awaiting-judging > strong{
+ color:#3d2410;
+}
+.member-receipt-banner.is-not-selected{
+ background:#f8f5f0!important;
+ border:1.5px solid #d8cfc3!important;
+ box-shadow:none;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.member-receipt-banner.is-not-selected > strong{
+ color:#3a2d22;
+}
+.member-status-badge{
+ display:inline-block;
+ justify-self:start;
+ align-self:flex-start;
+ width:fit-content;
+ padding:4px 12px;
+ border-radius:999px;
+ font-size:.82rem;
+ font-weight:800;
+ margin-bottom:6px;
+ max-width:100%;
+ overflow-wrap:anywhere;
+}
+.member-status-badge.is-awaiting{
+ background:#f2e7d2;
+ border:1px solid #d8be8f;
+ color:#5a3812;
+}
+.member-status-badge.is-not-selected{
+ background:#ece7df;
+ border:1px solid #d4cabd;
+ color:#4e4338;
+}
+.member-status-callout{
+ margin:10px 0 4px;
+ padding:12px 14px;
+ background:#fff7e6;
+ border:0;
+ border-left:4px solid #b98324;
+ border-radius:0 8px 8px 0;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.member-status-callout strong{
+ display:block;
+ font-size:.94rem;
+ line-height:1.45;
+ color:#6b3b0a;
+ margin:0 0 4px;
+}
+.member-status-callout p{
+ margin:0;
+ font-size:.9rem;
+ line-height:1.6;
+ color:#3d2814;
+}
+.member-status-link{
+ display:inline-flex;
+ align-items:center;
+ margin-top:8px;
+ color:#7a4f12;
+ font-weight:700;
+ font-size:.92rem;
+ text-decoration:underline;
+ text-underline-offset:3px;
+ overflow-wrap:anywhere;
+}
+.pill-neutral{
+ background:#efeae2;
+ color:#54473b;
+ border:1px solid #d8cfc2;
+}
+.advancement-split-note{
+ margin:10px 0 8px;
+ padding:10px 12px;
+ background:#fbf7ef;
+ border:1px solid #e8d9be;
+ border-radius:10px;
+ font-size:.88rem;
+ line-height:1.55;
+ color:#5a432a;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
 .judge-roster-card{
  display:flex;
  flex-direction:column;
