@@ -4575,4 +4575,9 @@ body[data-page="back"] .role-tabs button[data-monitor-tab].active{
  .monitor-health-grid{grid-template-columns:1fr}
 }
 
+body[data-page="news"] .news-key-points{list-style:none;margin:14px 0 6px;padding:0;display:grid;gap:10px;max-width:710px}
+body[data-page="news"] .news-key-points li{display:grid;gap:3px;padding:2px 0 2px 12px;border-left:3px solid #d9bd8c}
+body[data-page="news"] .news-key-points strong{font-size:.96rem;line-height:1.5;color:#4c302a;font-weight:700}
+body[data-page="news"] .news-key-points span{font-size:.96rem;line-height:1.72;color:#55453b;overflow-wrap:anywhere}
+
 

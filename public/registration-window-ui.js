@@ -350,8 +350,8 @@ function applyOfficialBranding(){
   oc.publicRegistrationStatus=sc.status;
   oc.publicRegistrationNote=sc.note;
   oc.journeyStatus=sc.title+' — '+sc.note;
-  oc.registrationPrepareStatus=sc.title+'。'+sc.note;
-  oc.printBriefState=sc.title+'｜'+sc.note;
+  oc.registrationPrepareStatus=sc.title+(l==='zh'?'。':' — ')+sc.note;
+  oc.printBriefState=sc.title+(l==='zh'?'｜':' · ')+sc.note;
  }
  document.querySelectorAll('[data-l],[data-t]').forEach(el=>{
   const key=el.dataset.l||el.dataset.t;

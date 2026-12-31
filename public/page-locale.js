@@ -729,6 +729,78 @@ Object.assign(texts.ne,{supplementKeepKey:'पहिलेकै सुर र�
 Object.assign(texts.zh,{supplementUploadUnavailable:'目前無法直接上傳補件影片。請聯絡主辦單位確認補件方式與期限。'});
 Object.assign(texts.en,{supplementUploadUnavailable:'Direct upload is unavailable right now. Contact the organizer to confirm how to submit your video and the deadline.'});
 Object.assign(texts.ne,{supplementUploadUnavailable:'अहिले भिडियो सिधै अपलोड गर्न सकिँदैन। भिडियो बुझाउने तरिका र समयसीमाबारे आयोजकसँग सम्पर्क गर्नुहोस्।'});
+Object.assign(texts.zh,{
+ "news03body":"每人最多 5 支 60–90 秒的本人連續演唱影片，面貌與歌聲清楚；可清唱、用伴奏或現場樂器。禁止對嘴、他人聲音、修音及不同次演唱拼接。評審逐支評選，只採得分最高的一支作為海選成績。可貼上開放觀看的外部影片連結（公開／不公開），或使用手機直接上傳；外部影片連結須維持可開啟至海選結果公布。",
+ "registrationPrepareBody":"免費報名（無報名費）。請準備姓名、出生日期、聯絡方式（電話、Email 與常用聯絡帳號，帳號選填）、居住地、選定的 A 區布德沃爾（Butwal）或 B 區婆羅多布爾（Bharatpur）及 1–5 支 Demo 影片資訊（每支 60–90 秒）。請透過官方網站完成線上報名；如有協助需求請洽 goldenhimalpalace@gmail.com。",
+ "agePrepareBody":"免費報名（無報名費）。請準備姓名、出生日期、聯絡方式（電話、Email 與常用聯絡帳號，帳號選填）、居住地、選定的 A 區布德沃爾（Butwal）或 B 區婆羅多布爾（Bharatpur）及 1–5 支 Demo 影片資訊（每支 60–90 秒）。請透過官方網站完成線上報名；如有協助需求請洽 goldenhimalpalace@gmail.com。",
+ "news06lead":"以非宗教歌曲為主・不得違反既有合約・注意時限",
+ "awardPayoutLabel":"獎金發放與扣繳",
+ "awardPayoutRule":"各次獎金於完成身分及領獎資料確認後 30 日內支付，相關稅賦扣繳依規定辦理。",
+ "awardVoucherLabel":"餐飲折抵券規定",
+ "awardVoucherRule":"每張 NPR 10,000，不折現、不以後續晉級或得名為條件；同一選手當季限領一張，提交多支影片不增加張數，使用條件與期限依公告。",
+ "awardContractLabel":"得獎者優先洽約權",
+ "awardContractRule":"主辦單位於得獎公告後 30 日內享有與第一、二、三名獎得獎者優先洽談演出或音樂合作之權利；合作內容另簽書面契約，不等於自動簽約，未簽約不影響已取得之獎項與獎金。",
+ "ruleLiveExpensesLabel":"交通、食宿與器材自理",
+ "ruleLiveExpensesRule":"現場舞台設備依主辦公告，其餘器材、協演人員、交通及食宿由選手自理；上下台與彩排須配合安排，不得延長演唱時間。",
+ "ruleLiveBackingLabel":"伴奏音檔、超時與設備故障",
+ "ruleLiveBackingRule":"伴奏須依公告格式提交音檔，不得現場以串流播放替代。演唱超時得停止演出，依已完成部分評分且不另扣超時分；因主辦設備故障中斷經確認後得重新演唱。",
+ "ruleCheckinMediaLabel":"現場報到與影音使用授權",
+ "ruleCheckinMediaRule":"須依指定時間報到並出示年齡證明，經叫號及聯繫仍未到場視同棄權。參賽者同意主辦單位於本賽事直播、報導、宣傳及存檔範圍內使用 Demo 與現場影音並於官方及合作媒體刊播；其他商業使用另行取得同意。",
+ "ruleTiebreakerLabel":"同分處理規則",
+ "ruleTiebreakerRule":"海選同分依技巧、情感比較；實體賽依技巧、情感、台風、儀態依序比較。區域決賽 PK 仍同分由評審團記名表決；總決賽同分先比專業評審平均分，仍同分由評審團記名表決。",
+ "ruleFairnessChangesLabel":"舞弊處置與活動異動",
+ "ruleFairnessChangesRule":"提供不實資料、代唱或參與灌票舞弊者得取消資格並告知理由。遇延期、取消或重大異動，以官網公告並通知受影響者為準，且不追溯變更已完成階段之評分。"
+});
+Object.assign(texts.en,{
+ "news03body":"Up to five 60–90-second uninterrupted videos showing your face and real singing voice (a cappella, backing track, or live instrument). No lip-sync, voice replacement, pitch correction, or stitched performances. Judges score each Demo; only your highest-scoring Demo determines your audition result. Submit via open-access external links (Public / Unlisted) or direct phone upload; external links must remain viewable until audition results are announced.",
+ "registrationPrepareBody":"Free to enter (no registration fee). Prepare your name, date of birth, contact details (phone, email, and optional messaging handle), residence, chosen competition area — Area A (Butwal) or Area B (Bharatpur) — and 1–5 Demo videos (60–90s each). Submit online via the official website; for assistance contact goldenhimalpalace@gmail.com.",
+ "agePrepareBody":"Free to enter (no registration fee). Prepare your name, date of birth, contact details (phone, email, and optional messaging handle), residence, chosen competition area — Area A (Butwal) or Area B (Bharatpur) — and 1–5 Demo videos (60–90s each). Submit online via the official website; for assistance contact goldenhimalpalace@gmail.com.",
+ "news06lead":"Primarily non-religious songs · No contract conflicts · Time limits",
+ "awardPayoutLabel":"Payout timeline & tax",
+ "awardPayoutRule":"Cash prizes are paid within 30 days after identity and payout details are verified; applicable tax withholding applies.",
+ "awardVoucherLabel":"Dining voucher terms",
+ "awardVoucherRule":"NPR 10,000 per voucher; non-redeemable for cash and not contingent on advancing or winning. Limit one per contestant per quarter; multiple Demos do not increase voucher count.",
+ "awardContractLabel":"30-day priority negotiation",
+ "awardContractRule":"Within 30 days of winner announcement, the organizer has priority to discuss performance or music collaborations with 1st, 2nd, and 3rd Prize winners under a separate written contract; declining does not affect prizes or cash awards.",
+ "ruleLiveExpensesLabel":"Travel, lodging & extra gear",
+ "ruleLiveExpensesRule":"Stage equipment follows official notices; contestants cover their own extra instruments, accompanists, travel, meals, and lodging. Stage flow and rehearsals follow organizer scheduling without extending song time.",
+ "ruleLiveBackingLabel":"Backing files, overtime & equipment",
+ "ruleLiveBackingRule":"Submit backing tracks in the announced audio format — live streaming playback is not allowed. Overtime performances may be stopped and scored as completed without extra penalty; verified organizer equipment failures allow a redo.",
+ "ruleCheckinMediaLabel":"Check-in & media consent",
+ "ruleCheckinMediaRule":"Check in on time with valid age ID; missing roll call and outreach counts as forfeiture. Entrants consent to organizer use of Demo and live footage for contest livestreaming, reporting, promotion, archiving, and partner media; other commercial uses require separate consent.",
+ "ruleTiebreakerLabel":"Tie-breaking rules",
+ "ruleTiebreakerRule":"Audition ties are broken by Technique, then Emotion; live ties by Technique, Emotion, Stage Presence, and Presentation. Regional PK ties are decided by signed judges' vote; Grand Final ties compare judge average first, then signed judges' vote.",
+ "ruleFairnessChangesLabel":"Disqualification & schedule changes",
+ "ruleFairnessChangesRule":"False details, proxy singing, or vote manipulation may result in disqualification with stated reasons. Postponements, cancellations, or major changes follow official website announcements and direct notice without retroactively changing completed scores."
+});
+Object.assign(texts.ne,{
+ "news02body":"१८ वर्ष पूरा भएका जो-कोहीले निःशुल्क व्यक्तिगत दर्ता गर्न सक्नुहुन्छ (शैक्षिक योग्यता अनिवार्य छैन, पेशागत सीमा छैन, एउटै वर्ग)। विश्वविद्यालयका विद्यार्थी र अन्य वयस्क सबै एउटै वर्गमा प्रतिस्पर्धा गर्छन्। लुम्बिनी, बागमती (विशेषतः चितवन) र गण्डकी प्रदेश प्राथमिकतामा छन्, साथै नेपालभरका योग्य गायकहरू सहभागी हुन सक्नुहुन्छ। क्षेत्र A बुटवल (Butwal) वा क्षेत्र B भरतपुर (Bharatpur) छान्नुहोस्; क्षेत्रीय चरण सोही क्षेत्रमा पूरा गर्नुपर्छ। विद्यमान सम्झौता उल्लङ्घन गर्न पाइँदैन र कुनै पनि चरणमा अरूको सट्टा गाउन पाइँदैन।",
+ "ageNewsBody":"१८ वर्ष पूरा भएका जो-कोहीले निःशुल्क व्यक्तिगत दर्ता गर्न सक्नुहुन्छ (शैक्षिक योग्यता अनिवार्य छैन, पेशागत सीमा छैन, एउटै वर्ग)। विश्वविद्यालयका विद्यार्थी र अन्य वयस्क सबै एउटै वर्गमा प्रतिस्पर्धा गर्छन्। लुम्बिनी, बागमती (विशेषतः चितवन) र गण्डकी प्रदेश प्राथमिकतामा छन्, साथै नेपालभरका योग्य गायकहरू सहभागी हुन सक्नुहुन्छ। क्षेत्र A बुटवल (Butwal) वा क्षेत्र B भरतपुर (Bharatpur) छान्नुहोस्; क्षेत्रीय चरण सोही क्षेत्रमा पूरा गर्नुपर्छ। विद्यमान सम्झौता उल्लङ्घन गर्न पाइँदैन र कुनै पनि चरणमा अरूको सट्टा गाउन पाइँदैन।",
+ "news03body":"अनुहार र वास्तविक स्वर स्पष्ट देखिने ६०–९० सेकेन्डका बढीमा पाँच निरन्तर गायन भिडियो पेस गर्न सकिन्छ। लिपसिङ्क, अर्काको स्वर, पिच सुधार वा फरक रेकर्ड जोड्न पाइँदैन। प्रत्येक डेमोको अंकमध्ये उच्चतम अंक मात्र छनोटमा गनिन्छ। खुला भिडियो लिङ्क (Public / Unlisted) वा फोनबाट प्रत्यक्ष अपलोड गर्न सकिन्छ; बाहिरी भिडियो लिङ्क अडिसन नतिजा प्रकाशित नभएसम्म खुल्ने राख्नुपर्छ।",
+ "registrationPrepareBody":"दर्ता निःशुल्क छ (कुनै शुल्क छैन)। नाम, जन्म मिति, सम्पर्क विवरण (फोन, इमेल र वैकल्पिक मेसेजिङ खाता), बसोबास ठेगाना, क्षेत्र A बुटवल (Butwal) वा क्षेत्र B भरतपुर (Bharatpur) र १–५ डेमो भिडियो (६०–९० सेकेन्ड) तयार राख्नुहोस्। आधिकारिक वेबसाइटबाट अनलाइन दर्ता गर्नुहोस्; सहयोगका लागि goldenhimalpalace@gmail.com मा सम्पर्क गर्नुहोस्।",
+ "agePrepareBody":"दर्ता निःशुल्क छ (कुनै शुल्क छैन)। नाम, जन्म मिति, सम्पर्क विवरण (फोन, इमेल र वैकल्पिक मेसेजिङ खाता), बसोबास ठेगाना, क्षेत्र A बुटवल (Butwal) वा क्षेत्र B भरतपुर (Bharatpur) र १–५ डेमो भिडियो (६०–९० सेकेन्ड) तयार राख्नुहोस्। आधिकारिक वेबसाइटबाट अनलाइन दर्ता गर्नुहोस्; सहयोगका लागि goldenhimalpalace@gmail.com मा सम्पर्क गर्नुहोस्।",
+ "awardFaq2A":"२०२७ को पहिलो सिजनमा जनवरी १–३१ मा एक मात्र अडिसन हुन्छ; अप्रिल १४ त्रैमासिक ग्रान्ड फाइनल हो। आगामी सिजनहरू आयोजकले छुट्टै घोषणा गर्नेछन्।",
+ "news06lead":"मुख्यतः गैर-धार्मिक गीत · विद्यमान सम्झौता उल्लङ्घन नहुने · समय सीमा",
+ "ruleSong":"गीत मुख्यतः गैर-धार्मिक हुनुपर्छ, गीत र भाषा आयोजकबाट स्वीकृत हुनुपर्छ र विद्यमान सम्झौता उल्लङ्घन गर्न पाइँदैन। अनलाइन डेमो ६०–९० सेकेन्ड, क्षेत्रीय प्राथमिक ९० सेकेन्ड, ग्रान्ड फाइनल तोकिएको सूचीबाट १ गीत (अधिकतम ४ मिनेट)। क्षेत्रीय सेमिफाइनल र क्षेत्रीय फाइनलको समय सीमा प्रतियोगिताअघि घोषणा गरिनेछ।",
+ "ruleAccompaniment":"ब्याकिङ ट्र्याकमा मूल गायकको चिन्न सकिने मुख्य स्वर हुनु हुँदैन। ७ दिनअघि सूचित गरी स्वीकृत भएमा वाद्यवादक, ब्यान्ड वा नर्तक साथ राख्न सकिन्छ; तर मूल्याङ्कन, छनोट र पुरस्कार मुख्य गायक (क्याप्टेन) लाई मात्र हुन्छ, सहयोगीलाई अङ्क दिइँदैन, कोटा ओगट्दैनन्, सँगै छनोट हुँदैनन् र अरूको सट्टा गाउन पाइँदैन।",
+ "scoring":"डेमो: प्रविधि ६०%, भावना ४०% (उच्चतम डेमो गणना)। प्रत्यक्ष चरण: प्रविधि ४०%, भावना ३०%, मञ्च प्रस्तुति २०%, व्यक्तित्व १०%। सेमिफाइनलमा निर्णायकको कुल योग र अन्य चरणमा औसत अङ्क प्रयोग हुन्छ। प्रत्येक चरणको अङ्क स्वतन्त्र रूपमा गणना हुन्छ र अर्को चरणमा सारिँदैन।",
+ "awardPayoutLabel":"पुरस्कार भुक्तानी र कर",
+ "awardPayoutRule":"पहिचान र भुक्तानी विवरण प्रमाणित भएको ३० दिनभित्र नगद पुरस्कार दिइन्छ; प्रचलित नियमअनुसार कर कट्टी लागू हुन्छ।",
+ "awardVoucherLabel":"भोजन भौचर नियम",
+ "awardVoucherRule":"प्रति भौचर NPR 10,000; नगदमा साट्न मिल्दैन र छनोट वा जितमा निर्भर हुँदैन। प्रति प्रतियोगी प्रति सिजन १ मात्र; धेरै डेमो पठाउँदा भौचर सङ्ख्या बढ्दैन।",
+ "awardContractLabel":"विजेतासँग ३० दिने प्राथमिकता वार्ता",
+ "awardContractRule":"नतिजा घोषणाको ३० दिनभित्र आयोजकले प्रथम, द्वितीय र तृतीय पुरस्कार विजेतासँग प्रस्तुति वा सङ्गीत सहकार्यबारे प्राथमिकताका साथ छलफल गर्न पाउनेछ। छुट्टै लिखित सम्झौता बिना स्वतः सम्झौता हुँदैन र सहकार्य नगरे पनि पुरस्कार प्रभावित हुँदैन।",
+ "ruleLiveExpensesLabel":"यात्रा, बसोबास र अतिरिक्त सामग्री",
+ "ruleLiveExpensesRule":"मञ्चका उपकरण सूचनाअनुसार उपलब्ध हुन्छन्; बाँकी सामग्री, सहयोगी, यात्रा, खाना र बसोबास खर्च प्रतियोगी आफैँले व्यहोर्नुपर्छ। मञ्च र रिहर्सल समय पालना गर्नुपर्छ।",
+ "ruleLiveBackingLabel":"ब्याकिङ अडियो, समय नाघेमा र उपकरण समस्या",
+ "ruleLiveBackingRule":"ब्याकिङ ट्र्याक तोकिएको अडियो ढाँचामा बुझाउनुपर्छ, मञ्चमा लाइभ स्ट्रिमिङ बजाउन पाइँदैन। समय नाघेमा प्रस्तुति रोकेर पूरा भएको भागबाट अतिरिक्त कटौती बिना अङ्क दिइन्छ; आयोजकको उपकरण बिग्रिए पुष्टिपछि पुनः गाउन पाइन्छ।",
+ "ruleCheckinMediaLabel":"उपस्थिति र अडियो-भिडियो अनुमति",
+ "ruleCheckinMediaRule":"तोकिएको समयमा उमेर प्रमाणसहित उपस्थित हुनुपर्छ; नाम बोलाउँदा र सम्पर्क गर्दा नआएमा स्वतः नाम फिर्ता मानिन्छ। प्रतियोगिताको प्रत्यक्ष प्रसारण, समाचार, प्रचार, अभिलेख र सहयोगी मिडियामा डेमो र प्रत्यक्ष भिडियो प्रयोग गर्न सहमति मानिनेछ; अन्य व्यावसायिक प्रयोगका लागि छुट्टै सहमति लिइनेछ।",
+ "ruleTiebreakerLabel":"अङ्क बराबर (Tie) भएमा नियम",
+ "ruleTiebreakerRule":"अडिसनमा अङ्क बराबर भए पहिले प्रविधि र त्यसपछि भावना हेरिन्छ; प्रत्यक्ष चरणमा प्रविधि, भावना, मञ्च प्रस्तुति र व्यक्तित्व क्रमशः हेरिन्छ। क्षेत्रीय PK मा अझै बराबर भए निर्णायकको नामसहित मतदान हुन्छ; ग्रान्ड फाइनलमा पहिले निर्णायकको औसत र अझै बराबर भए निर्णायकको नामसहित मतदान हुन्छ।",
+ "ruleFairnessChangesLabel":"अयोग्यता र कार्यक्रम परिवर्तन",
+ "ruleFairnessChangesRule":"झुटो विवरण, अरूको सट्टा गायन वा मत धाँधली भए कारणसहित अयोग्य घोषित गर्न सकिन्छ। मिति सरेमा, रद्द भएमा वा मुख्य परिवर्तन भए आधिकारिक वेबसाइट सूचना र प्रत्यक्ष जानकारी मान्य हुनेछ र सम्पन्न चरणको अङ्क परिवर्तन गरिँदैन।"
+});
 function apply(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;
  document.querySelectorAll('[data-l]').forEach(el=>{el.textContent=el.dataset.lValue===undefined?t(el.dataset.l):t(el.dataset.l).replace('{value}',()=>el.dataset.lValue)});
