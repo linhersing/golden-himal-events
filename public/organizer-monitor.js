@@ -396,6 +396,61 @@
   return list;
  }
 
+ // Manual diagnostic. Keep its state independent of the periodic funnel refresh.
+ let probeData=null,probeBusy=false,probeError=false,probeEpoch=0;
+ function clearProbe(){probeEpoch++;probeBusy=false;probeData=null;probeError=false}
+ async function getProbe(run){
+  if(probeBusy||!checkCurrent())return;
+  const ticket=++probeEpoch;
+  probeBusy=true;probeError=false;
+  render();
+  try{
+   const result=await fetch('/api/e2e/organizer-self-check',{
+    method:run?'POST':'GET',credentials:'same-origin',cache:'no-store',
+    headers:{'X-GHV-Scope':'staff','Content-Type':'application/json'},
+    ...(run?{body:JSON.stringify({action:'run'})}:{})
+   });
+   const data=await result.json();
+   if(!result.ok||!data.ok||!data.live)throw Error('probe');
+   if(ticket===probeEpoch)probeData=data;
+  }catch{if(ticket===probeEpoch)probeError=true}
+  finally{if(ticket===probeEpoch){probeBusy=false;if(checkCurrent())render()}}
+ }
+ function probePanel(){
+  const tr=(zh,en,ne)=>({zh,en,ne})[langKey()];
+  const box=el('article',null,'monitor-dist-card');
+  box.append(el('h3',tr('直傳報名自我檢測','Direct upload self-check','भिडियो अपलोड जाँच')));
+  const note=s=>box.append(el('p',s,'minor'));
+  note(tr('手動上傳 62 秒測試片，使用少量 Stream 額度，完成後自動清理。每 5 分鐘限一次，不占參賽名額。','Uploads a 62-second test clip, uses some Stream quota and cleans up automatically. Once per 5 minutes. No contest slot used.','६२ सेकेन्डको परीक्षण भिडियो अपलोड गरेर स्वतः हटाइन्छ। केही Stream कोटा लाग्छ। ५ मिनेटमा एक पटक। प्रतियोगिताको स्थान लिँदैन।'));
+  const button=el('button',probeBusy?tr('檢查中…','Checking…','जाँच हुँदैछ…'):tr('執行直傳報名檢測','Run upload check','अपलोड जाँच गर्नुहोस्'),'btn btn-primary');
+  button.type='button';button.disabled=probeBusy;button.onclick=()=>getProbe(true);
+  const read=el('button',tr('讀取最近結果','Read latest result','पछिल्लो नतिजा हेर्नुहोस्'),'btn btn-soft');
+  read.type='button';read.disabled=probeBusy;read.onclick=()=>getProbe(false);
+  box.append(button,read);
+  if(probeError){note(tr('結果讀取失敗，請稍後讀取最近結果。','Unavailable. Read the latest result later.','नतिजा उपलब्ध छैन। पछि हेर्नुहोस्।'));return box}
+  if(!probeData||probeBusy)return box;
+  const {report:r,started,phase,busy,ambiguous,live}=probeData;
+  const date=ts=>new Date(ts*1000).toLocaleString(undefined,{timeZone:'Asia/Kathmandu'});
+  if(busy)note(tr('執行中或尚在冷卻，本次未重跑。','Running or cooling down. No new run.','जाँच चलिरहेको छ वा केही समय पर्खनुहोस्।'));
+  if(ambiguous||phase==='issuing')note(tr('上傳授權尚未確認，請稍後讀取結果。若持續未確認，請核對 Stream。','Upload authorization unconfirmed. Check Stream if this persists.','अपलोड अनुमति पुष्टि भएको छैन। आवश्यक परे Stream हेर्नुहोस्।'));
+  box.append(el('h4',tr('正式站紀錄 · 尼泊爾時間','Live evidence · Nepal time','प्रत्यक्ष तथ्याङ्क · नेपाल समय')));
+  note(tr('報名開放','Registration open','दर्ता खुला')+' '+(live.open?'✓':'—')+' · '+tr('寄信設定','Email configuration','इमेल सेटिङ')+' '+(live.mail?'✓':'—'));
+  const unknown=tr('未驗證','Not verified','पुष्टि छैन');
+  for(const [key,label] of [['login',tr('最近會員驗證','Latest member verification','पछिल्लो सदस्य प्रमाणीकरण')],['upload',tr('最近就緒原片的建立時間','Latest ready source created','तयार भिडियो सिर्जना')],['direct',tr('最近有效直傳報名','Latest active direct entry','पछिल्लो प्रत्यक्ष दर्ता')]]){
+   note(label+' · '+(Number.isFinite(live[key])?date(live[key]):live[key]==='unknown'?unknown:tr('無紀錄','No record','रेकर्ड छैन')));
+  }
+  box.append(el('h4',tr('隔離測試','Isolated test','छुट्टै परीक्षण')+' · '+(started?date(started):unknown)));
+  if(!r&&started)note(tr('尚無結果。若中斷，3 分鐘後再按執行以清理。','No result yet. If interrupted, run again after 3 minutes to clean up.','रोकिएमा ३ मिनेटपछि सफा गर्न फेरि चलाउनुहोस्।'));
+  if(r){
+   const labels=tr(['會員直傳設定','空間與額度','取得上傳授權','測試片傳輸','轉檔與片長','測試報名寫入、綁定及回讀','播放授權','讀取串流片段','清理測試資料'],['Member upload settings','Capacity','Upload authorization','Test transfer','Encoding and duration','Test entry, binding and readback','Playback authorization','Stream segment','Cleanup'],['सदस्य सेटिङ','क्षमता','अपलोड अनुमति','भिडियो अपलोड','रूपान्तरण र अवधि','परीक्षण दर्ता र पुनः जाँच','प्ले अनुमति','भिडियो खण्ड','सफाइ']);
+   const keys=['access','capacity','issue','upload','ready','bind','sign','media','cleanup'];
+   if(r.interrupted)note(tr('上次中斷，已清理。','Interrupted test cleaned up.','रोकिएको परीक्षण सफा भयो।'));
+   keys.forEach((k,i)=>note(labels[i]+' · '+(r[k]===true?tr('✓ 通過','✓ Passed','✓ सफल'):r[k]===false?tr('⚠ 未通過','⚠ Not passed','⚠ असफल'):unknown)));
+   if(!r.cleanup)note(tr('清理未確認，請檢查 Stream，勿重複上傳。','Cleanup unconfirmed. Check Stream before retrying.','सफाइ पुष्टि भएन। Stream जाँच गर्नुहोस्।'));
+  }
+  note(tr('測試不寄驗證信，不操作正式選手表單。讀取串流不代表手機已播放。','No OTP or live entry. Segment access does not verify playback on a phone.','OTP पठाइँदैन र वास्तविक दर्ता हुँदैन। फोनमा प्लेब्याक जाँच गरिएको छैन।'));
+  return box;
+ }
  function render(){
   const root=document.getElementById('organizer-funnel-monitor');
   if(!root||root.hidden)return;
@@ -422,6 +477,7 @@
   controls.append(refreshBtn,meta);
   header.append(titleWrap,controls);
   root.append(header);
+  root.append(probePanel());
 
   if(fetchError&&!state){
    const err=el('p',t.apiError,'paid-alert-box paid-status-unavailable');
@@ -647,6 +703,7 @@
    const root=document.getElementById('organizer-funnel-monitor');
    if(!root)return;
    stopTimer();
+   clearProbe();
    activeApi=api;checkCurrent=isCurrent;state=null;fetchError=false;loading=false;
    root.hidden=false;
    render();
@@ -654,6 +711,7 @@
    timer=setInterval(()=>{if(document.visibilityState==='visible'&&checkCurrent())refresh()},AUTO_REFRESH_MS);
   },
   clear(){
+   clearProbe();
    stopTimer();epoch++;activeApi=null;checkCurrent=()=>false;state=null;fetchError=false;loading=false;
    const root=document.getElementById('organizer-funnel-monitor');
    if(root)root.replaceChildren();

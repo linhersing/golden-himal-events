@@ -1,3 +1,4 @@
+import {selfCheck} from './organizer-self-check.js';
 import {humanSignupSource,publicSignupReady,publicSignupChecklist,reservePublicSend} from './staging-public-signup.js';
 import {staffLoginConfig,staffProtection,staffSource,reserveStaffAttempt} from './staging-staff-security.js';
 import {passwordModeReady,passwordIdentity,passwordRequest} from './staging-password-auth.js';
@@ -987,6 +988,14 @@ export async function handleE2E(request,env,ctx){
    if(isPost)return deny('method_not_allowed',405);
    const report=await buildOrganizerPaidServicesReport({db:env.DB,env,actor:a,now:NOW()});
    return report.ok?json({...report,testOnly:true},200,{'Cache-Control':'no-store'}):deny(report.error,403);
+  }
+  if(pathname==='/api/e2e/organizer-self-check'){
+   if(a.role!=='organizer')return deny('organizer_only',403);
+   if(isPost&&(await bodyJSON(request,100))?.action!=='run')return deny('invalid_request',400);
+   const probe=selfCheck(env,a,new URL(request.url).origin,isPost);
+   if(isPost&&ctx?.waitUntil)ctx.waitUntil(probe.catch(()=>{}));
+   try{return json({ok:true,...await probe},200,{'Cache-Control':'private, no-store'})}
+   catch{return deny('self_check_unavailable',503)}
   }
   if(pathname==='/api/e2e/organizer-monitor'){
    if(a.role!=='organizer')return deny('organizer_only',403);
