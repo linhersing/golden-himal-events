@@ -204,6 +204,30 @@ test('Official 2027 promo video band is safely wired with faststart MP4, poster,
    }
   }
  }
+
+ const home=read('index.html');
+ const homeSectionMatch=home.match(/<section[^>]*id="official-promo"[\s\S]*?<\/section>/);
+ assert.ok(homeSectionMatch,'index.html must include #official-promo section');
+ const homeSection=homeSectionMatch[0];
+ assert.ok(home.indexOf('id="official-promo"')>home.indexOf('class="portal-announcements-rail wrap"'),'homepage promo sits after announcements rail');
+ assert.ok(home.indexOf('id="official-promo"')<home.indexOf('class="portal-about wrap"'),'homepage promo sits before about section');
+ assert.ok(homeSection.includes('preload="none"'),'homepage video must use preload="none"');
+ assert.ok(homeSection.includes('playsinline'),'homepage video must use playsinline');
+ assert.ok(homeSection.includes('controls'),'homepage video must include native controls');
+ assert.ok(homeSection.includes('./media/voice-of-golden-himal-2027-official-promo.mp4'),'homepage references promo mp4');
+ assert.ok(homeSection.includes('./media/voice-of-golden-himal-2027-official-promo-poster.jpg'),'homepage references promo poster');
+ assert.equal((home.match(/class="portal-choice(?: portal-choice-primary)?"/g)||[]).length,3,'homepage keeps exactly 3 portal choice cards');
+ assert.ok(home.includes('./brand-portal.css?v=20270102b'),'index.html cache-busts brand-portal.css');
+ for(const lang of ['zh','en','ne']){
+  const matches=[...homeSection.matchAll(new RegExp(`<span class="portal-promo-l" lang="${lang}">([^<]+)</span>`,'g'))];
+  assert.ok(matches.length>=2,`missing homepage ${lang} promo heading/lead`);
+  if(lang==='en'||lang==='ne'){
+   for(const m of matches){
+    assert.ok(!CJK.test(m[1]),`homepage ${lang} promo text contains CJK: ${m[1]}`);
+    assert.ok(!CJK_PUNCT.test(m[1]),`homepage ${lang} promo text contains CJK punctuation: ${m[1]}`);
+   }
+  }
+ }
 });
 
 
