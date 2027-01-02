@@ -120,6 +120,54 @@
     turnstile_missing:()=>'後台已啟用真人驗證，但缺少 Turnstile 金鑰設定。',
     turnstile_optional_missing:()=>'尚未設定完整 Turnstile 金鑰，建議開賽前確認。',
     traffic_unavailable:()=>'網站造訪統計資料表尚未就緒，但不影響選手報名。'
+   },
+   trend:{
+    heading:'開賽以來每日趨勢曲線與報表',
+    range:n=>`第 ${n} 天`,
+    sinceLabel:'自 2027-01-01 起（尼泊爾時間）',
+    exportCsv:'匯出每日報表 CSV',
+    kpiDays:'累計觀察天數',
+    kpiDaysSub:d=>`起點 ${d}`,
+    kpiVisits:'累計官網造訪',
+    kpiVisitsPeak:d=>`最高單日 ${d}`,
+    kpiSubmitted:'累計有效報名',
+    kpiSubmittedToday:n=>`今日新增 +${n}`,
+    kpiDirect:'手機直傳佔比',
+    kpiDirectSub:n=>`直傳 ${n} 筆`,
+    tabTraffic:'① 官網造訪曲線',
+    tabFunnel:'② 轉換行動曲線',
+    tabCumulative:'③ 累計報名成長',
+    legVisits:'官網造訪',
+    legOtp:'請求驗證碼',
+    legVerified:'成功登入',
+    legSubmitted:'完成報名',
+    legCum:'累計報名',
+    legDailyBar:'當日新增',
+    dayTip:'點選圖上日期或下方按鈕，檢視該日明細',
+    dayLabel:d=>`${d} 單日明細`,
+    dVisits:'官網造訪',
+    dOtp:'請求驗證碼',
+    dVerified:'成功登入',
+    dVidStart:'開始直傳',
+    dVidReady:'影片就緒',
+    dSubmitted:'完成報名',
+    dMethod:'直傳 / 連結',
+    dRegions:'A 區 / B 區',
+    tableSummary:'展開每日完整數據表（最新在最上面）',
+    colDay:'日期',
+    colVisits:'造訪',
+    colOtp:'驗證碼',
+    colVerified:'登入',
+    colVidStart:'開始傳片',
+    colVidReady:'影片就緒',
+    colSub:'報名',
+    colDirect:'直傳',
+    colLink:'連結',
+    colRegA:'A區',
+    colRegB:'B區',
+    colCum:'累計',
+    note:'所有數字為匿名統計加總（不含個人姓名／Email／電話），與回收桶即時同步。',
+    noTraffic:'造訪紀錄表尚未啟用，僅顯示登入與報名曲線。'
    }
   },
   en:{
@@ -239,6 +287,54 @@
     turnstile_missing:()=>'Turnstile is required but keys are missing.',
     turnstile_optional_missing:()=>'Turnstile keys are not fully configured.',
     traffic_unavailable:()=>'Traffic stats table not ready (registration unaffected).'
+   },
+   trend:{
+    heading:'Daily Trend Curves & Report Since Launch',
+    range:n=>`Day ${n}`,
+    sinceLabel:'Since 2027-01-01 (Nepal time)',
+    exportCsv:'Export daily CSV',
+    kpiDays:'Days tracked',
+    kpiDaysSub:d=>`From ${d}`,
+    kpiVisits:'Total visits',
+    kpiVisitsPeak:d=>`Peak ${d}`,
+    kpiSubmitted:'Active entries',
+    kpiSubmittedToday:n=>`Today +${n}`,
+    kpiDirect:'Direct upload share',
+    kpiDirectSub:n=>`${n} direct`,
+    tabTraffic:'1. Visits curve',
+    tabFunnel:'2. Funnel actions',
+    tabCumulative:'3. Cumulative growth',
+    legVisits:'Visits',
+    legOtp:'OTP requested',
+    legVerified:'Signed in',
+    legSubmitted:'Submitted',
+    legCum:'Cumulative',
+    legDailyBar:'Daily new',
+    dayTip:'Tap any date on the chart or chip below to inspect that day',
+    dayLabel:d=>`Daily snapshot: ${d}`,
+    dVisits:'Visits',
+    dOtp:'OTP requested',
+    dVerified:'Signed in',
+    dVidStart:'Upload started',
+    dVidReady:'Video ready',
+    dSubmitted:'Submitted',
+    dMethod:'Direct / Link',
+    dRegions:'Area A / Area B',
+    tableSummary:'Show full daily table (newest first)',
+    colDay:'Date',
+    colVisits:'Visits',
+    colOtp:'OTP',
+    colVerified:'Login',
+    colVidStart:'Started',
+    colVidReady:'Ready',
+    colSub:'Entries',
+    colDirect:'Direct',
+    colLink:'Link',
+    colRegA:'Area A',
+    colRegB:'Area B',
+    colCum:'Total',
+    note:'All counts are anonymous totals (no names, emails, or phones) synced live with the Recycle Bin.',
+    noTraffic:'Traffic history table is unavailable; showing login and submission curves only.'
    }
   },
   ne:{
@@ -358,11 +454,59 @@
     turnstile_missing:()=>'Turnstile आवश्यक छ तर कुञ्जी सेट छैन।',
     turnstile_optional_missing:()=>'Turnstile कुञ्जी पूर्ण छैन।',
     traffic_unavailable:()=>'ट्राफिक तथ्याङ्क तयार छैन (दर्तामा असर छैन)।'
+   },
+   trend:{
+    heading:'सुरुवातदेखिको दैनिक प्रवृत्ति वक्र र प्रतिवेदन',
+    range:n=>`दिन ${n}`,
+    sinceLabel:'२०२७-०१-०१ देखि (नेपाल समय)',
+    exportCsv:'दैनिक CSV डाउनलोड',
+    kpiDays:'कुल अवलोकन दिन',
+    kpiDaysSub:d=>`सुरु ${d}`,
+    kpiVisits:'कुल वेबसाइट भ्रमण',
+    kpiVisitsPeak:d=>`उच्च दिन ${d}`,
+    kpiSubmitted:'सक्रिय आवेदन',
+    kpiSubmittedToday:n=>`आज +${n}`,
+    kpiDirect:'सिधा अपलोड हिस्सा',
+    kpiDirectSub:n=>`सिधा ${n}`,
+    tabTraffic:'१. भ्रमण वक्र',
+    tabFunnel:'२. प्रवाह गतिविधि',
+    tabCumulative:'३. कुल वृद्धि',
+    legVisits:'भ्रमण',
+    legOtp:'OTP अनुरोध',
+    legVerified:'सफल लगइन',
+    legSubmitted:'पेश आवेदन',
+    legCum:'कुल आवेदन',
+    legDailyBar:'दैनिक नयाँ',
+    dayTip:'त्यो दिनको विवरण हेर्न चार्ट वा तलको मितिमा ट्याप गर्नुहोस्',
+    dayLabel:d=>`दैनिक विवरण: ${d}`,
+    dVisits:'भ्रमण',
+    dOtp:'OTP अनुरोध',
+    dVerified:'सफल लगइन',
+    dVidStart:'अपलोड सुरु',
+    dVidReady:'भिडियो तयार',
+    dSubmitted:'पेश आवेदन',
+    dMethod:'सिधा / लिङ्क',
+    dRegions:'क्षेत्र A / क्षेत्र B',
+    tableSummary:'पूरा दैनिक तालिका हेर्नुहोस् (नयाँ पहिले)',
+    colDay:'मिति',
+    colVisits:'भ्रमण',
+    colOtp:'OTP',
+    colVerified:'लगइन',
+    colVidStart:'सुरु',
+    colVidReady:'तयार',
+    colSub:'आवेदन',
+    colDirect:'सिधा',
+    colLink:'लिङ्क',
+    colRegA:'क्षेत्र A',
+    colRegB:'क्षेत्र B',
+    colCum:'कुल',
+    note:'सबै तथ्याङ्क नामरहित योग हुन् (नाम, इमेल वा फोन राखिँदैन) र रिसाइकल बिनसँग तत्काल समेटिन्छन्।',
+    noTraffic:'भ्रमण इतिहास तालिका उपलब्ध छैन; लगइन र आवेदन वक्र मात्र देखाइएको छ।'
    }
   }
  };
 
- let activeApi=null,checkCurrent=()=>false,state=null,loading=false,fetchError=false,period='total',timer=null,epoch=0;
+ let activeApi=null,checkCurrent=()=>false,state=null,loading=false,fetchError=false,period='total',trendMode='traffic',selectedDay=null,timer=null,epoch=0;
 
  const langKey=()=>{const l=window.GHVLocale?.lang||document.documentElement?.lang||'zh';return l==='ne'?'ne':String(l).startsWith('en')?'en':'zh'};
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n};
@@ -451,6 +595,267 @@
   note(tr('測試不寄驗證信，不操作正式選手表單。讀取串流不代表手機已播放。','No OTP or live entry. Segment access does not verify playback on a phone.','OTP पठाइँदैन र वास्तविक दर्ता हुँदैन। फोनमा प्लेब्याक जाँच गरिएको छैन।'));
   return box;
  }
+ const svgEl=(tag,attrs={})=>{
+  const n=document.createElementNS?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+  return n;
+ };
+ const shortDay=d=>typeof d==='string'&&d.length>=10?`${d.slice(5,7)}/${d.slice(8,10)}`:String(d||'');
+ function exportTrendCsv(trend,tr){
+  const header=[tr.colDay,tr.colVisits,tr.colOtp,tr.colVerified,tr.colVidStart,tr.colVidReady,tr.colSub,tr.colDirect,tr.colLink,tr.colRegA,tr.colRegB,tr.colCum];
+  const rows=trend.series.map(r=>[r.day,r.visits??'',r.otpUsers??0,r.verified??0,r.videoStarted??0,r.videoReady??0,r.submitted??0,r.directSubmitted??0,r.linkSubmitted??0,r.regionA??0,r.regionB??0,r.cumSubmitted??0]);
+  const esc=v=>{const s=String(v);return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
+  const csv='\uFEFF'+[header,...rows].map(line=>line.map(esc).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`ghv-daily-trend-${trend.until||'report'}.csv`;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+ function niceMax(val){
+  if(val<=4)return 4;
+  const pow=Math.pow(10,Math.floor(Math.log10(val)));
+  const norm=val/pow;
+  const step=norm<=1?1:norm<=2?2:norm<=5?5:10;
+  return step*pow;
+ }
+ function buildTrendSection(trend,t){
+  if(!trend||!Array.isArray(trend.series)||!trend.series.length)return null;
+  const tr=t.trend;
+  const series=trend.series;
+  if(!selectedDay||!series.some(r=>r.day===selectedDay))selectedDay=series[series.length-1].day;
+  const activeRow=series.find(r=>r.day===selectedDay)||series[series.length-1];
+  const totals=trend.totals||{};
+  const peaks=trend.peaks||{};
+  const hasTraffic=trend.trafficAvailable!==false&&series.some(r=>r.visits!==null&&r.visits!==undefined);
+  if(trendMode==='traffic'&&!hasTraffic)trendMode='funnel';
+
+  const card=el('section',null,'monitor-trend-card');
+  card.setAttribute('aria-label',tr.heading);
+
+  const head=el('div',null,'monitor-trend-head');
+  const titleWrap=el('div',null,'monitor-trend-title-wrap');
+  titleWrap.append(el('h3',tr.heading),el('span',`${tr.range(trend.dayCount||series.length)} · ${trend.since} ~ ${trend.until} · ${tr.sinceLabel}`,'monitor-trend-range'));
+  const csvBtn=el('button',tr.exportCsv,'btn btn-soft monitor-trend-export');
+  csvBtn.type='button';
+  csvBtn.onclick=()=>exportTrendCsv(trend,tr);
+  head.append(titleWrap,csvBtn);
+  card.append(head);
+
+  // 4 summary KPI tiles
+  const directPct=totals.submitted>0?Math.round((totals.directSubmitted||0)/totals.submitted*100):0;
+  const latestSub=series[series.length-1]?.submitted||0;
+  const kpis=el('div',null,'monitor-trend-kpis');
+  const kpiItems=[
+   {label:tr.kpiDays,val:fmtNum(trend.dayCount||series.length),sub:tr.kpiDaysSub(trend.since||'')},
+   {label:tr.kpiVisits,val:hasTraffic?fmtNum(totals.visits):'—',sub:hasTraffic&&peaks.visits?.value>0?tr.kpiVisitsPeak(`${shortDay(peaks.visits.day)} (${fmtNum(peaks.visits.value)})`):tr.kpiDaysSub(trend.since||'')},
+   {label:tr.kpiSubmitted,val:fmtNum(totals.submitted||0),sub:tr.kpiSubmittedToday(fmtNum(latestSub))},
+   {label:tr.kpiDirect,val:totals.submitted>0?`${directPct}%`:'—',sub:tr.kpiDirectSub(fmtNum(totals.directSubmitted||0))}
+  ];
+  for(const k of kpiItems){
+   const box=el('div',null,'monitor-trend-kpi');
+   box.append(el('small',k.label),el('strong',k.val),el('span',k.sub));
+   kpis.append(box);
+  }
+  card.append(kpis);
+
+  // Mode tabs
+  const tabs=el('div',null,'monitor-trend-tabs');
+  tabs.setAttribute('role','group');
+  const modes=[
+   ...(hasTraffic?[['traffic',tr.tabTraffic]]:[]),
+   ['funnel',tr.tabFunnel],
+   ['cumulative',tr.tabCumulative]
+  ];
+  for(const [id,label] of modes){
+   const btn=el('button',label,'monitor-trend-tab'+(trendMode===id?' active':''));
+   btn.type='button';btn.dataset.trendMode=id;btn.setAttribute('aria-pressed',String(trendMode===id));
+   btn.onclick=()=>{trendMode=id;render();};
+   tabs.append(btn);
+  }
+  card.append(tabs);
+  if(!hasTraffic)card.append(el('p',tr.noTraffic,'monitor-trend-note'));
+
+  // Active series definition
+  let lines=[],barKey=null,barColor='rgba(201,157,78,.28)';
+  if(trendMode==='traffic'){
+   lines=[{key:'visits',label:tr.legVisits,color:'#b88635',area:'rgba(201,157,78,.16)'}];
+  }else if(trendMode==='funnel'){
+   lines=[
+    {key:'otpUsers',label:tr.legOtp,color:'#b88635'},
+    {key:'verified',label:tr.legVerified,color:'#6e442c'},
+    {key:'submitted',label:tr.legSubmitted,color:'#2f7d4f'}
+   ];
+  }else{
+   lines=[{key:'cumSubmitted',label:tr.legCum,color:'#2f7d4f',area:'rgba(47,125,79,.13)'}];
+   barKey='submitted';
+  }
+
+  // Legend
+  const legend=el('div',null,'monitor-trend-legend');
+  for(const l of lines){
+   const item=el('span',null,'monitor-trend-legend-item');
+   const dot=el('span',null,'monitor-trend-dot');
+   dot.style.background=l.color;
+   item.append(dot,document.createTextNode?document.createTextNode(l.label):el('span',l.label));
+   legend.append(item);
+  }
+  if(barKey){
+   const item=el('span',null,'monitor-trend-legend-item');
+   const dot=el('span',null,'monitor-trend-dot');
+   dot.style.background='#d9b97e';
+   item.append(dot,document.createTextNode?document.createTextNode(tr.legDailyBar):el('span',tr.legDailyBar));
+   legend.append(item);
+  }
+  card.append(legend);
+
+  // Pure SVG Chart
+  const W=640,H=226,padL=38,padR=20,padT=20,padB=30;
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const n=series.length;
+  let rawMax=0;
+  for(const r of series){
+   for(const l of lines)rawMax=Math.max(rawMax,Number(r[l.key]||0));
+   if(barKey)rawMax=Math.max(rawMax,Number(r[barKey]||0));
+  }
+  const maxY=niceMax(rawMax);
+  const xAt=i=>n===1?padL+plotW/2:padL+(i/(n-1))*plotW;
+  const yAt=v=>padT+plotH-(Math.max(0,Number(v||0))/maxY)*plotH;
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'monitor-trend-svg',role:'img','aria-label':tr.heading});
+
+  // Grid & Y-axis ticks (4 steps)
+  for(let g=0;g<=4;g++){
+   const yVal=Math.round(maxY*g/4);
+   const y=padT+plotH-(plotH*g/4);
+   svg.append(svgEl('line',{x1:padL,y1:y.toFixed(1),x2:W-padR,y2:y.toFixed(1),class:'monitor-trend-gridline'}));
+   const txt=svgEl('text',{x:padL-6,y:(y+4).toFixed(1),'text-anchor':'end',class:'monitor-trend-axis-text'});
+   txt.textContent=String(yVal);
+   svg.append(txt);
+  }
+
+  // Optional daily bars (cumulative mode)
+  const barW=n===1?38:Math.max(4,Math.min(26,plotW/n*0.52));
+  if(barKey){
+   series.forEach((r,i)=>{
+    const v=Number(r[barKey]||0);
+    if(v<=0)return;
+    const x=xAt(i)-barW/2;
+    const y=yAt(v);
+    svg.append(svgEl('rect',{x:x.toFixed(1),y:y.toFixed(1),width:barW.toFixed(1),height:Math.max(2,padT+plotH-y).toFixed(1),rx:'3',fill:barColor}));
+   });
+  }
+
+  // Area & line paths
+  for(const l of lines){
+   const pts=series.map((r,i)=>({x:xAt(i),y:yAt(r[l.key]||0),v:Number(r[l.key]||0),day:r.day}));
+   if(l.area&&pts.length>1){
+    const areaD=`M ${pts[0].x.toFixed(1)} ${(padT+plotH).toFixed(1)} `+pts.map(p=>`L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')+` L ${pts[pts.length-1].x.toFixed(1)} ${(padT+plotH).toFixed(1)} Z`;
+    svg.append(svgEl('path',{d:areaD,fill:l.area}));
+   }else if(l.area&&pts.length===1){
+    const p=pts[0];
+    svg.append(svgEl('rect',{x:(p.x-22).toFixed(1),y:p.y.toFixed(1),width:'44',height:Math.max(2,padT+plotH-p.y).toFixed(1),rx:'4',fill:l.area}));
+   }
+   if(pts.length>1){
+    const lineD=pts.map((p,i)=>`${i===0?'M':'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    svg.append(svgEl('path',{d:lineD,fill:'none',stroke:l.color,'stroke-width':'2.6','stroke-linejoin':'round','stroke-linecap':'round'}));
+   }
+   pts.forEach(p=>{
+    const isSel=p.day===selectedDay;
+    const dot=svgEl('circle',{cx:p.x.toFixed(1),cy:p.y.toFixed(1),r:isSel?'5.5':'3.8',fill:l.color,class:'monitor-trend-dot-pt'});
+    svg.append(dot);
+    if(lines.length===1&&(n<=14||isSel)){
+     const lbl=svgEl('text',{x:p.x.toFixed(1),y:Math.max(12,p.y-9).toFixed(1),'text-anchor':'middle',class:'monitor-trend-val-text'});
+     lbl.textContent=String(p.v);
+     svg.append(lbl);
+    }
+   });
+  }
+
+  // X-axis labels (thinned automatically)
+  const stride=n<=8?1:Math.ceil(n/7);
+  series.forEach((r,i)=>{
+   if(i!==0&&i!==n-1&&i%stride!==0)return;
+   const txt=svgEl('text',{x:xAt(i).toFixed(1),y:H-9,'text-anchor':'middle',class:'monitor-trend-axis-text'});
+   txt.textContent=shortDay(r.day);
+   svg.append(txt);
+  });
+
+  // Transparent hit columns for click/tap day selection
+  const colW=n===1?plotW:plotW/(n-1);
+  series.forEach((r,i)=>{
+   const cx=xAt(i);
+   const hitX=n===1?padL:Math.max(padL,cx-colW/2);
+   const hitW=n===1?plotW:Math.min(W-padR,cx+colW/2)-hitX;
+   const hit=svgEl('rect',{x:hitX.toFixed(1),y:padT,width:Math.max(8,hitW).toFixed(1),height:plotH,class:'monitor-trend-hit'+(r.day===selectedDay?' is-selected':'')});
+   hit.onclick=()=>{selectedDay=r.day;render();};
+   svg.append(hit);
+  });
+
+  const svgWrap=el('div',null,'monitor-trend-svg-wrap');
+  svgWrap.append(svg);
+  card.append(svgWrap);
+
+  // Day selector chips (mobile-friendly quick tap)
+  const chips=el('div',null,'monitor-trend-days');
+  for(const r of [...series].slice(-14).reverse()){
+   const chip=el('button',shortDay(r.day),'monitor-trend-daychip'+(r.day===selectedDay?' active':''));
+   chip.type='button';
+   chip.setAttribute('aria-pressed',String(r.day===selectedDay));
+   chip.onclick=()=>{selectedDay=r.day;render();};
+   chips.append(chip);
+  }
+  card.append(chips);
+
+  // Selected day spotlight bar
+  const bar=el('div',null,'monitor-trend-daybar');
+  const barHead=el('div',null,'monitor-trend-daybar-head');
+  barHead.append(el('strong',tr.dayLabel(activeRow.day)),el('span',tr.dayTip));
+  const dl=el('dl',null,'monitor-trend-daystats');
+  const pairs=[
+   [tr.dVisits,activeRow.visits===null?'—':fmtNum(activeRow.visits)],
+   [tr.dOtp,fmtNum(activeRow.otpUsers||0)],
+   [tr.dVerified,fmtNum(activeRow.verified||0)],
+   [tr.dVidStart,fmtNum(activeRow.videoStarted||0)],
+   [tr.dVidReady,fmtNum(activeRow.videoReady||0)],
+   [tr.dSubmitted,fmtNum(activeRow.submitted||0)],
+   [tr.dMethod,`${fmtNum(activeRow.directSubmitted||0)} / ${fmtNum(activeRow.linkSubmitted||0)}`],
+   [tr.dRegions,`${fmtNum(activeRow.regionA||0)} / ${fmtNum(activeRow.regionB||0)}`]
+  ];
+  for(const [k,v] of pairs){
+   const cell=el('div');
+   cell.append(el('dt',k),el('dd',v));
+   dl.append(cell);
+  }
+  bar.append(barHead,dl);
+  card.append(bar);
+
+  // Collapsible full daily table (newest first)
+  const details=el('details',null,'monitor-trend-details');
+  details.append(el('summary',tr.tableSummary));
+  const tblWrap=el('div',null,'monitor-trend-table-wrap');
+  const tbl=el('table',null,'monitor-trend-table');
+  const thead=el('thead'),hr=el('tr');
+  for(const label of [tr.colDay,tr.colVisits,tr.colOtp,tr.colVerified,tr.colVidStart,tr.colVidReady,tr.colSub,tr.colDirect,tr.colLink,tr.colRegA,tr.colRegB,tr.colCum]){
+   hr.append(el('th',label));
+  }
+  thead.append(hr);
+  const tbody=el('tbody');
+  for(const r of [...series].reverse()){
+   const rowEl=el('tr',null,r.day===selectedDay?'is-selected':'');
+   for(const val of [r.day,r.visits===null?'—':fmtNum(r.visits),fmtNum(r.otpUsers||0),fmtNum(r.verified||0),fmtNum(r.videoStarted||0),fmtNum(r.videoReady||0),fmtNum(r.submitted||0),fmtNum(r.directSubmitted||0),fmtNum(r.linkSubmitted||0),fmtNum(r.regionA||0),fmtNum(r.regionB||0),fmtNum(r.cumSubmitted||0)]){
+    rowEl.append(el('td',val));
+   }
+   tbody.append(rowEl);
+  }
+  tbl.append(thead,tbody);
+  tblWrap.append(tbl);
+  details.append(tblWrap);
+  card.append(details);
+  card.append(el('p',tr.note,'monitor-trend-note'));
+  return card;
+ }
+
  function render(){
   const root=document.getElementById('organizer-funnel-monitor');
   if(!root||root.hidden)return;
@@ -578,6 +983,10 @@
   }
   root.append(stuckGrid);
 
+  // 2B. Daily trend curves & report since launch (read-only, zero PII)
+  const trendNode=buildTrendSection(state.dailyTrend,t);
+  if(trendNode)root.append(trendNode);
+
   // 3. 6-Stage funnel with Total / Today (Nepal) toggle
   const fHead=el('div',null,'monitor-funnel-head');
   fHead.append(el('h3',t.funnelHeading,'monitor-subhead'));
@@ -704,7 +1113,7 @@
    if(!root)return;
    stopTimer();
    clearProbe();
-   activeApi=api;checkCurrent=isCurrent;state=null;fetchError=false;loading=false;
+   activeApi=api;checkCurrent=isCurrent;state=null;fetchError=false;loading=false;selectedDay=null;
    root.hidden=false;
    render();
    refresh();
@@ -712,7 +1121,7 @@
   },
   clear(){
    clearProbe();
-   stopTimer();epoch++;activeApi=null;checkCurrent=()=>false;state=null;fetchError=false;loading=false;
+   stopTimer();epoch++;activeApi=null;checkCurrent=()=>false;state=null;fetchError=false;loading=false;selectedDay=null;
    const root=document.getElementById('organizer-funnel-monitor');
    if(root)root.replaceChildren();
   },

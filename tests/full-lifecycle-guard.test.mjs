@@ -1120,6 +1120,28 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  assert.equal(report.stuck.videoReadyNotSubmitted,1,'m-en video ready without active app');
  assert.equal(report.stuck.videoStuck,1);
  assert.equal(report.stuck.videoInvalid24h,1);
+ assert.ok(report.dailyTrend&&Array.isArray(report.dailyTrend.series),'organizer-monitor must include dailyTrend.series');
+ assert.equal(report.dailyTrend.until,report.nepalDay);
+ assert.equal(report.dailyTrend.dayCount,report.dailyTrend.series.length);
+ assert.ok(report.dailyTrend.series.length>=2,'dailyTrend must include earlier day and today');
+ const nepalDayOf=s=>new Date((s+20700)*1000).toISOString().slice(0,10);
+ const earlierDay=nepalDayOf(now-170000);
+ const todayRow=report.dailyTrend.series.find(r=>r.day===report.nepalDay);
+ const earlierRow=report.dailyTrend.series.find(r=>r.day===earlierDay);
+ assert.ok(todayRow&&earlierRow,'dailyTrend must contain both today and earlier day buckets');
+ assert.equal(todayRow.visits,2);
+ assert.equal(todayRow.otpUsers,4);
+ assert.equal(todayRow.verified,2);
+ assert.equal(todayRow.submitted,1,'today bucket must exclude recycled app-en-del');
+ assert.equal(todayRow.directSubmitted,1);
+ assert.equal(todayRow.linkSubmitted,0);
+ assert.equal(todayRow.regionA,1);
+ assert.equal(todayRow.regionB,0);
+ assert.equal(earlierRow.submitted,1);
+ assert.equal(earlierRow.linkSubmitted,1);
+ assert.equal(earlierRow.regionB,1);
+ assert.equal(report.dailyTrend.series[report.dailyTrend.series.length-1].cumSubmitted,2);
+ assert.equal(report.dailyTrend.totals.submitted,2);
  assert.deepEqual(report.breakdowns.languages,{ne:1,en:1,zh:1,unknown:0});
  assert.deepEqual(report.breakdowns.uploadMethods,{direct:1,externalLink:1});
  assert.deepEqual(report.breakdowns.regions,{A:1,B:1,other:0});
@@ -1227,6 +1249,8 @@ test('Gate 21: organizer-only system monitor funnel, bottleneck alerts, zero-PII
  // 6. Backoffice HTML Tab 4 consolidation check
  const boHtml=await readFile('public/backoffice.html','utf8');
  assert.ok(boHtml.includes('data-monitor-tab="monitor"'),'backoffice must include 4th monitor tab button');
+ assert.ok(boHtml.includes('organizer-monitor-trends.css?v=20270102a'),'backoffice must load organizer-monitor-trends.css');
+ assert.ok(boHtml.includes('organizer-monitor.js?v=20270102trend1'),'backoffice must load updated organizer-monitor.js');
  const monBlockStart=boHtml.indexOf('<div id="monitor-dashboard"');
  assert.ok(monBlockStart>0,'backoffice must include #monitor-dashboard');
  const monBlock=boHtml.slice(monBlockStart);
