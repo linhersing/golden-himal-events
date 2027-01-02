@@ -173,3 +173,37 @@ test('Official-mode registrationPrepareStatus and printBriefState have zero Chin
  }
 });
 
+test('Official 2027 promo video band is safely wired with faststart MP4, poster, and pure trilingual labels',async()=>{
+ const {statSync}=await import('node:fs');
+ const voice=read('public/voice.html');
+ const sectionMatch=voice.match(/<section[^>]*id="official-promo"[\s\S]*?<\/section>/);
+ assert.ok(sectionMatch,'voice.html must include #official-promo section');
+ const section=sectionMatch[0];
+ assert.ok(voice.indexOf('id="official-promo"')>voice.indexOf('id="ghv-entry-window"'),'promo sits after entry status bar');
+ assert.ok(voice.indexOf('id="official-promo"')<voice.indexOf('id="voice-prizes"'),'promo sits before prize section');
+ assert.ok(section.includes('preload="none"'),'video must use preload="none" for mobile speed');
+ assert.ok(section.includes('playsinline'),'video must use playsinline');
+ assert.ok(section.includes('controls'),'video must include native controls');
+ const mp4Rel='public/media/voice-of-golden-himal-2027-official-promo.mp4';
+ const posterRel='public/media/voice-of-golden-himal-2027-official-promo-poster.jpg';
+ assert.ok(section.includes('./media/voice-of-golden-himal-2027-official-promo.mp4'),'references promo mp4');
+ assert.ok(section.includes('./media/voice-of-golden-himal-2027-official-promo-poster.jpg'),'references promo poster');
+ const mp4Size=statSync(new URL('../'+mp4Rel,import.meta.url)).size;
+ const posterSize=statSync(new URL('../'+posterRel,import.meta.url)).size;
+ assert.ok(mp4Size>100*1024&&mp4Size<24*1024*1024,`mp4 size out of bounds: ${mp4Size}`);
+ assert.ok(posterSize>10*1024&&posterSize<500*1024,`poster size out of bounds: ${posterSize}`);
+ const CJK=/[\u4e00-\u9fff]/;
+ const CJK_PUNCT=/[。｜、，；：（）「」]/;
+ for(const lang of ['zh','en','ne']){
+  const matches=[...section.matchAll(new RegExp(`<span class="voice-promo-l" lang="${lang}">([^<]+)</span>`,'g'))];
+  assert.ok(matches.length>=2,`missing ${lang} promo heading/lead`);
+  if(lang==='en'||lang==='ne'){
+   for(const m of matches){
+    assert.ok(!CJK.test(m[1]),`${lang} promo text contains CJK: ${m[1]}`);
+    assert.ok(!CJK_PUNCT.test(m[1]),`${lang} promo text contains CJK punctuation: ${m[1]}`);
+   }
+  }
+ }
+});
+
+
