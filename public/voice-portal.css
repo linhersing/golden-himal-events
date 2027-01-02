@@ -419,3 +419,32 @@ body[data-page="home"] .voice-promo-stage video{
  }
 }
 
+/* 9. Official TikTok channel pill inside #contact — matches Palace bronze-espresso palette */
+body[data-page="home"] .ghv-contact-tiktok{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:5px 13px;
+ padding:12px 14px;
+ min-height:56px;
+ min-width:0;
+ max-width:100%;
+ box-sizing:border-box;
+ border:1px solid rgba(212,175,112,.5);
+ border-radius:10px;
+ background:linear-gradient(135deg,#261d19 0%,#3a2820 100%);
+ color:#fffaf2;
+ text-decoration:none;
+ box-shadow:0 2px 8px rgba(38,29,25,.14);
+ transition:background-color .16s ease,border-color .16s ease;
+}
+body[data-page="home"] .ghv-contact-tiktok:hover,
+body[data-page="home"] .ghv-contact-tiktok:focus-visible{
+ background:linear-gradient(135deg,#1c1512 0%,#2d1e17 100%);
+ border-color:rgba(232,199,136,.84);
+}
+body[data-page="home"] .ghv-contact-tiktok:focus-visible{outline:3px solid #bb925f;outline-offset:4px}
+body[data-page="home"] .ghv-contact-tiktok .ghv-contact-phone{font-size:1rem;white-space:normal;overflow-wrap:anywhere}
+
+

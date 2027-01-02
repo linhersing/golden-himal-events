@@ -1600,6 +1600,40 @@ test('Gate 24: Exact-path official promo MP4 streams HTTP 206 byte ranges withou
  }
 });
 
+test('Gate 25: Official TikTok contact link is trilingual on index/voice, styled safely, and omitted from member.html',async()=>{
+ const [homeHtml,voiceHtml,memberHtml,portalCss,voiceCss]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../public/voice.html',import.meta.url),'utf8'),
+  readFile(new URL('../public/member.html',import.meta.url),'utf8'),
+  readFile(new URL('../public/brand-portal.css',import.meta.url),'utf8'),
+  readFile(new URL('../public/voice-portal.css',import.meta.url),'utf8'),
+ ]);
+ const expectedUrl='https://www.tiktok.com/@voice.of.golden.himal';
+ const cjkRe=/[\u3400-\u9fff\u3000-\u303f\uff00-\uffef：，。（）！？；「」『』、]/;
+ const devaRe=/[\u0900-\u097f]/;
+ for(const [label,html,spanCls] of [
+  ['index.html',homeHtml,'portal-promo-l'],
+  ['public/voice.html',voiceHtml,'voice-promo-l'],
+ ]){
+  assert.equal((html.match(/https:\/\/www\.tiktok\.com\/@voice\.of\.golden\.himal/g)||[]).length,1,`${label} must include exact TikTok URL once`);
+  const m=html.match(/<a class="ghv-contact-tiktok" href="([^"]+)" target="_blank" rel="noopener noreferrer">([\s\S]*?)<\/a>/);
+  assert.ok(m,`${label} must render .ghv-contact-tiktok with target="_blank" and rel="noopener noreferrer"`);
+  assert.equal(m[1],expectedUrl,`${label} TikTok href mismatch`);
+  const block=m[2];
+  for(const lang of ['zh','en','ne']){
+   const lm=block.match(new RegExp(`<span class="${spanCls}" lang="${lang}">([^<]+)<\\/span>`));
+   assert.ok(lm,`${label} missing ${lang} TikTok action label`);
+   const txt=lm[1];
+   if(lang==='zh') assert.ok(!devaRe.test(txt),`${label} zh label must not contain Devanagari`);
+   if(lang==='en') assert.ok(!cjkRe.test(txt)&&!devaRe.test(txt),`${label} en label must stay pure English`);
+   if(lang==='ne') assert.ok(!cjkRe.test(txt)&&devaRe.test(txt),`${label} ne label must contain Nepali without CJK`);
+  }
+ }
+ assert.ok(!/tiktok\.com/i.test(memberHtml),'public/member.html must not include TikTok links (live conversion & freeze protection)');
+ assert.match(portalCss,/body\[data-page="portal"\] \.ghv-contact-tiktok:focus-visible/);
+ assert.match(voiceCss,/body\[data-page="home"\] \.ghv-contact-tiktok:focus-visible/);
+});
+
 
 
 
