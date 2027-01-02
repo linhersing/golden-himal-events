@@ -1,0 +1,300 @@
+/* Isolated stylesheet for Backoffice Tab 4 Daily Trend Curves & Report.
+   Loaded ONLY by public/backoffice.html — zero impact on public/contestant pages. */
+
+.monitor-trend-card{
+ margin:0 0 18px;
+ padding:16px 16px 14px;
+ border:1px solid #e6d8c3;
+ border-top:3px solid #c99d4e;
+ border-radius:14px;
+ background:linear-gradient(180deg,#fffefb 0%,#fcf7ee 100%);
+ box-shadow:0 8px 22px -14px rgba(64,38,18,.18);
+ min-width:0;
+ box-sizing:border-box;
+ overflow-wrap:anywhere;
+}
+.monitor-trend-head{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:10px 14px;
+ margin-bottom:14px;
+}
+.monitor-trend-title-wrap{min-width:0;flex:1 1 240px}
+.monitor-trend-title-wrap h3{
+ margin:0;
+ font-size:1.08rem;
+ color:#3d241c;
+ line-height:1.35;
+}
+.monitor-trend-range{
+ display:inline-block;
+ margin-top:4px;
+ font-size:.82rem;
+ font-weight:700;
+ color:#886234;
+}
+.monitor-trend-export{
+ min-height:40px;
+ padding:6px 13px;
+ font-size:.84rem;
+ white-space:nowrap;
+}
+.monitor-trend-kpis{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:8px;
+ margin-bottom:14px;
+}
+.monitor-trend-kpi{
+ padding:10px 11px;
+ border-radius:10px;
+ border:1px solid #e8dac4;
+ background:#fffdf8;
+ display:grid;
+ gap:2px;
+ min-width:0;
+}
+.monitor-trend-kpi small{
+ font-size:.75rem;
+ font-weight:700;
+ color:#7c6248;
+ line-height:1.35;
+}
+.monitor-trend-kpi strong{
+ font-size:1.22rem;
+ color:#3d241c;
+ font-variant-numeric:tabular-nums;
+ line-height:1.25;
+}
+.monitor-trend-kpi span{
+ font-size:.74rem;
+ color:#786452;
+ font-variant-numeric:tabular-nums;
+ line-height:1.35;
+}
+.monitor-trend-tabs{
+ display:flex;
+ flex-wrap:wrap;
+ gap:7px;
+ margin-bottom:10px;
+}
+.monitor-trend-tab{
+ min-height:44px;
+ padding:7px 14px;
+ border:1px solid #d9c6aa;
+ border-radius:999px;
+ background:#fffdf8;
+ color:#593b29;
+ font:inherit;
+ font-size:.86rem;
+ font-weight:750;
+ cursor:pointer;
+ transition:background .15s,border-color .15s,color .15s;
+}
+.monitor-trend-tab:hover{border-color:#b88a43;background:#fbf2e2}
+.monitor-trend-tab.active{
+ background:#5c3525;
+ border-color:#5c3525;
+ color:#fff8ec;
+}
+.monitor-trend-legend{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px 14px;
+ margin:0 0 8px;
+ font-size:.8rem;
+ color:#584436;
+}
+.monitor-trend-legend-item{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ font-weight:650;
+}
+.monitor-trend-dot{
+ width:10px;
+ height:10px;
+ border-radius:50%;
+ flex:none;
+}
+.monitor-trend-svg-wrap{
+ width:100%;
+ overflow:hidden;
+ border:1px solid #efe5d6;
+ border-radius:10px;
+ background:#fff;
+ padding:6px 4px 2px;
+ box-sizing:border-box;
+}
+.monitor-trend-svg{
+ display:block;
+ width:100%;
+ height:auto;
+}
+.monitor-trend-gridline{
+ stroke:#efe5d6;
+ stroke-width:1;
+}
+.monitor-trend-axis-text{
+ fill:#7f6a58;
+ font-size:11px;
+ font-variant-numeric:tabular-nums;
+}
+.monitor-trend-val-text{
+ fill:#3d241c;
+ font-size:11px;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.monitor-trend-hit{
+ fill:transparent;
+ cursor:pointer;
+}
+.monitor-trend-hit:hover{
+ fill:rgba(201,157,78,.09);
+}
+.monitor-trend-hit.is-selected{
+ fill:rgba(201,157,78,.14);
+}
+.monitor-trend-dot-pt{
+ cursor:pointer;
+ stroke:#fff;
+ stroke-width:2;
+}
+.monitor-trend-days{
+ display:flex;
+ gap:6px;
+ overflow-x:auto;
+ padding:10px 0 6px;
+ -webkit-overflow-scrolling:touch;
+}
+.monitor-trend-daychip{
+ flex:0 0 auto;
+ min-height:36px;
+ padding:4px 11px;
+ border:1px solid #e2d1b6;
+ border-radius:999px;
+ background:#fffdf8;
+ color:#5b4230;
+ font:inherit;
+ font-size:.8rem;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+ cursor:pointer;
+}
+.monitor-trend-daychip.active{
+ background:#7a4a24;
+ border-color:#7a4a24;
+ color:#fff8ec;
+}
+.monitor-trend-daybar{
+ margin-top:4px;
+ padding:11px 12px;
+ border-radius:10px;
+ border-left:3px solid #c99d4e;
+ background:#f8f0e1;
+ display:grid;
+ gap:8px;
+}
+.monitor-trend-daybar-head{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:baseline;
+ justify-content:space-between;
+ gap:4px 12px;
+}
+.monitor-trend-daybar-head strong{
+ color:#3d241c;
+ font-size:.94rem;
+ font-variant-numeric:tabular-nums;
+}
+.monitor-trend-daybar-head span{
+ color:#7c5e3a;
+ font-size:.78rem;
+ font-weight:700;
+}
+.monitor-trend-daystats{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:6px 10px;
+ margin:0;
+}
+.monitor-trend-daystats div{
+ min-width:0;
+ display:grid;
+ gap:1px;
+}
+.monitor-trend-daystats dt{
+ font-size:.73rem;
+ color:#765e48;
+}
+.monitor-trend-daystats dd{
+ margin:0;
+ font-size:.92rem;
+ font-weight:800;
+ color:#3d241c;
+ font-variant-numeric:tabular-nums;
+}
+.monitor-trend-details{
+ margin-top:12px;
+ border-top:1px solid #eadcc7;
+ padding-top:8px;
+}
+.monitor-trend-details > summary{
+ cursor:pointer;
+ font-size:.88rem;
+ font-weight:750;
+ color:#5a3723;
+ min-height:40px;
+ display:flex;
+ align-items:center;
+}
+.monitor-trend-table-wrap{
+ width:100%;
+ overflow-x:auto;
+ -webkit-overflow-scrolling:touch;
+ margin-top:6px;
+}
+.monitor-trend-table{
+ width:100%;
+ min-width:560px;
+ border-collapse:collapse;
+ font-size:.82rem;
+ font-variant-numeric:tabular-nums;
+}
+.monitor-trend-table th,
+.monitor-trend-table td{
+ padding:7px 8px;
+ text-align:right;
+ border-bottom:1px solid #efe4d4;
+ white-space:nowrap;
+}
+.monitor-trend-table th:first-child,
+.monitor-trend-table td:first-child{
+ text-align:left;
+ font-weight:700;
+ color:#3d241c;
+}
+.monitor-trend-table th{
+ background:#f6ecda;
+ color:#583a26;
+ font-weight:750;
+}
+.monitor-trend-table tr.is-selected td{
+ background:#fbf2df;
+}
+.monitor-trend-note{
+ margin:8px 0 0;
+ font-size:.78rem;
+ color:#786452;
+ line-height:1.45;
+}
+@media(max-width:720px){
+ .monitor-trend-card{padding:14px 12px 12px}
+ .monitor-trend-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .monitor-trend-daystats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .monitor-trend-tab{flex:1 1 calc(50% - 4px);text-align:center;padding:7px 10px}
+ .monitor-trend-export{width:100%;justify-content:center}
+}

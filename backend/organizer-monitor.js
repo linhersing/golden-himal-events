@@ -38,6 +38,24 @@ async function nullableScalar(db,sql,...args){
  }catch{return null;}
 }
 
+const LAUNCH_DAY='2027-01-01';
+const addDays=(dayStr,delta)=>new Date(Date.parse(dayStr+'T00:00:00Z')+delta*86400000).toISOString().slice(0,10);
+function buildDayRange(nepalDay){
+ const minWindow=addDays(nepalDay,-89);
+ const startDay=nepalDay>=LAUNCH_DAY?(minWindow>LAUNCH_DAY?minWindow:LAUNCH_DAY):addDays(nepalDay,-6);
+ const days=[];
+ for(let d=startDay;d<=nepalDay&&days.length<90;d=addDays(d,1))days.push(d);
+ if(!days.length)days.push(nepalDay);
+ return days;
+}
+
+async function queryRows(db,sql,...args){
+ try{
+  const res=await db.prepare(sql).bind(...args).all();
+  return Array.isArray(res?.results)?res.results:[];
+ }catch{return [];}
+}
+
 export function evaluateMonitorAlerts({
  windowPhase='testing',
  todayVisits=null,
@@ -396,6 +414,100 @@ export async function buildOrganizerMonitorReport({db,env={},actor,provider,now=
   reviewPipeline.pending=Math.max(0,submittedTotal-reviewPipeline.rejected-reviewPipeline.approved-reviewPipeline.supplement);
  }
 
+ // 6B. Daily trend series (since 2027-01-01 Nepal time, 100% read-only & zero PII)
+ const trendDays=buildDayRange(nepalDay);
+ const trendStartDay=trendDays[0];
+ const trendStartEpoch=nepalDayStartOf(trendStartDay);
+ const visitsMap=new Map(),otpMap=new Map(),verifiedMap=new Map(),videoMap=new Map(),appMap=new Map();
+ if(trafficAvailable){
+  for(const r of await queryRows(db,'SELECT day, COALESCE(SUM(visits),0) AS n FROM ghv_site_traffic_daily WHERE day>=? AND day<=? GROUP BY day',trendStartDay,nepalDay)){
+   if(r?.day)visitsMap.set(String(r.day),Math.max(0,Number(r.n)||0));
+  }
+ }
+ if(tables.has('e2e_email_challenges')){
+  for(const r of await queryRows(db,"SELECT date(created_at+20700,'unixepoch') AS day, COUNT(DISTINCT email_fingerprint) AS n FROM e2e_email_challenges WHERE kind='member' AND created_at>=? GROUP BY day",trendStartEpoch)){
+   if(r?.day)otpMap.set(String(r.day),Math.max(0,Number(r.n)||0));
+  }
+ }
+ if(tables.has('e2e_accounts')){
+  for(const r of await queryRows(db,"SELECT date(verified_at+20700,'unixepoch') AS day, COUNT(*) AS n FROM e2e_accounts WHERE role='member' AND verified_at IS NOT NULL AND verified_at>=? GROUP BY day",trendStartEpoch)){
+   if(r?.day)verifiedMap.set(String(r.day),Math.max(0,Number(r.n)||0));
+  }
+ }
+ if(tables.has('e2e_stream_sources_v2_test')&&videoStartedTotal>0){
+  const v2Rows=await queryRows(db,"SELECT date(created_at+20700,'unixepoch') AS day, COUNT(DISTINCT account_id) AS started, COUNT(DISTINCT CASE WHEN state IN ('ready','source_ready') THEN account_id END) AS ready FROM e2e_stream_sources_v2_test WHERE state!='deleted' AND created_at>=? GROUP BY day",trendStartEpoch);
+  for(const r of v2Rows){
+   if(r?.day)videoMap.set(String(r.day),{started:Math.max(0,Number(r.started)||0),ready:Math.max(0,Number(r.ready)||0)});
+  }
+ }
+ if(videoMap.size===0&&tables.has('e2e_stream_intents_test')){
+  const v1Rows=await queryRows(db,"SELECT date(created_at+20700,'unixepoch') AS day, COUNT(DISTINCT account_id) AS started, COUNT(DISTINCT CASE WHEN state='ready' THEN account_id END) AS ready FROM e2e_stream_intents_test WHERE state!='deleted' AND created_at>=? GROUP BY day",trendStartEpoch);
+  for(const r of v1Rows){
+   if(r?.day)videoMap.set(String(r.day),{started:Math.max(0,Number(r.started)||0),ready:Math.max(0,Number(r.ready)||0)});
+  }
+ }
+ if(tables.has('e2e_applications')){
+  const directClauses=[];
+  if(tables.has('e2e_stream_receipts_v2_test'))directClauses.push('EXISTS (SELECT 1 FROM e2e_stream_receipts_v2_test r2 WHERE r2.application_id=a.id)');
+  if(tables.has('e2e_stream_receipts_test'))directClauses.push('EXISTS (SELECT 1 FROM e2e_stream_receipts_test r1 WHERE r1.application_id=a.id)');
+  const directExpr=directClauses.length?directClauses.join(' OR '):'0';
+  const regionSources=[];
+  if(tables.has('e2e_frontline_2027_registration'))regionSources.push('SELECT application_id, competition_region FROM e2e_frontline_2027_registration');
+  if(tables.has('e2e_frontline_age_registration'))regionSources.push('SELECT application_id, competition_region FROM e2e_frontline_age_registration');
+  const regionJoin=regionSources.length?`LEFT JOIN (${regionSources.join(' UNION ')}) f ON f.application_id=a.id`:'';
+  const regAExpr=regionSources.length?"COUNT(DISTINCT CASE WHEN f.competition_region='A' THEN a.id END)":'0';
+  const regBExpr=regionSources.length?"COUNT(DISTINCT CASE WHEN f.competition_region='B' THEN a.id END)":'0';
+  for(const r of await queryRows(db,`SELECT date(a.created_at+20700,'unixepoch') AS day, COUNT(DISTINCT a.id) AS submitted, COUNT(DISTINCT CASE WHEN (${directExpr}) THEN a.id END) AS direct_submitted, ${regAExpr} AS region_a, ${regBExpr} AS region_b FROM e2e_applications a ${regionJoin} WHERE ${activeAppCond('a')} AND a.created_at>=? GROUP BY day`,trendStartEpoch)){
+   if(r?.day){
+    const sub=Math.max(0,Number(r.submitted)||0);
+    const dir=Math.min(sub,Math.max(0,Number(r.direct_submitted)||0));
+    appMap.set(String(r.day),{submitted:sub,directSubmitted:dir,regionA:Math.max(0,Number(r.region_a)||0),regionB:Math.max(0,Number(r.region_b)||0)});
+   }
+  }
+ }
+ let cumSubmitted=0;
+ const trendTotals={visits:trafficAvailable?0:null,otpUsers:0,verified:0,videoStarted:0,videoReady:0,submitted:0,directSubmitted:0,linkSubmitted:0,regionA:0,regionB:0};
+ let peakVisits=trafficAvailable?{day:nepalDay,value:0}:null;
+ let peakSubmitted={day:nepalDay,value:0};
+ const trendSeries=trendDays.map(day=>{
+  const visits=trafficAvailable?(visitsMap.get(day)||0):null;
+  const otpUsers=otpMap.get(day)||0;
+  const verified=verifiedMap.get(day)||0;
+  const vid=videoMap.get(day)||{started:0,ready:0};
+  const app=appMap.get(day)||{submitted:0,directSubmitted:0,regionA:0,regionB:0};
+  const linkSubmitted=Math.max(0,app.submitted-app.directSubmitted);
+  cumSubmitted+=app.submitted;
+  if(trafficAvailable){
+   trendTotals.visits+=visits;
+   if(visits>peakVisits.value)peakVisits={day,value:visits};
+  }
+  trendTotals.otpUsers+=otpUsers;
+  trendTotals.verified+=verified;
+  trendTotals.videoStarted+=vid.started;
+  trendTotals.videoReady+=vid.ready;
+  trendTotals.submitted+=app.submitted;
+  trendTotals.directSubmitted+=app.directSubmitted;
+  trendTotals.linkSubmitted+=linkSubmitted;
+  trendTotals.regionA+=app.regionA;
+  trendTotals.regionB+=app.regionB;
+  if(app.submitted>peakSubmitted.value)peakSubmitted={day,value:app.submitted};
+  return {
+   day,visits,otpUsers,verified,
+   videoStarted:vid.started,videoReady:vid.ready,
+   submitted:app.submitted,directSubmitted:app.directSubmitted,linkSubmitted,
+   regionA:app.regionA,regionB:app.regionB,cumSubmitted
+  };
+ });
+ const dailyTrend={
+  since:trendStartDay,
+  until:nepalDay,
+  dayCount:trendSeries.length,
+  trafficAvailable,
+  totals:trendTotals,
+  peaks:{visits:peakVisits,submitted:peakSubmitted},
+  series:trendSeries
+ };
+
  // 7. Live read-only system health lights (zero writes, zero secret leakage)
  const streamFlagsReady=env.STAGING_STREAM_INTAKE_TEST_ENABLED==='true'&&env.STAGING_STREAM_REGISTRATION_TEST_ENABLED==='true'&&env.STAGING_STREAM_V2_TEST_ENABLED==='true';
  const openToAllMembers=env.STAGING_STREAM_OPEN_TO_ALL_MEMBERS==='true';
@@ -539,6 +651,7 @@ export async function buildOrganizerMonitorReport({db,env={},actor,provider,now=
    }
   },
   breakdowns:{languages,uploadMethods,regions,reviewPipeline},
+  dailyTrend,
   mail:{otpFailedToday,reviewMailFailed,reviewMailQueued}
  };
 }
