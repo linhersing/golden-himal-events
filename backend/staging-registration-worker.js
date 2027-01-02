@@ -11,6 +11,7 @@ import {monitorSecurity} from './security-monitor.js';
 import {handleSiteTraffic,pruneSiteTraffic} from './site-traffic.js';
 import {streamSupplementReady,streamSupplementSchema} from './stream-intake-route-TEST.js';
 import {runStreamV2Cron} from './stream-cleanup-cron-TEST.js';
+import {PROMO_VIDEO_PATH,servePromoVideoRange} from './promo-video-range.js';
 /*
  * Golden Himal Voice — SAFE STAGING SMOKE TEST ONLY.
  *
@@ -296,6 +297,7 @@ export default {
     if(pathname==='/api/staging/ci-read')return handleCiFixtureRead(request,env);
     if(pathname==='/api/staging/registration-test')return handleSampleRegistration(request,env);
     if(pathname.startsWith('/api/'))return failure('not_found',404);
+    if(pathname===PROMO_VIDEO_PATH)return servePromoVideoRange(request,env);
     const memberPage=['/member','/member.html'].includes(pathname);
     const memberChallenge=memberPage&&
       (env.STAGING_PUBLIC_SIGNUP_ENABLED==='true'||env.STAGING_PASSWORD_SIGNUP_ENABLED==='true');

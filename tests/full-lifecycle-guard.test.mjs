@@ -1386,6 +1386,197 @@ test('Gate 23: Step 1 approval email & portal clearly separate qualification fro
  }
 });
 
+test('Gate 24: Exact-path official promo MP4 streams HTTP 206 byte ranges without full buffering or affecting other assets',async()=>{
+ const promoPath='/media/voice-of-golden-himal-2027-official-promo.mp4';
+ const cfg=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.ok(cfg.assets.run_worker_first.includes(promoPath),'run_worker_first must include exact promo MP4 path');
+ assert.ok(!cfg.assets.run_worker_first.includes('/voice')&&!cfg.assets.run_worker_first.includes('/voice.html'),'must not intercept /voice');
+ assert.ok(!cfg.assets.run_worker_first.includes('/media/*')&&!cfg.assets.run_worker_first.includes('/media/'),'must not wildcard /media/*');
+
+ const {default:worker}=await import('../backend/staging-registration-worker.js');
+ const total=16384;
+ const payload=new Uint8Array(total);
+ for(let i=0;i<total;i++)payload[i]=(i*31+17)&0xff;
+ const chunkSize=1000;
+ const etag='"promo-test-etag"';
+
+ const makeEnv=({includeLength=true}={})=>{
+  const stats={chunksRead:0,cancelled:false,calls:[]};
+  const env={
+   ASSETS:{
+    async fetch(req){
+     const u=new URL(req.url);
+     stats.calls.push({pathname:u.pathname,method:req.method,hasRange:req.headers.has('Range')});
+     if(u.pathname!==promoPath){
+      return new Response('unrelated-static',{status:200,headers:{'Content-Type':'text/html','X-Pass-Through':'1'}});
+     }
+     let offset=0;
+     const body=new ReadableStream({
+      pull(controller){
+       if(offset>=total){controller.close();return;}
+       stats.chunksRead++;
+       const end=Math.min(offset+chunkSize,total);
+       controller.enqueue(payload.slice(offset,end));
+       offset=end;
+      },
+      cancel(){stats.cancelled=true;}
+     },{highWaterMark:0});
+     const headers={
+      'Content-Type':'video/mp4',
+      'ETag':etag,
+      'X-Content-Type-Options':'nosniff',
+      'Content-Security-Policy':"default-src 'self'"
+     };
+     if(includeLength)headers['Content-Length']=String(total);
+     return new Response(body,{status:200,headers});
+    }
+   }
+  };
+  return {env,stats};
+ };
+ const eqBytes=(buf,start,end)=>assert.deepEqual(new Uint8Array(buf),payload.subarray(start,end+1));
+
+ // HEAD (no Range) -> 200 with Accept-Ranges + exact Content-Length, empty body, cancelled before reading chunks
+ {
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{method:'HEAD'}),env);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Accept-Ranges'),'bytes');
+  assert.equal(r.headers.get('Content-Length'),String(total));
+  assert.equal(r.headers.get('Content-Type'),'video/mp4');
+  assert.equal((await r.arrayBuffer()).byteLength,0);
+  assert.equal(stats.calls[0].method,'GET','must fetch GET from env.ASSETS to obtain Content-Length');
+  assert.equal(stats.chunksRead,0,'HEAD must not read body chunks');
+  assert.equal(stats.cancelled,true,'HEAD must cancel upstream body');
+ }
+
+ // GET (no Range) -> 200 with full bytes and security headers preserved
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath),env);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Accept-Ranges'),'bytes');
+  assert.equal(r.headers.get('Content-Length'),String(total));
+  assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+  assert.equal(r.headers.get('Content-Security-Policy'),"default-src 'self'");
+  assert.equal(r.headers.get('Cache-Control'),'public, max-age=86400');
+  eqBytes(await r.arrayBuffer(),0,total-1);
+ }
+
+ // Conditional GET If-None-Match -> 304
+ {
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{'If-None-Match':etag}}),env);
+  assert.equal(r.status,304);
+  assert.equal(r.headers.get('ETag'),etag);
+  assert.equal((await r.arrayBuffer()).byteLength,0);
+  assert.equal(stats.chunksRead,0);
+  assert.equal(stats.cancelled,true);
+ }
+
+ // iOS Safari probe: Range: bytes=0-1 -> 206 streaming ONLY 1 chunk then cancelling upstream
+ {
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=0-1'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Accept-Ranges'),'bytes');
+  assert.equal(r.headers.get('Content-Range'),`bytes 0-1/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'2');
+  eqBytes(await r.arrayBuffer(),0,1);
+  assert.equal(stats.chunksRead,1,'bytes=0-1 must read only 1 upstream chunk');
+  assert.equal(stats.cancelled,true,'bytes=0-1 must cancel upstream after emitting slice');
+ }
+
+ // Cross-chunk middle seek: Range: bytes=2500-5199
+ {
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=2500-5199'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Content-Range'),`bytes 2500-5199/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'2700');
+  eqBytes(await r.arrayBuffer(),2500,5199);
+  assert.equal(stats.cancelled,true);
+ }
+
+ // Open-ended seek: Range: bytes=15000-
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=15000-'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Content-Range'),`bytes 15000-16383/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'1384');
+  eqBytes(await r.arrayBuffer(),15000,16383);
+ }
+
+ // Clamped over-end range: Range: bytes=16000-99999
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=16000-99999'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Content-Range'),`bytes 16000-16383/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'384');
+  eqBytes(await r.arrayBuffer(),16000,16383);
+ }
+
+ // Suffix range: Range: bytes=-256
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=-256'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Content-Range'),`bytes 16128-16383/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'256');
+  eqBytes(await r.arrayBuffer(),16128,16383);
+ }
+
+ // Mismatched If-Range -> 200 full body
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=0-100','If-Range':'"stale-etag"'}}),env);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Content-Length'),String(total));
+  eqBytes(await r.arrayBuffer(),0,total-1);
+ }
+
+ // Unsatisfiable ranges -> 416
+ for(const badRange of ['bytes=16384-','bytes=99999-100000','bytes=500-400','bytes=-0']){
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:badRange}}),env);
+  assert.equal(r.status,416,`${badRange} must return 416`);
+  assert.equal(r.headers.get('Content-Range'),`bytes */${total}`);
+  assert.equal(r.headers.get('Content-Length'),'0');
+  assert.equal(stats.cancelled,true,`${badRange} must cancel upstream body`);
+ }
+
+ // Disallowed method POST -> 405
+ {
+  const {env}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+promoPath,{method:'POST'}),env);
+  assert.equal(r.status,405);
+  assert.equal(r.headers.get('Allow'),'GET, HEAD');
+ }
+
+ // Fallback when upstream omits Content-Length -> still returns 206 exact slice
+ {
+  const {env}=makeEnv({includeLength:false});
+  const r=await worker.fetch(new Request(HOST+promoPath,{headers:{Range:'bytes=10-29'}}),env);
+  assert.equal(r.status,206);
+  assert.equal(r.headers.get('Content-Range'),`bytes 10-29/${total}`);
+  assert.equal(r.headers.get('Content-Length'),'20');
+  eqBytes(await r.arrayBuffer(),10,29);
+ }
+
+ // Unrelated path passes straight through to env.ASSETS unmodified
+ {
+  const {env,stats}=makeEnv();
+  const r=await worker.fetch(new Request(HOST+'/voice.html'),env);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('X-Pass-Through'),'1');
+  assert.equal(await r.text(),'unrelated-static');
+  assert.equal(stats.calls[0].pathname,'/voice.html');
+ }
+});
+
+
 
 
 
