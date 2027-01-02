@@ -228,6 +228,31 @@ test('Official 2027 promo video band is safely wired with faststart MP4, poster,
    }
   }
  }
+
+ const member=read('public/member.html');
+ const memberSectionMatch=member.match(/<section[^>]*id="official-promo"[\s\S]*?<\/section>/);
+ assert.ok(memberSectionMatch,'public/member.html must include #official-promo section');
+ const memberSection=memberSectionMatch[0];
+ assert.ok(member.indexOf('id="official-promo"')>member.indexOf('id="signin-panel"'),'member promo sits after signin panel');
+ assert.ok(member.indexOf('id="official-promo"')<member.indexOf('class="member-app-choices"'),'member promo sits before member-app-choices');
+ assert.ok(memberSection.includes('preload="none"'),'member video must use preload="none"');
+ assert.ok(memberSection.includes('playsinline'),'member video must use playsinline');
+ assert.ok(memberSection.includes('controls'),'member video must include native controls');
+ assert.ok(memberSection.includes('./media/voice-of-golden-himal-2027-official-promo.mp4'),'member references promo mp4');
+ assert.ok(memberSection.includes('./media/voice-of-golden-himal-2027-official-promo-poster.jpg'),'member references promo poster');
+ assert.ok(member.includes('./member-entry.css?v=20270102a'),'member.html cache-busts member-entry.css');
+ for(const lang of ['zh','en','ne']){
+  const matches=[...memberSection.matchAll(new RegExp(`<span class="member-promo-l" lang="${lang}">([^<]+)</span>`,'g'))];
+  assert.ok(matches.length>=2,`missing member ${lang} promo heading/lead`);
+  if(lang==='en'||lang==='ne'){
+   for(const m of matches){
+    assert.ok(!CJK.test(m[1]),`member ${lang} promo text contains CJK: ${m[1]}`);
+    assert.ok(!CJK_PUNCT.test(m[1]),`member ${lang} promo text contains CJK punctuation: ${m[1]}`);
+   }
+  }
+ }
+ const memberCss=read('public/member-entry.css');
+ assert.match(memberCss,/body\[data-page="member"\]:has\(#member-panel:not\(\[hidden\]\)\)\s*:is\([^)]*\.member-promo-band[^)]*\)/,'member-entry.css must auto-hide .member-promo-band when logged in');
 });
 
 
